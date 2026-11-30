@@ -17,7 +17,8 @@ export const adminMenu: MenuItem[] = [
 ];
 
 export const ldkbmMenu: MenuItem[] = [
-  { title: 'Ngành, CLO SV & Hội đồng', icon: 'school', route: '/ldkbm/academic' },
+  { title: 'Quản lý Ngành', icon: 'account_tree', route: '/ldkbm/majors' },
+  { title: 'CLO SV & Hội đồng M3', icon: 'school', route: '/ldkbm/academic' },
   { title: 'Bảng điều khiển', icon: 'dashboard', route: '/ldkbm/general-dashboard', exact: true },
   { title: 'Cấu hình CLO & Rubric', icon: 'fact_check', route: '/ldkbm/clo-config' },
   { title: 'Phân công GVHD ĐATN', icon: 'group_add', route: '/ldkbm/student-assignment' },

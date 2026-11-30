@@ -1,0 +1,160 @@
+<!-- Header -->
+<section class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+  <div>
+    <h2 class="font-headline-xl text-[24px] font-bold text-slate-800">Quản lý Ngành</h2>
+    <p class="font-body-md text-[14px] text-slate-500 mt-1">Xem các Bộ môn thuộc đơn vị của bạn và quản lý các Ngành đào tạo của từng Bộ môn.</p>
+  </div>
+</section>
+
+<!-- Chưa gắn đơn vị -->
+<div *ngIf="noDepartment" class="bg-amber-50 border border-amber-200 text-amber-800 rounded-lg px-4 py-3 text-[14px]">
+  Tài khoản của bạn chưa được gắn Khoa / Bộ môn nên chưa thể quản lý Ngành. Vui lòng liên hệ Admin.
+</div>
+
+<!-- Loading -->
+<div *ngIf="isLoading" class="flex items-center justify-center py-20">
+  <div class="flex flex-col items-center gap-3">
+    <span class="material-symbols-outlined animate-spin text-[40px] text-[#00429D]">progress_activity</span>
+    <p class="text-slate-500 text-sm font-medium">Đang tải dữ liệu...</p>
+  </div>
+</div>
+
+<!-- 2-Panel Layout -->
+<div *ngIf="!isLoading && !noDepartment" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+  <!-- LEFT PANEL: Danh sách Bộ môn (chỉ xem) -->
+  <div class="lg:col-span-4">
+    <div class="bg-white border border-slate-200 rounded-lg shadow-sm">
+      <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 rounded-t-lg flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px] text-[#00429D]">apartment</span>
+          <span class="text-[14px] font-bold text-slate-700">Danh sách Bộ môn</span>
+        </div>
+        <span class="text-[12px] text-slate-400">{{ departments.length }} bộ môn</span>
+      </div>
+
+      <div *ngIf="departments.length === 0" class="flex flex-col items-center py-12 px-4">
+        <span class="material-symbols-outlined text-[48px] text-slate-300 mb-3">domain_disabled</span>
+        <p class="text-slate-400 text-sm">Chưa có Bộ môn nào</p>
+      </div>
+
+      <div class="divide-y divide-slate-100 max-h-[600px] overflow-y-auto">
+        <div *ngFor="let dept of departments"
+             class="flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors"
+             [ngClass]="{
+               'bg-blue-50 border-l-[3px] border-l-[#00429D]': selectedDepartment?.id === dept.id,
+               'hover:bg-slate-50 border-l-[3px] border-l-transparent': selectedDepartment?.id !== dept.id
+             }"
+             (click)="selectDepartment(dept)">
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-[13px] font-bold text-[#00429D]">{{ dept.code }}</span>
+              <span *ngIf="dept.status === 'INACTIVE'" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-400">OFF</span>
+            </div>
+            <p class="text-[13px] text-slate-700 font-medium truncate mt-0.5">{{ dept.name }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL: Danh sách Ngành -->
+  <div class="lg:col-span-8">
+    <div class="bg-white border border-slate-200 rounded-lg shadow-sm">
+      <div class="px-5 py-3 border-b border-slate-200 bg-slate-50 rounded-t-lg flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px] text-emerald-600">account_tree</span>
+          <span class="text-[14px] font-bold text-slate-700">
+            <ng-container *ngIf="selectedDepartment">Ngành — {{ selectedDepartment.name }}</ng-container>
+            <ng-container *ngIf="!selectedDepartment">Chọn Bộ môn để xem Ngành</ng-container>
+          </span>
+        </div>
+        <button *ngIf="selectedDepartment"
+                class="flex items-center gap-1.5 px-3 py-1.5 bg-[#00429D] text-white text-[12px] font-medium rounded hover:bg-blue-800 transition-colors shadow-sm"
+                (click)="openCreateModal()">
+          <span class="material-symbols-outlined text-[16px]">add</span>
+          Thêm Ngành
+        </button>
+      </div>
+
+      <!-- Chưa chọn bộ môn -->
+      <div *ngIf="!selectedDepartment" class="flex flex-col items-center justify-center py-20 px-4">
+        <span class="material-symbols-outlined text-[64px] text-slate-200 mb-4">arrow_back</span>
+        <p class="text-slate-400 text-sm">Chọn một Bộ môn ở bên trái để xem danh sách Ngành</p>
+      </div>
+
+      <!-- Đang tải ngành -->
+      <div *ngIf="selectedDepartment && isLoadingMajors" class="flex items-center justify-center py-16">
+        <span class="material-symbols-outlined animate-spin text-[32px] text-[#00429D]">progress_activity</span>
+      </div>
+
+      <!-- Chưa có ngành -->
+      <div *ngIf="selectedDepartment && !isLoadingMajors && majors.length === 0" class="flex flex-col items-center justify-center py-16 px-4">
+        <span class="material-symbols-outlined text-[56px] text-slate-300 mb-3">folder_open</span>
+        <p class="text-slate-500 font-medium">Chưa có Ngành nào</p>
+        <p class="text-slate-400 text-sm mt-1">Thêm Ngành cho Bộ môn "{{ selectedDepartment.name }}"</p>
+      </div>
+
+      <!-- Bảng ngành -->
+      <div *ngIf="selectedDepartment && !isLoadingMajors && majors.length > 0" class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-[#f3f3fb] border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-5 text-center font-label-md text-[13px] font-medium text-slate-500 uppercase tracking-wider w-16">STT</th>
+              <th class="py-3 px-5 font-label-md text-[13px] font-medium text-slate-500 uppercase tracking-wider w-40">Mã ngành</th>
+              <th class="py-3 px-5 font-label-md text-[13px] font-medium text-slate-500 uppercase tracking-wider">Tên ngành</th>
+              <th class="py-3 px-5 text-center font-label-md text-[13px] font-medium text-slate-500 uppercase tracking-wider w-28">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody class="font-body-md text-[14px] text-slate-800">
+            <tr *ngFor="let m of majors; let i = index" class="border-b border-slate-100 hover:bg-slate-50 transition-colors bg-white">
+              <td class="py-3 px-5 text-center text-slate-500">{{ i + 1 }}</td>
+              <td class="py-3 px-5">
+                <span class="font-data-mono text-[13px] font-bold text-[#00429D]">{{ m.code }}</span>
+              </td>
+              <td class="py-3 px-5">
+                <div class="font-medium text-[#002d70]">{{ m.name }}</div>
+              </td>
+              <td class="py-3 px-5">
+                <div class="flex items-center justify-center gap-1">
+                  <button class="p-1.5 text-slate-400 hover:text-[#00429D] hover:bg-blue-50 rounded transition-colors" title="Chỉnh sửa"
+                          (click)="openEditModal(m)">
+                    <span class="material-symbols-outlined text-[18px]">edit</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Thêm / Sửa Ngành -->
+<app-modal [isOpen]="isModalOpen"
+           [title]="getModalTitle()"
+           [saveText]="isEditMode ? 'Cập nhật' : 'Tạo mới'"
+           (close)="closeModal()"
+           (save)="saveMajor()">
+  <div class="space-y-4">
+    <div *ngIf="selectedDepartment" class="bg-blue-50 border border-blue-200 text-blue-700 px-3 py-2 rounded text-[13px] flex items-center gap-2">
+      <span class="material-symbols-outlined text-[16px]">info</span>
+      Thuộc Bộ môn: <strong>{{ selectedDepartment.name }}</strong>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label class="font-label-md text-[13px] text-slate-600">Mã ngành <span class="text-red-500">*</span></label>
+      <input [(ngModel)]="formCode"
+             class="w-full border border-slate-300 rounded px-3 py-2 text-[14px] focus:outline-none focus:border-[#00429D] focus:ring-1 focus:ring-[#00429D]"
+             placeholder="VD: CNPM" type="text"/>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label class="font-label-md text-[13px] text-slate-600">Tên ngành <span class="text-red-500">*</span></label>
+      <input [(ngModel)]="formName"
+             class="w-full border border-slate-300 rounded px-3 py-2 text-[14px] focus:outline-none focus:border-[#00429D] focus:ring-1 focus:ring-[#00429D]"
+             placeholder="VD: Công nghệ Phần mềm" type="text"/>
+    </div>
+  </div>
+</app-modal>
