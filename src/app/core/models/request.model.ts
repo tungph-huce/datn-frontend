@@ -144,4 +144,5 @@ export interface ReportItem {
 export interface FinalReportRequest {
   student_campaign_id: number;
   reports: ReportItem[];
+  retained_report_ids?: number[];
 }

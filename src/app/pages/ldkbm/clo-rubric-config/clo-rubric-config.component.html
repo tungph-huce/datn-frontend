@@ -1,6 +1,6 @@
 <h2 class="text-2xl font-bold mb-4">Cấu hình CLO & Rubric theo ngành / khóa</h2>
 <div class="bg-white border rounded-xl p-5 space-y-4">
- <label class="block">Nhóm chuyên môn <select class="border p-2 rounded" [(ngModel)]="departmentId" (ngModelChange)="onDepartmentChange()"><option *ngFor="let d of departments" [ngValue]="d.id">{{d.name}}</option></select></label>
+ <label class="block">Nhóm chuyên môn <select class="border p-2 rounded" [(ngModel)]="departmentId" (ngModelChange)="onDepartmentChange()" [disabled]="isLoadingDepartments || departments.length === 0"><option *ngIf="departments.length === 0" [ngValue]="null">{{ isLoadingDepartments ? 'Đang tải bộ môn...' : 'Chưa có bộ môn' }}</option><option *ngFor="let d of departments" [ngValue]="d.id">{{d.name}}</option></select></label>
  <label>Đợt ĐATN <select class="border p-2 rounded" [(ngModel)]="selectedCampaignId" (ngModelChange)="onCampaignChange()"><option *ngFor="let c of campaigns" [ngValue]="c.id">{{c.name}}</option></select></label>
  <p class="text-sm text-slate-500">Mỗi lần lưu tạo một bộ CLO mới. Sau khi lưu, gán bộ vào đợt/ngành/khóa và từng SV tại mục Ngành, CLO SV & Hội đồng.</p>
  <div class="flex flex-wrap gap-4"><label>Ngành<select class="border p-2 rounded ml-2" [(ngModel)]="majorId"><option [ngValue]="null">Chọn ngành</option><option *ngFor="let m of majors" [ngValue]="m.id">{{m.name}}</option></select></label><label>Khóa<input class="border p-2 rounded w-20 ml-2" maxlength="2" [(ngModel)]="cohort"></label></div>

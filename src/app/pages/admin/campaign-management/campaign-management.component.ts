@@ -1,5 +1,6 @@
 import { ToastService } from '../../../core/services/toast.service';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { CampaignService, CampaignRequest, CampaignTimelinePreviewResponse } from '../../../core/services/campaign.service';
 import { CampaignResponse, PaginationRequest } from '../../../core/models/base.model';
 import { EvaluationService } from '../../../core/services/evaluation.service';
@@ -9,7 +10,7 @@ import { EvaluationService } from '../../../core/services/evaluation.service';
   templateUrl: './campaign-management.component.html',
   styleUrls: ['./campaign-management.component.scss']
 })
-export class CampaignManagementComponent implements OnInit {
+export class CampaignManagementComponent implements OnInit, OnDestroy {
   isModalOpen = false;
   isLoading = false;
 
@@ -48,9 +49,11 @@ export class CampaignManagementComponent implements OnInit {
   formM3StartDate = '';
   formM3Deadline = '';
   formAutoGenerateTimeline = true;
+  isTimelineExpanded = false;
   isTimelinePreviewLoading = false;
   private timelineEditedManually = false;
   private isApplyingTimelinePreview = false;
+  private timelinePreviewSubscription?: Subscription;
 
   // Dropdown options
   academicYears: string[] = [];
@@ -79,6 +82,10 @@ export class CampaignManagementComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadCampaigns();
+  }
+
+  ngOnDestroy(): void {
+    this.cancelTimelinePreview();
   }
 
   onFilterChange(): void {
@@ -122,6 +129,8 @@ export class CampaignManagementComponent implements OnInit {
   }
 
   openEditModal(campaign: CampaignResponse): void {
+    this.cancelTimelinePreview();
+    this.isTimelineExpanded = false;
     this.isEditMode = true;
     this.editingId = campaign.id;
     this.formAutoGenerateTimeline = false;
@@ -147,10 +156,12 @@ export class CampaignManagementComponent implements OnInit {
   }
 
   closeModal(): void {
+    this.cancelTimelinePreview();
     this.isModalOpen = false;
   }
 
   resetForm(): void {
+    this.cancelTimelinePreview();
     this.formCode = '';
     this.formName = '';
     this.formAcademicYear = this.academicYears[0] || '';
@@ -167,17 +178,47 @@ export class CampaignManagementComponent implements OnInit {
     this.formM3StartDate = '';
     this.formM3Deadline = '';
     this.formAutoGenerateTimeline = true;
+    this.isTimelineExpanded = false;
     this.timelineEditedManually = false;
     this.isTimelinePreviewLoading = false;
   }
 
   onCampaignDateChange(): void {
+    this.cancelTimelinePreview();
+    this.formEndDate = this.calculateEndDate();
     if (this.formAutoGenerateTimeline && !this.timelineEditedManually) {
-      this.fillTimelineFromDates(false);
+      this.formM1StartDate = '';
+      this.formM1Deadline = '';
+      this.formM2StartDate = '';
+      this.formM2Deadline = '';
+      this.formM3StartDate = '';
+      this.formM3Deadline = '';
+      if (this.formEndDate) {
+        this.fillTimelineFromDates(false);
+      }
     }
   }
 
+  private calculateEndDate(): string {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(this.formStartDate)) {
+      return '';
+    }
+    const endDate = new Date(`${this.formStartDate}T00:00:00Z`);
+    if (Number.isNaN(endDate.getTime())) {
+      return '';
+    }
+    // Include the start date, matching the backend's final day of week 10/15.
+    endDate.setUTCDate(endDate.getUTCDate() + this.formWeekCount * 7 - 1);
+    return endDate.toISOString().substring(0, 10);
+  }
+
+  private cancelTimelinePreview(): void {
+    this.timelinePreviewSubscription?.unsubscribe();
+    this.isTimelinePreviewLoading = false;
+  }
+
   onAutoGenerateTimelineChange(): void {
+    this.cancelTimelinePreview();
     if (this.formAutoGenerateTimeline) {
       this.timelineEditedManually = false;
       this.fillTimelineFromDates(true);
@@ -188,11 +229,13 @@ export class CampaignManagementComponent implements OnInit {
     if (this.isApplyingTimelinePreview) {
       return;
     }
+    this.cancelTimelinePreview();
     this.timelineEditedManually = true;
     this.formAutoGenerateTimeline = false;
   }
 
   fillTimelineFromDates(showError: boolean = true): void {
+    this.cancelTimelinePreview();
     if (!this.formStartDate || !this.formEndDate) {
       if (showError) {
         this.toastService.error('Vui lòng chọn ngày bắt đầu và ngày kết thúc trước');
@@ -213,7 +256,7 @@ export class CampaignManagementComponent implements OnInit {
     }
 
     this.isTimelinePreviewLoading = true;
-    this.campaignService.previewTimeline({
+    this.timelinePreviewSubscription = this.campaignService.previewTimeline({
       start_date: this.formStartDate + 'T00:00:00',
       end_date: this.formEndDate + 'T23:59:59',
       week_count: this.formWeekCount

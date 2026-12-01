@@ -7,7 +7,12 @@
     <ng-container *ngIf="!isLoading">
         <!-- Header & Stepper -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mb-6">
-
+            <div class="flex justify-end px-4 pt-3">
+                <button type="button" (click)="refreshWorkflow()" [disabled]="isRefreshing"
+                    class="text-sm font-medium text-[#00429D] underline disabled:opacity-50">
+                    {{ isRefreshing ? 'Đang cập nhật...' : 'Cập nhật trạng thái' }}
+                </button>
+            </div>
 
             <!-- Stepper Navigation -->
             <div class="px-4 py-3 flex flex-wrap gap-2 md:gap-3 items-center justify-between bg-white overflow-x-auto">
@@ -52,7 +57,7 @@
           <span class="text-xs font-bold whitespace-nowrap">ĐATN-02</span>
           <span class="text-[10px] mt-0.5 opacity-90 whitespace-nowrap">Nhật ký ĐATN</span>
           <span *ngIf="isUnlocked('ĐATN-02')" class="text-[9px] mt-1 font-semibold px-2 py-0.5 rounded-full"
-                [ngClass]="getDatn03Status() === 'Đã duyệt' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'">
+                [ngClass]="getDatn03Status() === 'Đủ nhật ký đến hạn' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'">
             {{ getDatn03Status() }}
           </span>
         </button>
@@ -70,6 +75,11 @@
         </button>
 
             </div>
+        </div>
+
+        <div *ngIf="workflowLoadError || !isUnlocked('BAO_CAO')" role="status"
+            class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            {{ reportLockReason }}
         </div>
 
         <!-- Content Area (ngSwitch) -->

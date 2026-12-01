@@ -36,6 +36,7 @@ export const teacherMenu: MenuItem[] = [
   { title: 'Bảng điều khiển', icon: 'dashboard', route: '/teacher/dashboard', exact: true },
   { title: 'Sinh viên hướng dẫn', icon: 'groups', route: '/teacher/students' },
   { title: 'Yêu cầu Phê duyệt', icon: 'fact_check', route: '/teacher/approval-requests' },
+  { title: 'Báo cáo sinh viên', icon: 'description', route: '/teacher/report-reviews' },
   { title: 'Chấm điểm M1/M2', icon: 'assignment_turned_in', route: '/teacher/rubric-evaluation' },
   { title: 'Bảng tổng hợp điểm', icon: 'table_view', route: '/teacher/score-summary' },
 ];

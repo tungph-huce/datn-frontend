@@ -1,9 +1,10 @@
 import { ApiService } from '../../../core/services/api.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { Component, OnInit } from '@angular/core';
+import { of, switchMap } from 'rxjs';
 import { DepartmentCampaignService, CloConfigRequest, CloItem, RubricItem } from '../../../core/services/department-campaign.service';
 import { CampaignService } from '../../../core/services/campaign.service';
-import { CampaignResponse } from '../../../core/models/base.model';
+import { CampaignResponse, DepartmentResponse } from '../../../core/models/base.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { DepartmentService } from '../../../core/services/department.service';
 import { TrainingProgram, TrainingProgramService } from '../../../core/services/training-program.service';
@@ -14,7 +15,8 @@ import { TrainingProgram, TrainingProgramService } from '../../../core/services/
   styleUrls: ['./clo-rubric-config.component.scss']
 })
 export class CloRubricConfigComponent implements OnInit {
-  departments: any[] = [];
+  departments: DepartmentResponse[] = [];
+  isLoadingDepartments = false;
   majors:any[]=[]; majorId:number|null=null; cohort='68'; m3Weight=50;
   isLoading = false;
   isSaving = false;
@@ -48,12 +50,23 @@ export class CloRubricConfigComponent implements OnInit {
     this.loadPrograms();
     const user = this.authService.getCurrentUser();
     if (user && user.departmentId) {
-      this.departmentId = user.departmentId;
-      this.departmentService.getById(this.departmentId).subscribe(d => {
-        this.departments = [d];
-        this.departmentService.getChildren(d.id).subscribe(children => this.departments.push(...children));
+      this.isLoadingDepartments = true;
+      this.departmentService.getById(user.departmentId).pipe(
+        switchMap(department => department.parent_id != null
+          ? of([department])
+          : this.departmentService.getChildren(department.id))
+      ).subscribe({
+        next: departments => {
+          this.departments = departments.filter(department => department.parent_id != null);
+          this.departmentId = this.departments[0]?.id ?? null;
+          this.isLoadingDepartments = false;
+          this.onDepartmentChange();
+        },
+        error: err => {
+          this.isLoadingDepartments = false;
+          this.toastService.error(err.message || 'Không thể tải danh sách bộ môn.');
+        }
       });
-      this.api.get<any[]>(`/base/academic/majors?department_id=${this.departmentId}`).subscribe(r=>this.majors=r);
     }
     this.loadCampaigns();
   }
@@ -104,12 +117,7 @@ export class CloRubricConfigComponent implements OnInit {
   currentCloSetName: string = '';
 
   onCampaignChange(): void {
-    if (!this.selectedCampaignId) return;
-    
-    if (!this.departmentId) {
-      this.toastService.error('Tài khoản của bạn chưa được gắn với Khoa/Bộ môn nào. Vui lòng liên hệ Admin.');
-      return;
-    }
+    if (!this.selectedCampaignId || !this.departmentId) return;
     
     this.isLoading = true;
     this.programId = null;

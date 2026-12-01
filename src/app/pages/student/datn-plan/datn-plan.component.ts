@@ -3,6 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { StudentCampaignService } from '../../../core/services/student-campaign.service';
 import { DatnPlanRequest } from '../../../core/models/request.model';
 import { StudentCampaignResponse } from '../../../core/models/base.model';
+import { WeeklyLogService } from '../../../core/services/weekly-log.service';
 
 interface WeekPlan {
   weekNumber: number;
@@ -28,18 +29,11 @@ export class DatnPlanComponent implements OnInit {
     message: 'Bạn chưa nộp kế hoạch ĐATN'
   };
 
-  weeks: WeekPlan[] = [
-    { weekNumber: 1, tasks: '', expectedResults: '', evidences: '' },
-    { weekNumber: 2, tasks: '', expectedResults: '', evidences: '' },
-    { weekNumber: 3, tasks: '', expectedResults: '', evidences: '' },
-    { weekNumber: 4, tasks: '', expectedResults: '', evidences: '' },
-    { weekNumber: 5, tasks: '', expectedResults: '', evidences: '' },
-    { weekNumber: 6, tasks: '', expectedResults: '', evidences: '' },
-    { weekNumber: 7, tasks: '', expectedResults: '', evidences: '' },
-    { weekNumber: 8, tasks: '', expectedResults: '', evidences: '' }
-  ];
+  weekCount = 0;
+  weeks: WeekPlan[] = [];
 
-  constructor(private toastService: ToastService, private studentCampaignService: StudentCampaignService) {}
+  constructor(private toastService: ToastService, private studentCampaignService: StudentCampaignService,
+    private weeklyLogService: WeeklyLogService) {}
 
   ngOnInit(): void {
     this.loadCampaign();
@@ -51,8 +45,24 @@ export class DatnPlanComponent implements OnInit {
         const campaigns = Array.isArray(res) ? res : (res.data || res.payload || []);
         if (campaigns.length > 0) {
           this.campaign = campaigns[0];
-          this.updateStatus();
-          this.populatePlans();
+          this.weeklyLogService.getSchedule(this.campaign!.id).subscribe({
+            next: schedule => {
+              this.weekCount = schedule.week_count;
+              const plans = this.campaign!.datn_plans || [];
+              const weeks = plans.length > 0
+                ? plans.map(plan => plan.week).sort((a, b) => a - b)
+                : Array.from({ length: this.weekCount }, (_, i) => i + 1);
+              this.weeks = weeks.map(weekNumber => ({ weekNumber, tasks: '', expectedResults: '', evidences: '' }));
+              this.populatePlans();
+              this.updateStatus();
+              this.isLoading = false;
+            },
+            error: () => {
+              this.toastService.error('Không thể tải lịch kế hoạch của đợt ĐATN. Vui lòng tải lại.');
+              this.isLoading = false;
+            }
+          });
+          return;
         }
         this.isLoading = false;
       },
@@ -114,7 +124,7 @@ export class DatnPlanComponent implements OnInit {
     // Validate
     const hasEmptyTask = this.weeks.some(w => !w.tasks || w.tasks.trim() === '');
     if (hasEmptyTask) {
-      this.toastService.error('Vui lòng nhập đầy đủ nội dung công việc cho cả 8 tuần.');
+      this.toastService.error(`Vui lòng nhập đầy đủ nội dung công việc cho cả ${this.weeks.length} tuần trong kế hoạch.`);
       return;
     }
 

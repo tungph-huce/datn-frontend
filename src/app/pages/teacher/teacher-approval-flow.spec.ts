@@ -3,8 +3,10 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
+import { Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
-import { StudentCampaignResponse } from '../../core/models/base.model';
+import { FinalReportService } from '../../core/services/final-report.service';
+import { StudentCampaignResponse, ReportReviewRow } from '../../core/models/base.model';
 import { StudentCampaignService } from '../../core/services/student-campaign.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -20,6 +22,7 @@ describe('Teacher plan submission and approval flow', () => {
   let toast: jasmine.SpyObj<ToastService>;
   let campaigns: jasmine.SpyObj<CampaignService>;
   let weekly: jasmine.SpyObj<WeeklyLogService>;
+  let reports: jasmine.SpyObj<FinalReportService>;
   const student = (id: number, state: 'PENDING' | 'APPROVED' | 'NONE'): StudentCampaignResponse => ({
     id, student_code: String(id), full_name: 'Sinh viên ' + id, class_name: '68A', campaign_id: 1, department_id: 1,
     status: state === 'APPROVED' ? 'IN_PROGRESS' : 'DATN_APPROVED',
@@ -31,12 +34,21 @@ describe('Teacher plan submission and approval flow', () => {
   });
   const pending = student(1, 'PENDING');
   const declaration: StudentCampaignResponse = { ...student(5, 'NONE'), status: 'DATN_DECLARED', datn_info: { thesis_title: 'Đề tài mới', datn_status: 'PENDING' } };
+  const report: ReportReviewRow = { student_campaign_id: 4, student_code: '4', full_name: 'Sinh viên 4', class_name: '68A',
+    campaign_id: 1, department_id: 1, campaign_name: 'ĐATN', can_review: true,
+    submission: { id: 90, student_campaign_id: 4, revision: 1, review_status: 'PENDING', submitted_at: '2026-11-30 10:00:00',
+      files: [1, 2].map(id => ({ id, student_campaign_id: 4, file_name: `Báo cáo ${id}.pdf`, file_url: `/uploads/report${id}.pdf`,
+        file_size: 20, file_type: 'application/pdf', created_at: '' })) } };
 
   beforeEach(async () => {
+    reports = jasmine.createSpyObj('FinalReportService', ['getPending']);
+    reports.getPending.and.returnValue(of([]));
     service = jasmine.createSpyObj('StudentCampaignService', ['getMyAssignedStudents', 'approveDatnInfo', 'approveDatnPlan', 'getMyCampaigns', 'submitDatnPlan']);
     toast = jasmine.createSpyObj('ToastService', ['success', 'error', 'warning']);
     campaigns = jasmine.createSpyObj('CampaignService', ['getCampaignOptions']);
-    weekly = jasmine.createSpyObj('WeeklyLogService', ['getPending', 'approveWeeklyLog', 'findByStudentCampaign', 'createOrUpdate']);
+    weekly = jasmine.createSpyObj('WeeklyLogService', ['getPending', 'approveWeeklyLog', 'findByStudentCampaign', 'createOrUpdate', 'getSchedule']);
+    weekly.getSchedule.and.returnValue(of({ week_count: 10, start_date: '2026-01-05 00:00:00', end_date: null,
+      plan_approved: true, required_log_weeks: [1, 2], required_logs_approved: false }));
     weekly.findByStudentCampaign.and.returnValue(of([])); weekly.createOrUpdate.and.returnValue(of({}));
     weekly.getPending.and.returnValue(of([])); weekly.approveWeeklyLog.and.returnValue(of({}));
     campaigns.getCampaignOptions.and.returnValue(of([{ id: 1, name: 'ĐATN' }]));
@@ -49,6 +61,7 @@ describe('Teacher plan submission and approval flow', () => {
       declarations: [TeacherDashboardComponent, ApprovalRequestsComponent, DatnPlanComponent, WeeklyLogComponent],
       providers: [{ provide: StudentCampaignService, useValue: service }, { provide: ToastService, useValue: toast },
         { provide: CampaignService, useValue: campaigns }, { provide: WeeklyLogService, useValue: weekly },
+        { provide: FinalReportService, useValue: reports },
         { provide: AuthService, useValue: { getCurrentUser: () => ({ fullName: 'GVHD' }) } }],
       schemas: [NO_ERRORS_SCHEMA]
     }).compileComponents();
@@ -56,11 +69,31 @@ describe('Teacher plan submission and approval flow', () => {
 
   it('counts two submitted plans, not eight weeks per student or students with no plan', () => {
     const fixture = TestBed.createComponent(TeacherDashboardComponent); fixture.detectChanges();
-    expect(fixture.componentInstance.pendingRequests).toEqual({ datn01: 1, datnPlan: 2, weeklyLogs: 0 });
+    expect(fixture.componentInstance.pendingRequests).toEqual({ datn01: 1, datnPlan: 2, weeklyLogs: 0, finalReports: 0 });
     const alerts = fixture.componentInstance.studentAlerts;
     expect(alerts.find(a => a.mssv === '1').issue).toContain('chờ GVHD phê duyệt');
     expect(alerts.find(a => a.mssv === '2').issue).not.toContain('Chưa nộp');
     expect(alerts.find(a => a.mssv === '3').issue).toBe('Chưa nộp kế hoạch thực hiện ĐATN');
+  });
+
+  it('counts each submitted report dossier once and shows its correct pending alert', () => {
+    reports.getPending.and.returnValue(of([report]));
+    const fixture = TestBed.createComponent(TeacherDashboardComponent); fixture.detectChanges();
+    expect(fixture.componentInstance.pendingRequests.finalReports).toBe(1);
+    expect(fixture.componentInstance.studentAlerts.find(a => a.mssv === '4').issue).toContain('Báo cáo ĐATN đã nộp');
+    const links = Array.from(fixture.nativeElement.querySelectorAll('a')) as HTMLAnchorElement[];
+    expect(links.some(link => link.getAttribute('href')?.includes('/teacher/report-reviews'))).toBeTrue();
+  });
+
+  it('includes the report in pending requests and opens its dedicated review instead of plan approval', () => {
+    reports.getPending.and.returnValue(of([report]));
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    const fixture = TestBed.createComponent(ApprovalRequestsComponent); fixture.detectChanges();
+    const component = fixture.componentInstance; component.filterType = 'FINAL_REPORT'; component.applyFilters();
+    expect(component.filteredRequests.length).toBe(1);
+    component.openRequest(component.filteredRequests[0]);
+    expect(navigate).toHaveBeenCalledOnceWith(['/teacher/report-reviews'], { queryParams: { submission_id: 90 } });
+    expect(component.showModal).toBeFalse(); expect(service.approveDatnPlan).not.toHaveBeenCalled();
   });
 
   it('lists submitted plans alongside declarations and renders all eight weeks', () => {

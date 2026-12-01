@@ -7,6 +7,8 @@ import { FinalResultService, FinalResultResponse } from '../../../core/services/
 import { DepartmentCampaignService } from '../../../core/services/department-campaign.service';
 import { EvaluationService } from '../../../core/services/evaluation.service';
 import { SurveyService } from '../../../core/services/survey.service';
+import { WeeklyLogScheduleResponse } from '../../../core/models/base.model';
+import { forkJoin } from 'rxjs';
 
 @Component({
   selector: 'app-student-dashboard',
@@ -47,6 +49,7 @@ export class StudentDashboardComponent implements OnInit {
   // Trạng thái khảo sát & tự đánh giá sinh viên (ĐATN-10)
   isSurveySubmitted = false;
   logs: any[] = [];
+  weeklySchedule: WeeklyLogScheduleResponse | null = null;
 
   // Lịch trình sắp tới
   upcomingTasks: any[] = [];
@@ -141,6 +144,7 @@ export class StudentDashboardComponent implements OnInit {
           // Fetch campaign details to calculate calendar-based time progress and timeline milestones
           this.campaignService.getById(campaign.campaign_id).subscribe({
             next: (camp) => {
+              this.totalWeeks = camp.week_count || 10;
               // Calculate custom timeline milestones
               this.calculateTimelineMilestones(camp, campaign);
 
@@ -156,13 +160,12 @@ export class StudentDashboardComponent implements OnInit {
                 this.endDate = new Date(normalizedEnd);
                 start = this.startDate;
                 end = this.endDate;
-                this.totalWeeks = Math.max(1, Math.round((end.getTime() - start.getTime()) / (7 * 24 * 60 * 60 * 1000)));
               } else {
-                // Fallback: 8 weeks starting from campaign enrollment date (createdAt)
+                // Đợt cũ thiếu ngày: dùng thời lượng đã cấu hình của đợt.
                 const createdStr = campaign.created_at || new Date().toISOString();
                 const normalizedCreated = createdStr.includes(' ') ? createdStr.replace(' ', 'T') : createdStr;
                 start = new Date(normalizedCreated);
-                end = new Date(start.getTime() + 8 * 7 * 24 * 60 * 60 * 1000);
+                end = new Date(start.getTime() + this.totalWeeks * 7 * 24 * 60 * 60 * 1000);
                 this.startDate = start;
                 this.endDate = end;
               }
@@ -188,7 +191,7 @@ export class StudentDashboardComponent implements OnInit {
               const createdStr = campaign.created_at || new Date().toISOString();
               const normalizedCreated = createdStr.includes(' ') ? createdStr.replace(' ', 'T') : createdStr;
               const start = new Date(normalizedCreated);
-              const end = new Date(start.getTime() + 8 * 7 * 24 * 60 * 60 * 1000);
+              const end = new Date(start.getTime() + this.totalWeeks * 7 * 24 * 60 * 60 * 1000);
               this.startDate = start;
               this.endDate = end;
               const now = new Date();
@@ -210,8 +213,13 @@ export class StudentDashboardComponent implements OnInit {
           });
 
           // Fetch weekly logs to calculate upcoming tasks
-          this.weeklyLogService.findByStudentCampaign(campaign.id).subscribe({
-            next: (logRes) => {
+          forkJoin({
+            entries: this.weeklyLogService.findByStudentCampaign(campaign.id),
+            schedule: this.weeklyLogService.getSchedule(campaign.id)
+          }).subscribe({
+            next: ({ entries: logRes, schedule }) => {
+              this.weeklySchedule = schedule;
+              this.totalWeeks = schedule.week_count;
               this.logs = Array.isArray(logRes) ? logRes : (logRes.data || logRes.payload || []);
               this.updateWorkflowStatus(campaign.status, campaign, this.logs);
               this.generateUpcomingTasks(campaign, this.logs);
@@ -266,9 +274,9 @@ export class StudentDashboardComponent implements OnInit {
     }
 
     // ĐATN-02: Nhật ký thực hiện
-    const logsApproved = logs.length >= this.totalWeeks && logs.every((log: any) => log.supervisor_status === 'APPROVED');
+    const logsApproved = this.weeklySchedule?.required_logs_approved === true;
     if (logsApproved) {
-      this.workflowStatus.datn03 = { status: 'APPROVED', label: 'Đã duyệt', icon: 'check_circle' };
+      this.workflowStatus.datn03 = { status: 'APPROVED', label: 'Đủ nhật ký đến hạn', icon: 'check_circle' };
     } else if (planApproved) {
       this.workflowStatus.datn03 = { status: 'PENDING', label: logs.length > 0 ? 'Chờ xác nhận' : 'Đang ghi', icon: 'menu_book' };
     } else {

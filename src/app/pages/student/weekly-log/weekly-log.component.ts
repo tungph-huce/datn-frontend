@@ -2,8 +2,9 @@ import { ToastService } from '../../../core/services/toast.service';
 import { Component, OnInit } from '@angular/core';
 import { StudentCampaignService } from '../../../core/services/student-campaign.service';
 import { WeeklyLogService } from '../../../core/services/weekly-log.service';
-import { StudentCampaignResponse } from '../../../core/models/base.model';
+import { StudentCampaignResponse, WeeklyLogScheduleResponse } from '../../../core/models/base.model';
 import { WeeklyLogRequest } from '../../../core/models/request.model';
+import { forkJoin } from 'rxjs';
 
 interface Evidence {
   name: string;
@@ -36,6 +37,8 @@ interface WeeklyLog {
 export class WeeklyLogComponent implements OnInit {
   isLoading = true;
   isSaving = false;
+  loadError = false;
+  schedule: WeeklyLogScheduleResponse | null = null;
       campaign: StudentCampaignResponse | null = null;
   logs: WeeklyLog[] = [];
 
@@ -59,7 +62,7 @@ export class WeeklyLogComponent implements OnInit {
   canAccess = false; // Status Gate: chỉ mở khi PLAN_APPROVED trở lên
 
   // Options for weeks
-  availableWeeks = [1,2,3,4,5,6,7,8];
+  availableWeeks: number[] = [];
 
   constructor(private toastService: ToastService, private studentCampaignService: StudentCampaignService,
     private weeklyLogService: WeeklyLogService) {}
@@ -106,12 +109,18 @@ export class WeeklyLogComponent implements OnInit {
 
   loadLogs() {
     if (!this.campaign) return;
-
-    this.weeklyLogService.findByStudentCampaign(this.campaign.id).subscribe({
-      next: (res) => {
+    this.isLoading = true;
+    this.loadError = false;
+    forkJoin({
+      schedule: this.weeklyLogService.getSchedule(this.campaign.id),
+      entries: this.weeklyLogService.findByStudentCampaign(this.campaign.id)
+    }).subscribe({
+      next: ({ schedule, entries: res }) => {
+        this.schedule = schedule;
+        this.availableWeeks = Array.from({ length: schedule.week_count }, (_, i) => i + 1);
         const data = Array.isArray(res) ? res : (res.data || res.payload || []);
         
-        // Map backend logs to 8 weeks
+        // Hiển thị nhật ký theo số tuần của chính đợt sinh viên tham gia.
         this.logs = this.availableWeeks.map(weekNo => {
           const item = data.find((d: any) => d.week_number === weekNo);
           if (item) {
@@ -123,6 +132,7 @@ export class WeeklyLogComponent implements OnInit {
               id: item.id,
               submittedAt: item.submitted_at,
               weekNumber: weekNo,
+              ...this.weekDates(weekNo),
               status: status,
               tasks: item.content ? item.content.split('\n') : [],
               results: item.results || '',
@@ -135,6 +145,7 @@ export class WeeklyLogComponent implements OnInit {
           } else {
              return {
                weekNumber: weekNo,
+               ...this.weekDates(weekNo),
                status: 'locked',
                tasks: [],
                results: '',
@@ -161,10 +172,20 @@ export class WeeklyLogComponent implements OnInit {
         this.isLoading = false;
       },
       error: () => {
+        this.loadError = true;
         this.toastService.error('Lỗi tải nhật ký.');
         this.isLoading = false;
       }
     });
+  }
+
+  private weekDates(week: number): { startDate?: string; endDate?: string } {
+    if (!this.schedule?.start_date) return {};
+    const start = new Date(this.schedule.start_date.replace(' ', 'T'));
+    start.setDate(start.getDate() + (week - 1) * 7);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 6);
+    return { startDate: start.toLocaleDateString('vi-VN'), endDate: end.toLocaleDateString('vi-VN') };
   }
 
   onWeekChange() {
