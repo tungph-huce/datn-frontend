@@ -4,6 +4,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { hasPendingDatnInfo, hasPendingDatnPlan } from '../../../core/utils/teacher-approval';
 import { WeeklyLogService } from '../../../core/services/weekly-log.service';
 import { forkJoin } from 'rxjs';
+import { FinalReportService } from '../../../core/services/final-report.service';
 
 @Component({
   selector: 'app-teacher-dashboard',
@@ -27,7 +28,8 @@ export class TeacherDashboardComponent implements OnInit {
   pendingRequests = {
     datn01: 0, // Chờ duyệt Nhiệm vụ ĐATN
     datnPlan: 0,  // Chờ duyệt kế hoạch thực hiện ĐATN
-    weeklyLogs: 0
+    weeklyLogs: 0,
+    finalReports: 0
   };
 
   // Cảnh báo tiến độ sinh viên
@@ -36,7 +38,8 @@ export class TeacherDashboardComponent implements OnInit {
   constructor(
     private studentCampaignService: StudentCampaignService,
     private authService: AuthService,
-    private weeklyLogService: WeeklyLogService
+    private weeklyLogService: WeeklyLogService,
+    private finalReportService: FinalReportService
   ) {}
 
   ngOnInit(): void {
@@ -48,8 +51,8 @@ export class TeacherDashboardComponent implements OnInit {
   loadDashboardData(): void {
     this.isLoading = true;
     this.loadError = false;
-    forkJoin({ students: this.studentCampaignService.getMyAssignedStudents(), logs: this.weeklyLogService.getPending() }).subscribe({
-      next: ({ students: res, logs }) => {
+    forkJoin({ students: this.studentCampaignService.getMyAssignedStudents(), logs: this.weeklyLogService.getPending(), reports: this.finalReportService.getPending() }).subscribe({
+      next: ({ students: res, logs, reports }) => {
         const data = Array.isArray(res) ? res : (res.data || res.payload || []);
 
         // 1. Thống kê nhanh
@@ -68,6 +71,7 @@ export class TeacherDashboardComponent implements OnInit {
         this.pendingRequests.datn01 = data.filter(hasPendingDatnInfo).length;
         this.pendingRequests.datnPlan = data.filter(hasPendingDatnPlan).length;
         this.pendingRequests.weeklyLogs = logs.length;
+        this.pendingRequests.finalReports = reports.length;
 
         // 3. Cảnh báo tiến độ sinh viên
         this.studentAlerts = data
@@ -82,6 +86,8 @@ export class TeacherDashboardComponent implements OnInit {
               issue = 'Chờ duyệt Nhiệm vụ ĐATN (ĐATN-01)';
             } else if (hasPendingDatnPlan(s)) {
               issue = 'Đã nộp kế hoạch thực hiện ĐATN, chờ GVHD phê duyệt';
+            } else if (reports.some(entry => entry.student_campaign_id === s.id)) {
+              issue = 'Báo cáo ĐATN đã nộp, chờ GVHD xem xét';
             } else if (logs.some(entry => entry.student_campaign_id === s.id)) {
               const weeks = logs.filter(entry => entry.student_campaign_id === s.id).map(entry => entry.weekly_log.week_number).join(', ');
               issue = `Nhật ký tuần ${weeks} đang chờ GVHD xác nhận`;

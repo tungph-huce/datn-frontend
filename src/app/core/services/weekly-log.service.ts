@@ -2,13 +2,17 @@ import { Injectable } from '@angular/core';
 import { ApiService } from './api.service';
 import { Observable } from 'rxjs';
 import { WeeklyLogRequest } from '../models/request.model';
-import { WeeklyLogApprovalResponse } from '../models/base.model';
+import { WeeklyLogApprovalResponse, WeeklyLogScheduleResponse } from '../models/base.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class WeeklyLogService {
   constructor(private apiService: ApiService) {}
+
+  getSchedule(studentCampaignId: number): Observable<WeeklyLogScheduleResponse> {
+    return this.apiService.get<WeeklyLogScheduleResponse>(`/base/weekly-logs/schedule?student_campaign_id=${studentCampaignId}`);
+  }
 
   getPending(): Observable<WeeklyLogApprovalResponse[]> {
     return this.apiService.get<WeeklyLogApprovalResponse[]>('/base/weekly-logs/pending');

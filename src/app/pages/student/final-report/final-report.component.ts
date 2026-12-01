@@ -4,10 +4,12 @@ import { StudentCampaignService } from '../../../core/services/student-campaign.
 import { FileService } from '../../../core/services/file.service';
 import { FinalReportService } from '../../../core/services/final-report.service';
 import { FinalReportRequest, ReportItem } from '../../../core/models/request.model';
-import { FinalReportResponse, StudentCampaignResponse } from '../../../core/models/base.model';
+import { FinalReportResponse, StudentCampaignResponse, ReportSubmissionResponse } from '../../../core/models/base.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { environment } from '../../../../environments/environment';
 import { WeeklyLogService } from '../../../core/services/weekly-log.service';
+import { forkJoin } from 'rxjs';
+import { reportReviewLabel } from '../../../core/utils/report-review';
 
 interface UploadingFile {
   name: string;
@@ -25,8 +27,11 @@ interface UploadingFile {
 export class FinalReportComponent implements OnInit {
   isLoading = false;
   isSaving = false;
-      studentCampaign: StudentCampaignResponse | null = null;
+  studentCampaign: StudentCampaignResponse | null = null;
   attachedFiles: FinalReportResponse[] = [];
+  submissions: ReportSubmissionResponse[] = [];
+  reportLoadError = false;
+  reviewLabel = reportReviewLabel;
   uploadingFile: UploadingFile | null = null;
 
   isAgreed: boolean = false;
@@ -44,7 +49,8 @@ export class FinalReportComponent implements OnInit {
     { value: 'Khac', label: 'Khác' }
   ];
   readonly acceptedTypes = '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.zip,.rar,.7z,.dwg,.dxf,.ifc,.rvt,.png,.jpg,.jpeg';
-  canAccess = false; // Status Gate: chỉ mở khi M1_EVALUATED trở lên
+  canAccess = false; // Kế hoạch được duyệt và các nhật ký đến hạn đã được xác nhận.
+  accessMessage = '';
 
   constructor(private toastService: ToastService, private studentCampaignService: StudentCampaignService,
     private fileService: FileService,
@@ -69,6 +75,7 @@ export class FinalReportComponent implements OnInit {
           );
           if (!planApproved) {
             this.canAccess = false;
+            this.accessMessage = 'Bạn cần có kế hoạch ĐATN được GVHD phê duyệt đầy đủ.';
             this.isLoading = false;
             return;
           }
@@ -78,6 +85,7 @@ export class FinalReportComponent implements OnInit {
         }
       },
       error: () => {
+        this.accessMessage = 'Không thể tải hồ sơ ĐATN. Vui lòng thử lại.';
         this.isLoading = false;
       }
     });
@@ -86,18 +94,15 @@ export class FinalReportComponent implements OnInit {
   loadAccessAndReports(): void {
     if (!this.studentCampaign) return;
 
-    this.weeklyLogService.findByStudentCampaign(this.studentCampaign.id).subscribe({
-      next: (res) => {
-        const logs = Array.isArray(res) ? res : (res.data || res.payload || []);
-        this.canAccess = logs.length >= 8 && logs.every((log: any) => log.supervisor_status === 'APPROVED');
-        if (this.canAccess) {
-          this.loadFinalReports();
-        } else {
-          this.isLoading = false;
-        }
+    this.weeklyLogService.getSchedule(this.studentCampaign.id).subscribe({
+      next: (schedule) => {
+        this.canAccess = schedule.required_logs_approved;
+        this.accessMessage = schedule.report_block_reason || 'Cần GVHD xác nhận đủ các nhật ký theo kế hoạch trước khi nộp báo cáo.';
+        this.loadFinalReports();
       },
       error: () => {
         this.canAccess = false;
+        this.accessMessage = 'Không thể kiểm tra điều kiện nộp báo cáo. Vui lòng thử lại.';
         this.isLoading = false;
       }
     });
@@ -105,19 +110,25 @@ export class FinalReportComponent implements OnInit {
 
   loadFinalReports(): void {
     if (!this.studentCampaign) return;
+    this.isLoading = true;
+    this.reportLoadError = false;
     
-    this.finalReportService.getFinalReports(this.studentCampaign.id).subscribe({
-      next: (res) => {
-        this.attachedFiles = this.unwrapList(res);
+    forkJoin({ files: this.finalReportService.getFinalReports(this.studentCampaign.id),
+      submissions: this.finalReportService.getSubmissions(this.studentCampaign.id) }).subscribe({
+      next: ({ files, submissions }) => {
+        this.submissions = [...submissions].sort((a,b) => b.revision-a.revision);
+        this.attachedFiles = [...(this.latestSubmission?.files || this.unwrapList(files))];
         this.isLoading = false;
       },
       error: () => {
+        this.reportLoadError = true;
         this.isLoading = false;
       }
     });
   }
 
   onFileSelected(event: any): void {
+    if (!this.canAccess || this.isReadOnly || this.isSaving || this.uploadingFile) return;
     const file: File = event.target.files[0];
     if (!file) return;
 
@@ -177,27 +188,16 @@ export class FinalReportComponent implements OnInit {
   }
 
   deleteFile(index: number, report: FinalReportResponse): void {
-    if (report.id > 0) {
-      if (confirm('Bạn có chắc muốn xóa file này khỏi hệ thống?')) {
-        this.finalReportService.deleteFinalReport(report.id).subscribe({
-          next: () => {
-            this.attachedFiles.splice(index, 1);
-            this.showSuccess('Đã xóa file thành công.');
-          },
-          error: () => this.showError('Lỗi khi xóa file.')
-        });
-      }
-    } else {
-      // Just remove from temp list
-      this.attachedFiles.splice(index, 1);
-    }
+    if (this.isReadOnly || this.isSaving) return;
+    // Bỏ khỏi bản chuẩn bị nộp; tệp trong lịch sử đã nộp vẫn được giữ nguyên.
+    this.attachedFiles.splice(index, 1);
   }
 
   submitReport(): void {
-    if (!this.studentCampaign) return;
+    if (!this.studentCampaign || !this.canAccess || this.isReadOnly || this.isSaving || this.uploadingFile) return;
     const pendingFiles = this.getPendingFiles();
-    if (pendingFiles.length === 0) {
-      this.showError('Vui lòng tải lên ít nhất một file báo cáo trước khi nộp.');
+    if (!this.hasPendingFiles()) {
+      this.showError('Vui lòng thêm tệp mới hoặc cập nhật danh sách tệp trước khi nộp.');
       return;
     }
 
@@ -215,7 +215,8 @@ export class FinalReportComponent implements OnInit {
 
     const request: FinalReportRequest = {
       student_campaign_id: this.studentCampaign.id,
-      reports: reports
+      reports: reports,
+      retained_report_ids: this.attachedFiles.filter(file => file.id > 0).map(file => file.id)
     };
 
     this.isSaving = true;
@@ -226,9 +227,8 @@ export class FinalReportComponent implements OnInit {
           ...this.attachedFiles.filter(file => file.id > 0),
           ...this.unwrapList(res)
         ];
-        this.studentCampaign!.status = 'M2_EVALUATED';
         this.isAgreed = false;
-        this.showSuccess('Đã nộp báo cáo tổng kết thành công!');
+        this.showSuccess('Đã gửi báo cáo cho GVHD xem xét.');
         this.loadFinalReports();
       },
       error: (err) => {
@@ -239,13 +239,29 @@ export class FinalReportComponent implements OnInit {
   }
 
   hasSubmittedReport(): boolean {
-    const submittedStatuses = ['M2_EVALUATED', 'M3_EVALUATED', 'COMPLETED'];
-    return submittedStatuses.includes(this.studentCampaign?.status || '')
-      || this.attachedFiles.some(file => file.id > 0);
+    return this.attachedFiles.some(file => file.id > 0);
   }
 
   hasPendingFiles(): boolean {
-    return this.getPendingFiles().length > 0;
+    if (this.getPendingFiles().length > 0) return true;
+    const ids = this.attachedFiles.filter(file => file.id > 0).map(file => file.id);
+    const previous = this.latestSubmission?.files.map(file => file.id) || [];
+    return !!this.latestSubmission && (ids.length !== previous.length || ids.some(id => !previous.includes(id)));
+  }
+
+  get latestSubmission(): ReportSubmissionResponse | null { return this.submissions[0] || null; }
+  restoreFiles(): void {
+    if (!this.isSaving && !this.uploadingFile) this.attachedFiles = [...(this.latestSubmission?.files || [])];
+  }
+  get isReadOnly(): boolean {
+    return this.reportLoadError || this.isLoading || this.latestSubmission?.review_status === 'PENDING'
+      || ['M3_EVALUATED', 'COMPLETED'].includes(this.studentCampaign?.status || '');
+  }
+  get submissionLockReason(): string {
+    if (this.reportLoadError) return 'Không thể tải trạng thái báo cáo. Vui lòng tải lại trước khi chỉnh sửa.';
+    return ['M3_EVALUATED', 'COMPLETED'].includes(this.studentCampaign?.status || '')
+      ? 'Hồ sơ đã được dùng chấm bảo vệ hoặc công nhận hoàn thành. Bạn có thể xem lại các tệp và phản hồi.'
+      : 'Báo cáo đang chờ GVHD xem xét. Bạn sẽ nhận được thông báo khi GVHD phản hồi.';
   }
 
   getReportStatusLabel(): string {

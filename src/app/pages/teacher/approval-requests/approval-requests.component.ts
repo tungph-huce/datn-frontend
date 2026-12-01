@@ -1,15 +1,16 @@
 import { Component, OnInit } from '@angular/core';
 import { StudentCampaignService } from '../../../core/services/student-campaign.service';
-import { StudentCampaignResponse, WeeklyLogResponse } from '../../../core/models/base.model';
+import { StudentCampaignResponse, WeeklyLogResponse, ReportSubmissionResponse } from '../../../core/models/base.model';
 import { WeeklyLogService } from '../../../core/services/weekly-log.service';
 import { forkJoin } from 'rxjs';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { FinalReportService } from '../../../core/services/final-report.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { CampaignService } from '../../../core/services/campaign.service';
 import { hasPendingDatnInfo, hasPendingDatnPlan } from '../../../core/utils/teacher-approval';
 
-type RequestType = 'DATN' | 'PLAN' | 'WEEKLY_LOG';
-interface ApprovalRequest extends StudentCampaignResponse { weekly_log?: WeeklyLogResponse; }
+type RequestType = 'DATN' | 'PLAN' | 'WEEKLY_LOG' | 'FINAL_REPORT';
+interface ApprovalRequest extends StudentCampaignResponse { weekly_log?: WeeklyLogResponse; report_submission?: ReportSubmissionResponse; }
 
 @Component({
   selector: 'app-approval-requests',
@@ -41,12 +42,14 @@ export class ApprovalRequestsComponent implements OnInit {
     private toastService: ToastService,
     private campaignService: CampaignService,
     private weeklyLogService: WeeklyLogService,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private router: Router,
+    private finalReportService: FinalReportService
   ) {}
 
   ngOnInit(): void {
     const type = this.route.snapshot.queryParamMap.get('type');
-    if (type === 'DATN' || type === 'PLAN' || type === 'WEEKLY_LOG') this.filterType = type;
+    if (type === 'DATN' || type === 'PLAN' || type === 'WEEKLY_LOG' || type === 'FINAL_REPORT') this.filterType = type;
     this.loadCampaigns();
     this.loadRequests();
   }
@@ -83,14 +86,19 @@ export class ApprovalRequestsComponent implements OnInit {
   loadRequests(): void {
     this.isLoading = true;
     this.loadError = false;
-    forkJoin({ students: this.studentCampaignService.getMyAssignedStudents(), logs: this.weeklyLogService.getPending() }).subscribe({
-      next: ({ students: res, logs }) => {
+    forkJoin({ students: this.studentCampaignService.getMyAssignedStudents(), logs: this.weeklyLogService.getPending(), reports: this.finalReportService.getPending() }).subscribe({
+      next: ({ students: res, logs, reports }) => {
         const allStudents = Array.isArray(res) ? res : (res.data || res.payload || []);
         this.requests = allStudents.filter((s: StudentCampaignResponse) => hasPendingDatnInfo(s) || hasPendingDatnPlan(s));
         this.requests.push(...logs.map(entry => ({
           id: entry.student_campaign_id, student_code: entry.student_code, full_name: entry.full_name,
           class_name: entry.class_name, campaign_id: entry.campaign_id, department_id: entry.department_id,
           status: '', datn_info: { thesis_title: entry.thesis_title || '' }, weekly_log: entry.weekly_log
+        })));
+        this.requests.push(...reports.map(entry => ({
+          id: entry.student_campaign_id, student_code: entry.student_code, full_name: entry.full_name,
+          class_name: entry.class_name, campaign_id: entry.campaign_id, department_id: entry.department_id,
+          status: '', datn_info: { thesis_title: entry.thesis_title || '' }, report_submission: entry.submission
         })));
         this.applyFilters();
         this.isLoading = false;
@@ -125,6 +133,11 @@ export class ApprovalRequestsComponent implements OnInit {
   }
 
   openRequest(req: ApprovalRequest) {
+    if (this.isProcessing) return;
+    if (req.report_submission) {
+      this.router.navigate(['/teacher/report-reviews'], { queryParams: { submission_id: req.report_submission.id } });
+      return;
+    }
     this.selectedRequest = req;
     this.requestType = this.getRequestType(req);
     this.supervisorComment = req.weekly_log?.supervisor_comment || '';
@@ -132,16 +145,17 @@ export class ApprovalRequestsComponent implements OnInit {
   }
 
   getRequestType(req: ApprovalRequest): RequestType {
-    return req.weekly_log ? 'WEEKLY_LOG' : hasPendingDatnInfo(req) ? 'DATN' : 'PLAN';
+    return req.report_submission ? 'FINAL_REPORT' : req.weekly_log ? 'WEEKLY_LOG' : hasPendingDatnInfo(req) ? 'DATN' : 'PLAN';
   }
 
   getRequestLabel(req: ApprovalRequest): string {
+    if (req.report_submission) return `Báo cáo ĐATN — Lần ${req.report_submission.revision}`;
     return req.weekly_log ? `Nhật ký ĐATN-02 — Tuần ${req.weekly_log.week_number}`
       : this.isPlanRequest(req) ? 'Kế hoạch thực hiện ĐATN' : 'ĐATN-01 (Nhiệm vụ ĐATN)';
   }
 
   isPlanRequest(req: ApprovalRequest): boolean {
-    if (req.weekly_log) return false;
+    if (req.weekly_log || req.report_submission) return false;
     return !hasPendingDatnInfo(req) && hasPendingDatnPlan(req);
   }
 
@@ -155,6 +169,7 @@ export class ApprovalRequestsComponent implements OnInit {
 
   approve() {
     if (!this.selectedRequest || !this.requestType || this.isProcessing || !this.isCampaignActive(this.selectedRequest.campaign_id)) return;
+    if (this.requestType === 'FINAL_REPORT') return;
     
     this.isProcessing = true;
     const selected = this.selectedRequest;

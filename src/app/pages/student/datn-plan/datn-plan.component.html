@@ -81,7 +81,7 @@
 
         <!-- Action Footer -->
         <div class="px-6 py-5 bg-slate-50 border-t border-slate-200 flex items-center justify-between" *ngIf="!isLocked">
-            <p class="text-sm text-slate-500"><span class="font-medium text-slate-700">Lưu ý:</span> Cần điền đầy đủ cả 8 tuần trước khi nộp.</p>
+            <p class="text-sm text-slate-500"><span class="font-medium text-slate-700">Lưu ý:</span> Cần điền đầy đủ {{ weeks.length }} tuần trong kế hoạch trước khi nộp (đợt {{ weekCount }} tuần).</p>
             <button (click)="onSubmit()" [disabled]="isSaving" class="px-8 py-2.5 bg-[#00429D] text-white rounded-xl text-sm font-semibold hover:bg-blue-800 active:scale-[0.98] transition-all shadow-md hover:shadow-lg flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 disabled:shadow-none">
                 <span class="material-symbols-outlined text-[20px]" *ngIf="!isSaving">send</span>
                 <span class="material-symbols-outlined text-[20px] animate-spin" *ngIf="isSaving">autorenew</span>

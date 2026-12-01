@@ -168,6 +168,17 @@ export interface WeeklyLogResponse {
   submitted_at?: string | null;
 }
 
+export interface WeeklyLogScheduleResponse {
+  week_count: number;
+  start_date: string | null;
+  end_date: string | null;
+  plan_approved: boolean;
+  required_log_weeks: number[];
+  required_logs_approved: boolean;
+  missing_log_weeks?: number[];
+  report_block_reason?: string | null;
+}
+
 export interface WeeklyLogApprovalResponse {
   student_campaign_id: number;
   student_code: string;
@@ -208,6 +219,32 @@ export interface FinalReportResponse {
   file_size: number;
   file_type: string;
   created_at: string;
+}
+
+export type ReportReviewStatus = 'PENDING' | 'APPROVED' | 'REVISION_REQUIRED';
+export interface ReportSubmissionResponse {
+  id: number;
+  student_campaign_id: number;
+  revision: number;
+  review_status: ReportReviewStatus;
+  submitted_at: string;
+  reviewed_at?: string | null;
+  reviewed_by?: number | null;
+  reviewer_name?: string | null;
+  supervisor_comment?: string | null;
+  files: FinalReportResponse[];
+}
+export interface ReportReviewRow {
+  student_campaign_id: number;
+  student_code: string;
+  full_name: string;
+  class_name: string;
+  campaign_id: number;
+  department_id: number;
+  thesis_title?: string | null;
+  campaign_name: string;
+  can_review: boolean;
+  submission: ReportSubmissionResponse;
 }
 
 export interface CampaignOptionResponse {

@@ -33,6 +33,7 @@ import { SurveyStudentComponent } from './pages/student/survey-student/survey-st
 import { SurveyDashboardComponent } from './pages/ldkbm/survey-dashboard/survey-dashboard.component';
 import { GeneralDashboardComponent } from './pages/ldkbm/general-dashboard/general-dashboard.component';
 import { ApprovalRequestsComponent } from './pages/teacher/approval-requests/approval-requests.component';
+import { ReportReviewsComponent } from './pages/teacher/report-reviews/report-reviews.component';
 import { AuthLayoutComponent } from './layout/auth-layout/auth-layout.component';
 import { LoginComponent } from './pages/auth/login/login.component';
 import { RegisterComponent } from './pages/auth/register/register.component';
@@ -95,6 +96,7 @@ const routes: Routes = [
       { path: 'dashboard', component: TeacherDashboardComponent },
       { path: 'students', component: ManageStudentsComponent },
       { path: 'approval-requests', component: ApprovalRequestsComponent },
+      { path: 'report-reviews', component: ReportReviewsComponent },
       { path: 'rubric-evaluation', component: RubricEvaluationComponent },
       { path: 'council-scoring', component: CouncilScoringComponent },
       { path: 'score-summary', component: ScoreSummaryComponent },

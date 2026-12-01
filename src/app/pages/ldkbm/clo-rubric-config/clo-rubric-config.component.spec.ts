@@ -3,7 +3,10 @@ import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
+import { CampaignResponse, DepartmentResponse, UserInfo } from '../../../core/models/base.model';
+import { ApiService } from '../../../core/services/api.service';
+import { DepartmentService } from '../../../core/services/department.service';
 import { DepartmentCampaignService } from '../../../core/services/department-campaign.service';
 import { TrainingProgramService } from '../../../core/services/training-program.service';
 import { CampaignService } from '../../../core/services/campaign.service';
@@ -50,6 +53,113 @@ describe('CloRubricConfigComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe('managed department options', () => {
+    const faculty: DepartmentResponse = {
+      id: 1, parent_id: null, parent_name: null, code: 'PM', name: 'Khoa Phần mềm',
+      status: 'ACTIVE', children_count: 2, created_at: ''
+    };
+    const software: DepartmentResponse = {
+      ...faculty, id: 2, parent_id: 1, code: 'CNPM', name: 'Bộ môn Công nghệ phần mềm', children_count: 0
+    };
+    const computerScience: DepartmentResponse = {
+      ...software, id: 3, code: 'KHMT', name: 'Khoa học Máy tính'
+    };
+    let departmentService: DepartmentService;
+    let majors: jasmine.Spy;
+    let config: jasmine.Spy;
+
+    beforeEach(() => {
+      (TestBed.inject(AuthService).getCurrentUser as jasmine.Spy).and.returnValue({ departmentId: 1 } as UserInfo);
+      departmentService = TestBed.inject(DepartmentService);
+      spyOn(departmentService, 'getById').and.returnValue(of(faculty));
+      spyOn(departmentService, 'getChildren').and.returnValue(of([software, computerScience]));
+      majors = spyOn(TestBed.inject(ApiService), 'get').and.returnValue(of([]));
+      (TestBed.inject(CampaignService).getCampaignOptions as jasmine.Spy).and.returnValue(of([{ id: 10 }]));
+      config = spyOn(TestBed.inject(DepartmentCampaignService), 'findOrCreate').and.returnValue(of({ id: 20 } as any));
+      spyOn(component, 'loadCloSets').and.stub();
+      spyOn(component, 'loadCloConfigs').and.stub();
+    });
+
+    it('shows only the faculty children and loads configuration for the first department', async () => {
+      component.ngOnInit();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const select: HTMLSelectElement = fixture.nativeElement.querySelector('select');
+
+      expect(Array.from(select.options).map(option => option.textContent)).toEqual([
+        'Bộ môn Công nghệ phần mềm', 'Khoa học Máy tính'
+      ]);
+      expect(component.departmentId).toBe(2);
+      expect(config).toHaveBeenCalledOnceWith(10, 2);
+      expect(majors).toHaveBeenCalledOnceWith('/base/academic/majors?department_id=2');
+    });
+
+    it('uses the account department itself when it is already a child department', () => {
+      (TestBed.inject(AuthService).getCurrentUser as jasmine.Spy).and.returnValue({ departmentId: 2 } as UserInfo);
+      (departmentService.getById as jasmine.Spy).and.returnValue(of(software));
+      component.ngOnInit();
+
+      expect(component.departments).toEqual([software]);
+      expect(component.departmentId).toBe(2);
+      expect(departmentService.getChildren).not.toHaveBeenCalled();
+      expect(config).toHaveBeenCalledOnceWith(10, 2);
+    });
+
+    it('keeps the faculty out of the options when no child departments exist', () => {
+      (departmentService.getChildren as jasmine.Spy).and.returnValue(of([]));
+      component.ngOnInit();
+      fixture.detectChanges();
+
+      const select: HTMLSelectElement = fixture.nativeElement.querySelector('select');
+      expect(select.disabled).toBeTrue();
+      expect(select.textContent).toContain('Chưa có bộ môn');
+      expect(component.departmentId).toBeNull();
+      expect(config).not.toHaveBeenCalled();
+      expect(majors).not.toHaveBeenCalled();
+    });
+
+    it('waits for child departments if the campaign options arrive first', () => {
+      const children = new Subject<DepartmentResponse[]>();
+      (departmentService.getChildren as jasmine.Spy).and.returnValue(children);
+      component.ngOnInit();
+      fixture.detectChanges();
+
+      expect(component.isLoadingDepartments).toBeTrue();
+      expect(config).not.toHaveBeenCalled();
+      expect(majors).not.toHaveBeenCalled();
+      children.next([software]);
+      expect(component.isLoadingDepartments).toBeFalse();
+      expect(config).toHaveBeenCalledOnceWith(10, 2);
+    });
+
+    it('waits for campaign options if the child departments arrive first', () => {
+      const campaigns = new Subject<CampaignResponse[]>();
+      (TestBed.inject(CampaignService).getCampaignOptions as jasmine.Spy).and.returnValue(campaigns);
+      component.ngOnInit();
+
+      expect(component.departmentId).toBe(2);
+      expect(config).not.toHaveBeenCalled();
+      campaigns.next([{ id: 10 } as CampaignResponse]);
+      expect(config).toHaveBeenCalledOnceWith(10, 2);
+    });
+
+    it('loads the selected department majors and configuration after changing the dropdown', async () => {
+      component.ngOnInit();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const select: HTMLSelectElement = fixture.nativeElement.querySelector('select');
+      select.value = select.options[1].value;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+
+      expect(component.departmentId).toBe(3);
+      expect(majors.calls.mostRecent().args[0]).toBe('/base/academic/majors?department_id=3');
+      expect(config.calls.mostRecent().args).toEqual([10, 3]);
+    });
   });
 
   it('keeps the total at 100 when M3 increases from 50 to 60', async () => {
