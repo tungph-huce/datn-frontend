@@ -56,6 +56,8 @@ import { TableComponent } from './shared/components/table/table.component';
 import { TableCellDirective } from './shared/components/table/table-cell.directive';
 import { ReportFilesComponent } from './shared/components/report-files/report-files.component';
 import { ReportReviewsComponent } from './pages/teacher/report-reviews/report-reviews.component';
+import { MajorManagementComponent } from './pages/ldkbm/major-management/major-management.component';
+
 
 @NgModule({
   declarations: [
@@ -72,6 +74,7 @@ import { ReportReviewsComponent } from './pages/teacher/report-reviews/report-re
     CampaignManagementComponent,
     CloRubricConfigComponent,
     StudentAssignmentComponent,
+    MajorManagementComponent,
     DatnDeclarationComponent,
     PaginationComponent,
     ModalComponent,
@@ -108,6 +111,7 @@ import { ReportReviewsComponent } from './pages/teacher/report-reviews/report-re
     MetricCardComponent,
     DashboardLoadingComponent,
     ToastComponent
+    
   ],
   imports: [
     BrowserModule,

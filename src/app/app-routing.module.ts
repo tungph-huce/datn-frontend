@@ -12,6 +12,7 @@ import { SystemSettingsComponent } from './pages/admin/system-settings/system-se
 import { NotificationManagementComponent } from './pages/admin/notification-management/notification-management.component';
 import { CloRubricConfigComponent } from './pages/ldkbm/clo-rubric-config/clo-rubric-config.component';
 import { StudentAssignmentComponent } from './pages/ldkbm/student-assignment/student-assignment.component';
+import { MajorManagementComponent } from './pages/ldkbm/major-management/major-management.component';
 import { DatnDeclarationComponent } from './pages/student/datn-declaration/datn-declaration.component';
 
 import { FinalReportComponent } from './pages/student/final-report/final-report.component';
@@ -51,9 +52,8 @@ const routes: Routes = [
       { path: 'dashboard', component: AdminDashboardComponent },
       { path: 'campaigns', component: CampaignManagementComponent },
       { path: 'departments', component: DepartmentManagementComponent },
-      { path: 'programs', component: ProgramManagementComponent },
       { path: 'academic', component: AcademicManagementComponent },
-      { path: 'student-accounts', component: UserManagementComponent, data: { accountType: 'STUDENT' } },
+      { path: 'student-assignment', component: StudentAssignmentComponent },
       { path: 'staff-accounts', component: UserManagementComponent, data: { accountType: 'STAFF' } },
       { path: 'users', redirectTo: 'staff-accounts', pathMatch: 'full' },
       { path: 'settings', component: SystemSettingsComponent },
@@ -69,6 +69,7 @@ const routes: Routes = [
       { path: 'general-dashboard', component: GeneralDashboardComponent },
       { path: 'clo-config', component: CloRubricConfigComponent },
       { path: 'academic', component: AcademicManagementComponent },
+      { path: 'majors', component: MajorManagementComponent },
       { path: 'student-assignment', component: StudentAssignmentComponent },
       { path: 'survey-dashboard', component: SurveyDashboardComponent },
       { path: 'score-summary', component: LdkbmScoreSummaryComponent },
