@@ -54,6 +54,8 @@ import { DashboardLoadingComponent } from './shared/components/dashboard-loading
 import { ToastComponent } from './shared/components/toast/toast.component';
 import { TableComponent } from './shared/components/table/table.component';
 import { TableCellDirective } from './shared/components/table/table-cell.directive';
+import { MajorManagementComponent } from './pages/ldkbm/major-management/major-management.component';
+
 
 @NgModule({
   declarations: [
@@ -68,6 +70,7 @@ import { TableCellDirective } from './shared/components/table/table-cell.directi
     CampaignManagementComponent,
     CloRubricConfigComponent,
     StudentAssignmentComponent,
+    MajorManagementComponent,
     DatnDeclarationComponent,
     PaginationComponent,
     ModalComponent,
@@ -104,6 +107,7 @@ import { TableCellDirective } from './shared/components/table/table-cell.directi
     MetricCardComponent,
     DashboardLoadingComponent,
     ToastComponent
+    
   ],
   imports: [
     BrowserModule,

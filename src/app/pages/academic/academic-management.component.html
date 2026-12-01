@@ -1,8 +1,8 @@
 <div class="academic-page mx-auto grid max-w-[1440px] gap-6 max-sm:gap-4">
   <header>
     <p class="text-xs font-semibold text-[#00429D] mb-2">QUẢN LÝ HỌC VỤ</p>
-    <h1 class="text-2xl font-bold text-slate-800">Ngành, CLO sinh viên &amp; Hội đồng M3</h1>
-    <p class="text-sm text-slate-500 mt-2">Quản lý ngành đào tạo, chuẩn đầu ra và hội đồng đánh giá theo từng đợt ĐATN.</p>
+    <h1 class="text-2xl font-bold text-slate-800">{{ isLdkbm ? 'CLO sinh viên & Hội đồng M3' : 'Ngành, CLO sinh viên & Hội đồng M3' }}</h1>
+    <p class="text-sm text-slate-500 mt-2">{{ isLdkbm ? 'Quản lý chuẩn đầu ra (CLO) và hội đồng đánh giá theo từng đợt ĐATN.' : 'Quản lý ngành đào tạo, chuẩn đầu ra và hội đồng đánh giá theo từng đợt ĐATN.' }}</p>
   </header>
 
   <section class="academic-card min-w-0 rounded-xl border border-slate-200 bg-white p-6 max-sm:p-4" aria-labelledby="academic-scope">
@@ -29,7 +29,7 @@
     </div>
   </section>
 
-  <section class="academic-card min-w-0 rounded-xl border border-slate-200 bg-white p-6 max-sm:p-4" aria-labelledby="academic-majors">
+  <section *ngIf="!isLdkbm" class="academic-card min-w-0 rounded-xl border border-slate-200 bg-white p-6 max-sm:p-4" aria-labelledby="academic-majors">
     <div class="card-heading mb-5 flex items-start gap-3 max-sm:flex-wrap">
       <span class="step-number grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-[13px] font-bold text-[#00429D]" aria-hidden="true">01</span>
       <div class="flex-1 min-w-0">

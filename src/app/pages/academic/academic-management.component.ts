@@ -29,6 +29,7 @@ export class AcademicManagementComponent implements OnInit {
     else this.departmentService.getDepartments({page:1,limit:100}).subscribe(r=>{this.departments=r.data || [];for(const d of [...this.departments])this.departmentService.getChildren(d.id).subscribe(c=>this.departments.push(...c));});
     this.campaignService.getCampaignOptions().subscribe(c=>{this.campaigns=c;this.campaignId=c[0]?.id || null;this.load();});
   }
+  get isLdkbm(){return this.auth.getRole()==='LDKBM';}
   error=(e:any)=>this.toast.error(e.message || 'Không thực hiện được thao tác.');
   load() {
     if(!this.departmentId)return;
