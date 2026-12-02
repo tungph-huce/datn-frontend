@@ -1,377 +1,132 @@
 import { Component, OnInit } from '@angular/core';
+import { forkJoin } from 'rxjs';
 import { CampaignService } from '../../../core/services/campaign.service';
 import { DepartmentCampaignService } from '../../../core/services/department-campaign.service';
-import { SurveyService } from '../../../core/services/survey.service';
+import { DepartmentService } from '../../../core/services/department.service';
+import { SurveyService, SurveyForm, SurveyQuestion, SurveyResponse } from '../../../core/services/survey.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { CampaignResponse } from '../../../core/models/base.model';
+import { ToastService } from '../../../core/services/toast.service';
+import { CampaignResponse, DepartmentResponse } from '../../../core/models/base.model';
 import { FinalResultService } from '../../../core/services/final-result.service';
+import { LEGACY_QUESTIONS, summarizeFeedback, surveyAnswers, surveyPieSlices } from '../../../core/utils/survey-feedback';
 import * as XLSX from 'xlsx';
 
-@Component({
-  selector: 'app-survey-dashboard',
-  templateUrl: './survey-dashboard.component.html',
-  styleUrls: ['./survey-dashboard.component.scss']
-})
+@Component({ selector: 'app-survey-dashboard', templateUrl: './survey-dashboard.component.html', styleUrls: ['./survey-dashboard.component.scss'] })
 export class SurveyDashboardComponent implements OnInit {
-  isLoading = true;
-  campaigns: CampaignResponse[] = [];
-  selectedCampaignId: number | null = null;
-  departmentId: number | null = null;
-  departmentCampaignId: number | null = null;
-  surveys: any[] = [];
-  studentsList: any[] = [];
-
-  studentStats = {
-    totalResponses: 0,
-    averageRating: 0,
-    recommendCompany: 0,
-  };
-
-  companyStats = {
-    totalResponses: 0,
-    averageRating: 0,
-    hireAgain: 0,
-  };
-
-  studentQuestions: any[] = [];
-  companyQuestions: any[] = [];
-
-  constructor(
-    private campaignService: CampaignService,
-    private deptCampaignService: DepartmentCampaignService,
-    private surveyService: SurveyService,
-    private finalResultService: FinalResultService,
-    private authService: AuthService
-  ) {}
-
+  isLoading = true; loadError = false; isPublishing = false;
+  campaigns: CampaignResponse[] = []; departments: DepartmentResponse[] = [];
+  selectedCampaignId: number | null = null; departmentId: number | null = null; departmentCampaignId: number | null = null;
+  surveys: SurveyResponse[] = []; studentsList: any[] = []; forms: SurveyForm[] = []; defaultQuestions: SurveyQuestion[] = [];
+  selectedVersion: number | 'LEGACY' = 'LEGACY';
+  editor = { title: 'Phiếu khảo sát sau học phần ĐATN (ĐATN-10)', opens: '', closes: '',
+    mode: 'COMPLETED_STUDENT' as 'COMPLETED_STUDENT' | 'AFTER_CAMPAIGN', baseVersion: 0, questions: [] as SurveyQuestion[] };
+  private requestNumber = 0;
+  private readonly percentageFormatter = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
+  constructor(private campaignsApi: CampaignService, private departmentsApi: DepartmentService,
+    private deptCampaigns: DepartmentCampaignService, private surveyService: SurveyService,
+    private results: FinalResultService, private auth: AuthService, private toast: ToastService) {}
   ngOnInit(): void {
-    const user = this.authService.getCurrentUser();
-    if (user && user.departmentId) {
-      this.departmentId = user.departmentId;
-    }
-    this.loadCampaigns();
+    const id = this.auth.getCurrentUser()?.departmentId;
+    if (!id) { this.isLoading = false; this.loadError = true; return; }
+    forkJoin({ campaigns: this.campaignsApi.getCampaignOptions(), department: this.departmentsApi.getById(id), children: this.departmentsApi.getChildren(id) })
+      .subscribe({ next: data => {
+        this.campaigns = data.campaigns as CampaignResponse[]; this.departments = [data.department, ...data.children];
+        this.departmentId = data.children[0]?.id || id; this.selectedCampaignId = this.campaigns[0]?.id || null;
+        this.onCampaignChange();
+      }, error: () => { this.isLoading = false; this.loadError = true; } });
   }
-
-  loadCampaigns(): void {
-    this.campaignService.getCampaignOptions().subscribe({
-      next: (res) => {
-        this.campaigns = res || [];
-        if (this.campaigns.length > 0) {
-          this.selectedCampaignId = this.campaigns[0].id;
-          this.onCampaignChange();
-        } else {
-          this.isLoading = false;
-        }
-      },
-      error: () => {
-        this.isLoading = false;
-      }
-    });
-  }
-
   onCampaignChange(): void {
-    if (!this.selectedCampaignId || !this.departmentId) {
-      this.isLoading = false;
-      return;
+    if (this.isPublishing) return;
+    const request = ++this.requestNumber;
+    this.departmentCampaignId = null; this.loadError = false; this.surveys = []; this.forms = [];
+    if (!this.selectedCampaignId || !this.departmentId) { this.isLoading = false; return; }
+    this.isLoading = true;
+    this.deptCampaigns.findOrCreate(Number(this.selectedCampaignId), Number(this.departmentId)).subscribe({ next: dc => {
+      if (request !== this.requestNumber) return;
+      forkJoin({ configuration: this.surveyService.getConfiguration(dc.id), surveys: this.surveyService.getSurveysByCampaign(dc.id),
+        students: this.results.getFinalResultsByCampaign(dc.id) }).subscribe({ next: data => {
+        if (request !== this.requestNumber) return;
+        this.departmentCampaignId = dc.id; this.forms = data.configuration.versions; this.defaultQuestions = data.configuration.default_questions;
+        this.surveys = data.surveys; this.studentsList = data.students;
+        this.selectedVersion = this.forms[0]?.id || 'LEGACY'; this.prepareEditor(); this.isLoading = false;
+      }, error: () => { if (request === this.requestNumber) { this.loadError = true; this.isLoading = false; } } });
+    }, error: () => { if (request === this.requestNumber) { this.loadError = true; this.isLoading = false; } } });
+  }
+  prepareEditor(): void {
+    const current = this.forms[0];
+    this.editor = { title: current?.title || 'Phiếu khảo sát sau học phần ĐATN (ĐATN-10)', opens: current?.opens_at.replace(' ', 'T') || '',
+      closes: current?.closes_at.replace(' ', 'T') || '', mode: current?.eligibility_mode || 'COMPLETED_STUDENT', baseVersion: current?.version || 0,
+      questions: (current?.questions || this.defaultQuestions).map(q => ({ ...q })) };
+  }
+  isCore(question: SurveyQuestion): boolean { return this.defaultQuestions.some(q => q.id === question.id); }
+  addQuestion(): void { this.editor.questions.push({ id: 'EXTRA_' + Date.now(), label: '', required: false }); }
+  removeQuestion(index: number): void { if (!this.isCore(this.editor.questions[index])) this.editor.questions.splice(index, 1); }
+  publish(): void {
+    if (!this.departmentCampaignId || this.isPublishing || this.isLoading || this.loadError) return;
+    if (!this.editor.title.trim() || !this.editor.opens || !this.editor.closes || this.editor.questions.some(q => !q.label.trim())) {
+      this.toast.error('Điền tên phiếu, thời gian mở/đóng và nội dung các câu hỏi.'); return;
     }
-
-    this.isLoading = true;
-    this.deptCampaignService.findOrCreate(this.selectedCampaignId, this.departmentId).subscribe({
-      next: (res) => {
-        this.departmentCampaignId = res.id;
-        if (this.departmentCampaignId) {
-          this.loadSurveys();
-        } else {
-          this.isLoading = false;
-        }
-      },
-      error: () => {
-        this.isLoading = false;
+    const toApi = (value: string) => value.replace('T', ' ') + (value.length === 16 ? ':00' : '');
+    this.isPublishing = true;
+    this.surveyService.publish(this.departmentCampaignId, { title: this.editor.title, opens_at: toApi(this.editor.opens), closes_at: toApi(this.editor.closes),
+      eligibility_mode: this.editor.mode, base_version: this.editor.baseVersion, questions: this.editor.questions.map(q => ({ ...q })) }).subscribe({ next: form => {
+      this.forms = [form, ...this.forms]; this.selectedVersion = form.id; this.prepareEditor(); this.isPublishing = false;
+      this.toast.success('Đã phê duyệt và phát hành phiên bản khảo sát mới.');
+    }, error: error => { this.isPublishing = false; this.toast.error(error.message || 'Không thể phát hành khảo sát.'); } });
+  }
+  get selectedForm(): SurveyForm | null { return this.forms.find(f => f.id === this.selectedVersion) || null; }
+  get selectedSurveys(): SurveyResponse[] { return this.surveys.filter(s => s.survey_type === 'STUDENT_FEEDBACK'
+    && (this.selectedVersion === 'LEGACY' ? !s.form_id : s.form_id === this.selectedVersion)); }
+  get questions(): SurveyQuestion[] { return this.selectedForm?.questions || LEGACY_QUESTIONS; }
+  get studentStats() { return summarizeFeedback(this.selectedSurveys, this.questions, this.selectedVersion === 'LEGACY'); }
+  get questionCharts() { return this.studentStats.details.map(item => ({ ...item, slices: surveyPieSlices(item.distribution) })); }
+  percentage(value: number): string { return this.percentageFormatter.format(value) + '%'; }
+  trackQuestion(_index: number, item: { id: string }): string { return item.id; }
+  get ratingCaption(): string { return this.selectedVersion === 'LEGACY' ? 'Mức hài lòng trung bình (phiếu cũ, 1–5)' : 'Mức đồng ý trung bình (1–5)'; }
+  get positiveCaption(): string { return this.selectedVersion === 'LEGACY' ? 'Câu trả lời mức 4–5 (phiếu cũ)' : 'Câu trả lời đồng ý/rất đồng ý'; }
+  get companySurveys(): SurveyResponse[] { return this.surveys.filter(s => s.survey_type === 'COMPANY_FEEDBACK'); }
+  get supplementaryRows() { return this.companySurveys.map(response => {
+    const student = this.studentsList.find(s => s.student_campaign_id === response.student_campaign_id), answers = surveyAnswers(response);
+    return { id: response.id, student: student ? `${student.full_name} (${student.student_code})` : 'Sinh viên trong đợt',
+      submitted: response.created_at, comment: answers.generalFeedback || '', criteria: (answers.criteriaList || []).map((c: any) => ({
+        title: c.title || c.text || 'Tiêu chí ' + c.id, level: c.level ?? 'Chưa trả lời' })) };
+  }); }
+  get legacyCount(): number { return this.surveys.filter(s => s.survey_type === 'STUDENT_FEEDBACK' && !s.form_id).length; }
+  get feedbackRows() { return this.selectedSurveys.map(response => ({ id: response.id, submitted: response.created_at,
+    suggestions: this.selectedVersion === 'LEGACY' ? surveyAnswers(response).openFeedback?.suggestions : surveyAnswers(response).suggestions })); }
+  exportRows(): Record<string, any>[] {
+    return this.selectedSurveys.map((response, index) => {
+      const answers = surveyAnswers(response), student = this.studentsList.find(s => s.student_campaign_id === response.student_campaign_id);
+      const row: Record<string, any> = { STT: index + 1, 'Mã SV': student?.student_code || '', 'Họ tên': student?.full_name || '',
+        'Phiên bản': this.selectedForm?.version || 'Phiếu cũ', 'Tên phiếu': this.selectedForm?.title || 'Phiếu cũ', 'Thời gian nộp': response.created_at };
+      for (const question of this.questions) row[question.id + ' — ' + question.label] = this.selectedVersion === 'LEGACY'
+        ? answers.generalSatisfaction?.[question.id] ?? '' : answers.ratings?.[question.id] ?? '';
+      row['Góp ý/đề xuất cải tiến'] = this.selectedVersion === 'LEGACY' ? answers.openFeedback?.suggestions || '' : answers.suggestions || '';
+      if (this.selectedVersion === 'LEGACY') {
+        row['Kỹ năng học được'] = answers.openFeedback?.skillsLearned || ''; row['Khó khăn gặp phải'] = answers.openFeedback?.difficulties || '';
+        for (const clo of answers.closAssessment || []) { row['Tự đánh giá ' + clo.id + ' (phiếu cũ, mức 0–4)'] = clo.level ?? ''; row['Minh chứng ' + clo.id] = clo.evidence || ''; }
       }
+      return row;
     });
   }
-
-  loadSurveys(): void {
-    if (!this.departmentCampaignId) return;
-
-    this.isLoading = true;
-    this.finalResultService.getFinalResultsByCampaign(this.departmentCampaignId).subscribe({
-      next: (students) => {
-        this.studentsList = students || [];
-        this.fetchSurveysData();
-      },
-      error: () => {
-        this.studentsList = [];
-        this.fetchSurveysData();
-      }
-    });
-  }
-
-  fetchSurveysData(): void {
-    if (!this.departmentCampaignId) return;
-
-    this.surveyService.getSurveysByCampaign(this.departmentCampaignId).subscribe({
-      next: (res) => {
-        this.surveys = res || [];
-        this.calculateStats(this.surveys);
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-      }
-    });
-  }
-
-  calculateStats(surveys: any[]): void {
-    const studentSurveys = surveys.filter(s => s.survey_type === 'STUDENT_FEEDBACK');
-    const companySurveys = surveys.filter(s => s.survey_type === 'COMPANY_FEEDBACK');
-
-    // 1. Student stats
-    let totalStudentAvg = 0;
-    let studentRatingsCount = 0;
-    let recommendCount = 0;
-    
-    let sumGvhd = 0, countGvhd = 0;
-    let sumDvtt = 0, countDvtt = 0;
-    let sumPhuhop = 0, countPhuhop = 0;
-    let sumDk = 0, countDk = 0;
-
-    studentSurveys.forEach(s => {
-      try {
-        const parsed = JSON.parse(s.answers);
-        const sat = parsed.generalSatisfaction;
-        if (sat) {
-          const vals = [];
-          if (sat.sat_gvhd !== null && sat.sat_gvhd !== undefined) {
-            vals.push(sat.sat_gvhd);
-            sumGvhd += sat.sat_gvhd;
-            countGvhd++;
-          }
-          if (sat.sat_dvtt !== null && sat.sat_dvtt !== undefined) {
-            vals.push(sat.sat_dvtt);
-            sumDvtt += sat.sat_dvtt;
-            countDvtt++;
-            if (sat.sat_dvtt >= 4) {
-              recommendCount++;
-            }
-          }
-          if (sat.sat_phuhop !== null && sat.sat_phuhop !== undefined) {
-            vals.push(sat.sat_phuhop);
-            sumPhuhop += sat.sat_phuhop;
-            countPhuhop++;
-          }
-          if (sat.sat_dk !== null && sat.sat_dk !== undefined) {
-            vals.push(sat.sat_dk);
-            sumDk += sat.sat_dk;
-            countDk++;
-          }
-          if (vals.length > 0) {
-            totalStudentAvg += (vals.reduce((a, b) => a + b, 0) / vals.length);
-            studentRatingsCount++;
-          }
-        }
-      } catch (e) {
-        console.error('Error parsing student survey response', e);
-      }
-    });
-
-    const studentAvg = studentRatingsCount > 0 ? (totalStudentAvg / studentRatingsCount) : 0;
-    const recommendPercent = studentSurveys.length > 0 ? Math.round((recommendCount / studentSurveys.length) * 100) : 0;
-
-    this.studentStats = {
-      totalResponses: studentSurveys.length,
-      averageRating: parseFloat(studentAvg.toFixed(1)),
-      recommendCompany: recommendPercent
-    };
-
-    const avgGvhdVal = countGvhd > 0 ? (sumGvhd / countGvhd) : 0;
-    const avgDvttVal = countDvtt > 0 ? (sumDvtt / countDvtt) : 0;
-    const avgPhuhopVal = countPhuhop > 0 ? (sumPhuhop / countPhuhop) : 0;
-    const avgDkVal = countDk > 0 ? (sumDk / countDk) : 0;
-
-    this.studentQuestions = [
-      { text: 'Chất lượng hướng dẫn từ GVHD', rating: parseFloat(avgGvhdVal.toFixed(1)), width: `${(avgGvhdVal / 5) * 100}%` },
-      { text: 'Chất lượng cơ sở vật chất, tài liệu tham khảo', rating: parseFloat(avgDvttVal.toFixed(1)), width: `${(avgDvttVal / 5) * 100}%` },
-      { text: 'Sự phù hợp của đề tài với chuyên môn', rating: parseFloat(avgPhuhopVal.toFixed(1)), width: `${(avgPhuhopVal / 5) * 100}%` },
-      { text: 'Điều kiện làm việc và an toàn', rating: parseFloat(avgDkVal.toFixed(1)), width: `${(avgDkVal / 5) * 100}%` },
-    ];
-
-    // 2. Company stats
-    let totalCompanyAvg = 0;
-    let companyRatingsCount = 0;
-    let hireAgainCount = 0;
-
-    const criteriaTitles = [
-      'Kiến thức chuyên môn và khả năng vận dụng thực tế',
-      'Kỹ năng phân tích và giải quyết vấn đề kỹ thuật',
-      'Kỹ năng giao tiếp và làm việc nhóm',
-      'Tinh thần trách nhiệm, tác phong và ý thức kỷ luật',
-      'Tuân thủ quy định an toàn lao động',
-      'Sáng tạo, chủ động, đề xuất cải tiến'
-    ];
-
-    const companyCritSums = Array(criteriaTitles.length).fill(0);
-    const companyCritCounts = Array(criteriaTitles.length).fill(0);
-
-    companySurveys.forEach(s => {
-      try {
-        const parsed = JSON.parse(s.answers);
-        const list = parsed.criteriaList;
-        if (list && list.length > 0) {
-          const vals = [];
-          for (let i = 0; i < criteriaTitles.length; i++) {
-            const found = list.find((c: any) => c.id === (i + 1));
-            if (found && found.level !== null && found.level !== undefined) {
-              const rVal = found.level + 1; // scale 0-4 to 1-5
-              vals.push(rVal);
-              companyCritSums[i] += rVal;
-              companyCritCounts[i]++;
-            }
-          }
-          if (vals.length > 0) {
-            const respAvg = (vals.reduce((a, b) => a + b, 0) / vals.length);
-            totalCompanyAvg += respAvg;
-            companyRatingsCount++;
-            if (respAvg >= 4.0) {
-              hireAgainCount++;
-            }
-          }
-        }
-      } catch (e) {
-        console.error('Error parsing company survey response', e);
-      }
-    });
-
-    const companyAvg = companyRatingsCount > 0 ? (totalCompanyAvg / companyRatingsCount) : 0;
-    const hireAgainPercent = companySurveys.length > 0 ? Math.round((hireAgainCount / companySurveys.length) * 100) : 0;
-
-    this.companyStats = {
-      totalResponses: companySurveys.length,
-      averageRating: parseFloat(companyAvg.toFixed(1)),
-      hireAgain: hireAgainPercent
-    };
-
-    this.companyQuestions = criteriaTitles.map((title, idx) => {
-      const count = companyCritCounts[idx];
-      const avg = count > 0 ? (companyCritSums[idx] / count) : 0;
-      return {
-        text: title,
-        rating: parseFloat(avg.toFixed(1)),
-        width: `${(avg / 5) * 100}%`
-      };
-    });
-  }
-
   exportExcel(): void {
-    if (!this.selectedCampaignId) return;
-    const campaignName = this.campaigns.find(c => c.id === +this.selectedCampaignId!)?.name || 'Đợt ĐATN';
-
-    // 1. Sheet 1: Tổng quan
-    const overviewData = [
-      { 'Hạng mục': 'BÁO CÁO TỔNG HỢP KHẢO SÁT PHẢN HỒI (ĐATN-10)', 'Giá trị': '' },
-      { 'Hạng mục': 'Tên đợt ĐATN', 'Giá trị': campaignName },
-      { 'Hạng mục': 'Ngày xuất báo cáo', 'Giá trị': new Date().toLocaleDateString('vi-VN') },
-      { 'Hạng mục': '', 'Giá trị': '' },
-      { 'Hạng mục': 'ĐÁNH GIÁ TỪ SINH VIÊN', 'Giá trị': '' },
-      { 'Hạng mục': 'Tổng số lượt phản hồi (SV)', 'Giá trị': this.studentStats.totalResponses },
-      { 'Hạng mục': 'Điểm đánh giá trung bình (SV)', 'Giá trị': this.studentStats.averageRating },
-      { 'Hạng mục': 'Tỷ lệ đạt chuẩn đầu ra theo tự đánh giá (%)', 'Giá trị': this.studentStats.recommendCompany + '%' },
-      { 'Hạng mục': '', 'Giá trị': '' },
-      { 'Hạng mục': 'ĐÁNH GIÁ TỪ GIẢNG VIÊN HƯỚNG DẪN', 'Giá trị': '' },
-      { 'Hạng mục': 'Tổng số lượt phản hồi (GVHD)', 'Giá trị': this.companyStats.totalResponses },
-      { 'Hạng mục': 'Điểm đánh giá trung bình (GVHD)', 'Giá trị': this.companyStats.averageRating },
-      { 'Hạng mục': 'Tỷ lệ sinh viên đạt loại Tốt trở lên (%)', 'Giá trị': this.companyStats.hireAgain + '%' }
-    ];
-
-    const getStudentInfo = (studentCampaignId: number) => {
-      const student = this.studentsList.find(s => s.student_campaign_id === studentCampaignId);
-      return student ? {
-        name: student.full_name,
-        code: student.student_code,
-        class: student.class_name
-      } : {
-        name: 'Ẩn danh',
-        code: '-',
-        class: '-'
-      };
-    };
-
-    // 2. Sheet 2: Chi tiết Sinh viên
-    const studentSurveys = this.surveys.filter(s => s.survey_type === 'STUDENT_FEEDBACK');
-    const studentRows = studentSurveys.map((s, index) => {
-      let answersObj: any = {};
-      try {
-        answersObj = JSON.parse(s.answers);
-      } catch (e) {}
-
-      const sat = answersObj.generalSatisfaction || {};
-      const open = answersObj.openFeedback || {};
-      const stdInfo = getStudentInfo(s.student_campaign_id);
-
-      return {
-        'STT': index + 1,
-        'Mã SV': stdInfo.code,
-        'Họ và tên SV': stdInfo.name,
-        'Lớp': stdInfo.class,
-        'Hài lòng GVHD (1-5)': sat.sat_gvhd || '-',
-        'Hài lòng CSVC/Tài liệu (1-5)': sat.sat_dvtt || '-',
-        'Phù hợp chuyên môn (1-5)': sat.sat_phuhop || '-',
-        'Điều kiện an toàn (1-5)': sat.sat_dk || '-',
-        'Kỹ năng học được': open.skillsLearned || '-',
-        'Khó khăn gặp phải': open.difficulties || '-',
-        'Đề xuất kiến nghị': open.suggestions || '-',
-        'Thời gian nộp': s.created_at || '-'
-      };
-    });
-
-    // 3. Sheet 3: Chi tiết Giảng viên HD
-    const companySurveys = this.surveys.filter(s => s.survey_type === 'COMPANY_FEEDBACK');
-    const companyRows = companySurveys.map((s, index) => {
-      let answersObj: any = {};
-      try {
-        answersObj = JSON.parse(s.answers);
-      } catch (e) {}
-
-      const criteria = answersObj.criteriaList || [];
-      const getCritLevel = (id: number) => {
-        const found = criteria.find((c: any) => c.id === id);
-        return found && found.level !== null ? (found.level + 1) : '-'; // level is 0-4
-      };
-      const stdInfo = getStudentInfo(s.student_campaign_id);
-
-      return {
-        'STT': index + 1,
-        'Mã SV': stdInfo.code,
-        'Họ và tên SV': stdInfo.name,
-        'Lớp': stdInfo.class,
-        'Kiến thức chuyên môn (1-5)': getCritLevel(1),
-        'Kỹ năng phân tích (1-5)': getCritLevel(2),
-        'Kỹ năng giao tiếp (1-5)': getCritLevel(3),
-        'Tinh thần trách nhiệm (1-5)': getCritLevel(4),
-        'Tuân thủ an toàn (1-5)': getCritLevel(5),
-        'Sáng tạo chủ động (1-5)': getCritLevel(6),
-        'Nhận xét chung': answersObj.generalFeedback || '-',
-        'Thời gian nộp': s.created_at || '-'
-      };
-    });
-
-    // Create workbook and add sheets
-    const wb = XLSX.utils.book_new();
-
-    const wsOverview = XLSX.utils.json_to_sheet(overviewData);
-    XLSX.utils.book_append_sheet(wb, wsOverview, 'Tổng quan');
-
-    const wsStudent = XLSX.utils.json_to_sheet(studentRows);
-    XLSX.utils.book_append_sheet(wb, wsStudent, 'Ý kiến Sinh viên');
-
-    const wsCompany = XLSX.utils.json_to_sheet(companyRows);
-    XLSX.utils.book_append_sheet(wb, wsCompany, 'Ý kiến Giảng viên HD');
-
-    // Write file
-    XLSX.writeFile(wb, `BaoCao_KhaoSat_DATN_${this.selectedCampaignId}.xlsx`);
+    if (this.isLoading || this.loadError || !this.departmentCampaignId) return;
+    const stats = this.studentStats, wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([
+      { 'Nội dung': 'Phiên bản', 'Giá trị': this.selectedForm?.version || 'Phiếu cũ' },
+      { 'Nội dung': 'Tổng phản hồi', 'Giá trị': stats.totalResponses },
+      { 'Nội dung': this.ratingCaption, 'Giá trị': stats.averageRating ?? '' },
+      { 'Nội dung': this.positiveCaption + ' (%)', 'Giá trị': stats.agreementRate ?? '' },
+      { 'Nội dung': 'Mục đích', 'Giá trị': 'Phản hồi cải tiến học phần, lưu riêng với điểm CLO theo Rubric.' }
+    ]), 'Tổng quan');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stats.details.map(q => ({ 'Câu hỏi': q.text, 'Số câu trả lời': q.count,
+      'Trung bình (1–5)': q.rating ?? '', [this.positiveCaption + ' (%)']: q.agreement ?? '' }))), 'Tổng hợp câu hỏi');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(this.exportRows()), 'Phản hồi sinh viên');
+    if (this.companySurveys.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(this.companySurveys.map(response => ({
+      'Hồ sơ SV': response.student_campaign_id, 'Thời gian nộp': response.created_at, 'Nhận xét bổ sung': surveyAnswers(response).generalFeedback || '',
+      ...Object.fromEntries((surveyAnswers(response).criteriaList || []).map((c: any) => ['Tiêu chí ' + c.id + ' (mức 0–4)', c.level ?? '']))
+    }))), 'Phản hồi bổ sung');
+    XLSX.writeFile(wb, `KhaoSat_DATN10_${this.departmentCampaignId}_${this.selectedForm?.version || 'cu'}.xlsx`);
   }
-
-  printReport(): void {
-    window.print();
-  }
+  printReport(): void { window.print(); }
 }

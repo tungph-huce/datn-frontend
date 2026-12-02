@@ -1,228 +1,54 @@
 import { Component, OnInit } from '@angular/core';
-import { SurveyService } from '../../../core/services/survey.service';
+import { SurveyService, StudentSurveyForm } from '../../../core/services/survey.service';
 import { StudentCampaignService } from '../../../core/services/student-campaign.service';
-import { CampaignService } from '../../../core/services/campaign.service';
-import { Router } from '@angular/router';
+import { ToastService } from '../../../core/services/toast.service';
+import { LEGACY_QUESTIONS, SURVEY_RATINGS, surveyAnswers } from '../../../core/utils/survey-feedback';
 
-@Component({
-  selector: 'app-survey-student',
-  templateUrl: './survey-student.component.html',
-  styleUrls: ['./survey-student.component.scss']
-})
+@Component({ selector: 'app-survey-student', templateUrl: './survey-student.component.html', styleUrls: ['./survey-student.component.scss'] })
 export class SurveyStudentComponent implements OnInit {
-  isLoading = true;
+  isLoading = true; isSaving = false; loadError = false; isUnassigned = false;
   studentCampaignId: number | null = null;
-  isSubmitted = false;
-  isUnassigned = false;
-  isLocked = false;
-  lockReason = '';
-
-  generalSatisfaction = {
-    sat_gvhd: null as number | null,
-    sat_dvtt: null as number | null,
-    sat_phuhop: null as number | null,
-    sat_dk: null as number | null
-  };
-
-  closAssessment = [
-    { id: 'clo1', title: 'CLO1: Áp dụng kiến thức ngành đào tạo vào thực tiễn.', level: null as number | null, evidence: '' },
-    { id: 'clo2', title: 'CLO2: Kỹ năng giải quyết vấn đề kỹ thuật.', level: null as number | null, evidence: '' },
-    { id: 'clo3', title: 'CLO3: Kỹ năng làm việc nhóm và giao tiếp.', level: null as number | null, evidence: '' }
-  ];
-
-  openFeedback = {
-    skillsLearned: '',
-    difficulties: '',
-    suggestions: ''
-  };
-
-  ratingLabels = [
-    { value: 1, label: 'Rất tệ', emoji: 'sentiment_very_dissatisfied', activeClass: 'border-red-500 bg-red-50 text-red-600' },
-    { value: 2, label: 'Không tốt', emoji: 'sentiment_dissatisfied', activeClass: 'border-orange-500 bg-orange-50 text-orange-600' },
-    { value: 3, label: 'Tạm ổn', emoji: 'sentiment_neutral', activeClass: 'border-yellow-500 bg-yellow-50 text-yellow-600' },
-    { value: 4, label: 'Hài lòng', emoji: 'sentiment_satisfied', activeClass: 'border-emerald-500 bg-emerald-50 text-emerald-600' },
-    { value: 5, label: 'Rất tốt', emoji: 'sentiment_very_satisfied', activeClass: 'border-blue-600 bg-blue-50 text-blue-700' }
-  ];
-
-  cloLevels = [
-    { value: 0, label: 'Mức 0', title: 'Chưa đạt', activeClass: 'bg-red-50 text-red-700 border-red-200 font-bold', circleClass: 'bg-red-500' },
-    { value: 1, label: 'Mức 1', title: 'Biết', activeClass: 'bg-orange-50 text-orange-700 border-orange-200 font-bold', circleClass: 'bg-orange-500' },
-    { value: 2, label: 'Mức 2', title: 'Hiểu', activeClass: 'bg-yellow-50 text-yellow-800 border-yellow-200 font-bold', circleClass: 'bg-yellow-500 text-slate-900' },
-    { value: 3, label: 'Mức 3', title: 'Áp dụng', activeClass: 'bg-blue-50 text-blue-700 border-blue-200 font-bold', circleClass: 'bg-blue-600' },
-    { value: 4, label: 'Mức 4', title: 'Phân tích & Sáng tạo', activeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 font-bold', circleClass: 'bg-emerald-600' }
-  ];
-
-  constructor(
-    private surveyService: SurveyService,
-    private studentCampaignService: StudentCampaignService,
-    private campaignService: CampaignService,
-    private router: Router
-  ) {}
-
-  ngOnInit(): void {
-    this.loadStudentCampaign();
-  }
-
-  loadStudentCampaign(): void {
-    this.studentCampaignService.getMyCampaigns().subscribe({
-      next: (res) => {
-        const campaigns = Array.isArray(res) ? res : (res.data || res.payload || []);
-        if (campaigns.length > 0) {
-          const campaign = campaigns[0];
-          this.studentCampaignId = campaign.id;
-          if (this.studentCampaignId) {
-            // Check campaign timeline first
-            this.campaignService.getById(campaign.campaign_id).subscribe({
-              next: (camp) => {
-                const now = new Date();
-                const parseDate = (dStr: any) => {
-                  if (!dStr) return null;
-                  const formatted = dStr.replace(' ', 'T');
-                  return new Date(formatted);
-                };
-
-                const gConfig = campaign.group_config || null;
-                const activeSource = gConfig ? gConfig : camp;
-
-                const m2Deadline = parseDate(activeSource.m2_deadline);
-                const endDate = parseDate(activeSource.end_date);
-
-                if (m2Deadline && now < m2Deadline) {
-                  this.isLocked = true;
-                  this.lockReason = `Chưa đến thời gian thực hiện khảo sát phản hồi ĐATN (ĐATN-10). Thời gian mở: ${activeSource.m2_deadline}`;
-                  this.isLoading = false;
-                } else if (endDate && now > endDate) {
-                  this.isLocked = true;
-                  this.lockReason = `Đã quá hạn thực hiện khảo sát phản hồi ĐATN (ĐATN-10) cho đợt này (Hạn chót: ${activeSource.end_date})`;
-                  this.isLoading = false;
-                } else {
-                  this.loadExistingSurvey();
-                }
-              },
-              error: () => {
-                // Fail-safe
-                this.loadExistingSurvey();
-              }
-            });
-          } else {
-            this.isUnassigned = true;
-            this.isLoading = false;
-          }
-        } else {
-          this.isUnassigned = true;
-          this.isLoading = false;
-        }
-      },
-      error: () => {
-        this.isUnassigned = true;
-        this.isLoading = false;
-      }
-    });
-  }
-
-  loadExistingSurvey(): void {
-    if (!this.studentCampaignId) return;
-
-    this.surveyService.getSurvey(this.studentCampaignId, 'STUDENT_FEEDBACK').subscribe({
-      next: (survey) => {
-        if (survey) {
-          this.isSubmitted = true;
-          if (survey.answers) {
-            try {
-              const parsed = JSON.parse(survey.answers);
-              if (parsed.generalSatisfaction) {
-                this.generalSatisfaction = { ...this.generalSatisfaction, ...parsed.generalSatisfaction };
-              }
-              if (parsed.closAssessment) {
-                // Map existing CLO levels
-                this.closAssessment = this.closAssessment.map(clo => {
-                  const found = parsed.closAssessment.find((c: any) => c.id === clo.id);
-                  return found ? { ...clo, level: found.level, evidence: found.evidence || '' } : clo;
-                });
-              }
-              if (parsed.openFeedback) {
-                this.openFeedback = { ...this.openFeedback, ...parsed.openFeedback };
-              }
-            } catch (e) {
-              console.error('Error parsing existing survey answers', e);
+  state: StudentSurveyForm | null = null;
+  ratings: Record<string, number | null> = {}; suggestions = '';
+  ratingLabels = SURVEY_RATINGS; legacyDetails: { label: string; value: any }[] = [];
+  constructor(private surveys: SurveyService, private students: StudentCampaignService, private toast: ToastService) {}
+  ngOnInit(): void { this.load(); }
+  get isSubmitted(): boolean { return !!this.state?.response; }
+  get completed(): number { return (this.state?.form?.questions || []).filter(q => q.required && Number.isInteger(this.ratings[q.id]) && this.ratings[q.id]! >= 1 && this.ratings[q.id]! <= 5).length; }
+  get required(): number { return this.state?.form?.questions.filter(q => q.required).length || 0; }
+  get isFormValid(): boolean { return !!this.state?.form && this.completed === this.required; }
+  load(): void {
+    if (this.isSaving) return;
+    this.isLoading = true; this.loadError = false;
+    this.students.getMyCampaigns().subscribe({ next: value => {
+      const campaigns = Array.isArray(value) ? value : value?.payload || value?.data || [];
+      if (!campaigns.length) { this.isUnassigned = true; this.isLoading = false; return; }
+      this.studentCampaignId = campaigns[0].id;
+      this.surveys.getStudentForm(this.studentCampaignId!).subscribe({ next: state => {
+        this.state = state; this.ratings = {}; this.suggestions = ''; this.legacyDetails = [];
+        if (state.response) {
+          const answers = surveyAnswers(state.response); this.ratings = answers.ratings || {}; this.suggestions = answers.suggestions || '';
+          if (!state.response.form_id) {
+            this.legacyDetails = LEGACY_QUESTIONS.map(q => ({ label: q.label, value: answers.generalSatisfaction?.[q.id] ?? 'Chưa trả lời' }));
+            for (const clo of answers.closAssessment || []) this.legacyDetails.push({ label: clo.title || clo.id, value: clo.level ?? 'Chưa trả lời' });
+            for (const [key, label] of [['skillsLearned', 'Kỹ năng học được'], ['difficulties', 'Khó khăn gặp phải']]) {
+              if (answers.openFeedback?.[key]) this.legacyDetails.push({ label, value: answers.openFeedback[key] });
             }
+            this.suggestions = answers.openFeedback?.suggestions || '';
           }
         }
         this.isLoading = false;
-      },
-      error: () => {
-        // No survey found or error, just stop loading
-        this.isLoading = false;
-      }
-    });
+      }, error: () => { this.loadError = true; this.isLoading = false; } });
+    }, error: () => { this.loadError = true; this.isLoading = false; } });
   }
-
-  setSatisfaction(field: keyof typeof this.generalSatisfaction, value: number) {
-    if (this.isSubmitted) return;
-    this.generalSatisfaction[field] = value;
-  }
-
-  setCloLevel(index: number, value: number) {
-    if (this.isSubmitted) return;
-    this.closAssessment[index].level = value;
-  }
-
-  isFormValid(): boolean {
-    const isSatisfactionComplete = Object.values(this.generalSatisfaction).every(val => val !== null);
-    const isCloComplete = this.closAssessment.every(clo => clo.level !== null);
-    return isSatisfactionComplete && isCloComplete;
-  }
-
-  getCompletedFieldsCount(): number {
-    let completedFields = 0;
-    if (this.generalSatisfaction.sat_gvhd !== null) completedFields++;
-    if (this.generalSatisfaction.sat_dvtt !== null) completedFields++;
-    if (this.generalSatisfaction.sat_phuhop !== null) completedFields++;
-    if (this.generalSatisfaction.sat_dk !== null) completedFields++;
-    this.closAssessment.forEach(clo => {
-      if (clo.level !== null) completedFields++;
-    });
-    return completedFields;
-  }
-
-  getTotalFieldsCount(): number {
-    return 4 + this.closAssessment.length;
-  }
-
-  getCompletionPercentage(): number {
-    const total = this.getTotalFieldsCount();
-    const completed = this.getCompletedFieldsCount();
-    return total > 0 ? Math.round((completed / total) * 100) : 0;
-  }
-
-  submitSurvey() {
-    if (!this.studentCampaignId) {
-      alert('Không tìm thấy thông tin đợt ĐATN của sinh viên.');
-      return;
-    }
-
-    if (this.isFormValid()) {
-      const answers = JSON.stringify({
-        generalSatisfaction: this.generalSatisfaction,
-        closAssessment: this.closAssessment,
-        openFeedback: this.openFeedback
-      });
-
-      this.surveyService.submitSurvey({
-        student_campaign_id: this.studentCampaignId,
-        survey_type: 'STUDENT_FEEDBACK',
-        answers: answers
-      }).subscribe({
-        next: () => {
-          alert('Khảo sát đã được gửi thành công!');
-          this.router.navigate(['/student/dashboard']);
-        },
-        error: (err) => {
-          alert(err.error?.message || 'Có lỗi xảy ra khi nộp khảo sát.');
-        }
-      });
-    } else {
-      alert('Vui lòng điền đầy đủ các đánh giá bắt buộc (Mức độ hài lòng & Tự đánh giá CLO).');
-    }
+  submitSurvey(): void {
+    if (this.loadError || this.isLoading || !this.studentCampaignId || !this.state?.can_submit || !this.state.form || this.isSaving || this.isSubmitted) return;
+    if (!this.isFormValid || this.suggestions.length > 5000) { this.toast.error('Vui lòng trả lời đủ câu hỏi bắt buộc; góp ý tối đa 5000 ký tự.'); return; }
+    this.isSaving = true;
+    this.surveys.submitSurvey({ student_campaign_id: this.studentCampaignId, survey_type: 'STUDENT_FEEDBACK', form_id: this.state.form.id,
+      answers: JSON.stringify({ ratings: this.ratings, suggestions: this.suggestions }) }).subscribe({ next: response => {
+      this.state = { ...this.state!, response, can_submit: false, lock_reason: 'Bạn đã nộp khảo sát.' };
+      this.isSaving = false; this.toast.success('Đã gửi phản hồi sau học phần. Cảm ơn bạn đã góp ý.');
+    }, error: error => { this.isSaving = false; this.toast.error(error.message || 'Không thể nộp khảo sát.'); if (error.status === 409) this.load(); } });
   }
 }
