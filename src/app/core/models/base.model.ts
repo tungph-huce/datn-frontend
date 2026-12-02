@@ -157,6 +157,20 @@ export interface DatnPlanResponse {
 }
 
 export interface WeeklyLogResponse {
+  next_work?: string | null;
+  period_start?: string | null;
+  period_end?: string | null;
+  work_mode?: 'INDIVIDUAL' | 'GROUP' | 'MIXED' | null;
+  work_hours?: number | null;
+  knowledge_skills?: string | null;
+  adjustments?: string | null;
+  self_assessment?: string | null;
+  revision?: number | null;
+  confirmed_by?: number | null;
+  confirmed_by_name?: string | null;
+  confirmed_at?: string | null;
+  updated_at?: string | null;
+  evidence?: WeeklyLogEvidence[];
   id: number;
   student_campaign_id: number;
   week_number: number;
@@ -177,6 +191,24 @@ export interface WeeklyLogScheduleResponse {
   required_logs_approved: boolean;
   missing_log_weeks?: number[];
   report_block_reason?: string | null;
+}
+
+export interface WeeklyLogEvidence {
+  kind: 'FILE' | 'LINK';
+  url: string;
+  name?: string;
+  file_size?: number;
+  file_type?: string;
+}
+
+export interface WeeklyLogEventResponse {
+  id: number;
+  revision: number;
+  event_type: 'DRAFT_SAVED' | 'SUBMITTED' | 'APPROVED' | 'LEGACY_IMPORTED';
+  actor_id?: number | null;
+  actor_name?: string | null;
+  occurred_at: string;
+  snapshot: WeeklyLogResponse;
 }
 
 export interface WeeklyLogApprovalResponse {

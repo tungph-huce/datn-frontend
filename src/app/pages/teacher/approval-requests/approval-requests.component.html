@@ -159,10 +159,13 @@
                     </section>
                 </div>
                 <div *ngIf="requestType === 'WEEKLY_LOG'" class="text-sm space-y-3">
+                    <button type="button" (click)="exportWeeklyLog()" [disabled]="isExporting" class="text-[#00429D] underline disabled:opacity-50">{{ isExporting ? 'Đang xuất...' : 'Xuất sổ nhật ký ĐATN-02' }}</button>
                     <p><strong>Ngày gửi:</strong> {{ selectedRequest?.weekly_log?.submitted_at | date:'dd/MM/yyyy HH:mm' }}</p>
                     <p><strong>Mức độ hoàn thành:</strong> {{ selectedRequest?.weekly_log?.completion_percentage }}%</p>
                     <div><h4 class="font-semibold">Nội dung công việc</h4><p class="whitespace-pre-wrap rounded border border-slate-200 p-3">{{ selectedRequest?.weekly_log?.content || '—' }}</p></div>
                     <div><h4 class="font-semibold">Kết quả đạt được</h4><p class="whitespace-pre-wrap rounded border border-slate-200 p-3">{{ selectedRequest?.weekly_log?.results || '—' }}</p></div>
+                    <app-weekly-log-details [log]="selectedRequest?.weekly_log || null"></app-weekly-log-details>
+                    <app-weekly-log-history [logId]="selectedRequest?.weekly_log?.id || null" [revision]="selectedRequest?.weekly_log?.revision"></app-weekly-log-history>
                     <label class="block font-semibold">Nhận xét của GVHD (tùy chọn)
                         <textarea aria-label="Nhận xét xác nhận nhật ký" [(ngModel)]="supervisorComment" maxlength="2000" rows="3" [disabled]="isProcessing" class="mt-2 w-full border border-slate-300 rounded p-3 font-normal"></textarea>
                     </label>

@@ -20,6 +20,7 @@ interface ApprovalRequest extends StudentCampaignResponse { weekly_log?: WeeklyL
 export class ApprovalRequestsComponent implements OnInit {
   isLoading = true;
   isProcessing = false;
+  isExporting = false;
   loadError = false;
   requests: ApprovalRequest[] = [];
   filteredRequests: ApprovalRequest[] = [];
@@ -175,7 +176,9 @@ export class ApprovalRequestsComponent implements OnInit {
     const selected = this.selectedRequest;
     const type = this.requestType;
     const approval = type === 'WEEKLY_LOG' && selected.weekly_log
-      ? this.weeklyLogService.approveWeeklyLog(selected.weekly_log.id, this.supervisorComment.trim())
+      ? selected.weekly_log.revision == null
+        ? this.weeklyLogService.approveWeeklyLog(selected.weekly_log.id, this.supervisorComment.trim())
+        : this.weeklyLogService.approveWeeklyLog(selected.weekly_log.id, this.supervisorComment.trim(), selected.weekly_log.revision)
       : type === 'PLAN'
       ? this.studentCampaignService.approveDatnPlan(this.selectedRequest.id)
       : this.studentCampaignService.approveDatnInfo(this.selectedRequest.id);
@@ -195,6 +198,33 @@ export class ApprovalRequestsComponent implements OnInit {
         const msg = err.error?.message || err.message || 'Có lỗi xảy ra khi phê duyệt.';
         this.toastService.error(msg);
         this.isProcessing = false;
+        if (type === 'WEEKLY_LOG' && err.status === 409) {
+          this.closeModal();
+          this.loadRequests();
+        }
+      }
+    });
+  }
+
+  exportWeeklyLog(): void {
+    if (!this.selectedRequest || this.isExporting) return;
+    const selected = this.selectedRequest;
+    this.isExporting = true;
+    this.weeklyLogService.exportDocx(selected.id).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `DATN-02-${selected.student_code}.docx`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        this.isExporting = false;
+      },
+      error: () => {
+        this.isExporting = false;
+        this.toastService.error('Không thể xuất Mẫu ĐATN-02.');
       }
     });
   }

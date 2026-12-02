@@ -126,12 +126,21 @@ export interface DatnPlanRequest {
 }
 
 export interface WeeklyLogRequest {
+  next_work?: string;
+  period_start?: string | null;
+  period_end?: string | null;
+  work_mode?: 'INDIVIDUAL' | 'GROUP' | 'MIXED' | null;
+  work_hours?: number | null;
+  knowledge_skills?: string;
+  adjustments?: string;
+  self_assessment?: string;
+  evidence?: import('./base.model').WeeklyLogEvidence[];
   submit_for_confirmation?: boolean;
   week_number: number;
   content: string;
   results: string;
   student_campaign_id: number;
-  completion_percentage?: number;
+  completion_percentage?: number | null;
 }
 
 export interface ReportItem {
