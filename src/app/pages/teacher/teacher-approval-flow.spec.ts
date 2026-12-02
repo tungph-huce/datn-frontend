@@ -12,6 +12,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { CampaignService } from '../../core/services/campaign.service';
 import { WeeklyLogService } from '../../core/services/weekly-log.service';
+import { FileService } from '../../core/services/file.service';
 import { TeacherDashboardComponent } from './teacher-dashboard/teacher-dashboard.component';
 import { ApprovalRequestsComponent } from './approval-requests/approval-requests.component';
 import { DatnPlanComponent } from '../student/datn-plan/datn-plan.component';
@@ -62,6 +63,7 @@ describe('Teacher plan submission and approval flow', () => {
       providers: [{ provide: StudentCampaignService, useValue: service }, { provide: ToastService, useValue: toast },
         { provide: CampaignService, useValue: campaigns }, { provide: WeeklyLogService, useValue: weekly },
         { provide: FinalReportService, useValue: reports },
+        { provide: FileService, useValue: {} },
         { provide: AuthService, useValue: { getCurrentUser: () => ({ fullName: 'GVHD' }) } }],
       schemas: [NO_ERRORS_SCHEMA]
     }).compileComponents();
@@ -199,6 +201,18 @@ describe('Teacher plan submission and approval flow', () => {
     expect(component.supervisorComment).toBe('Cần ghi nhận'); expect(component.showModal).toBeTrue();
   });
 
+  it('confirms the viewed revision and refreshes the queue when the student has resubmitted', () => {
+    const entry = logEntry(81, 1);
+    weekly.getPending.and.returnValue(of([{ ...entry, weekly_log: { ...entry.weekly_log, revision: 2 } }]));
+    weekly.approveWeeklyLog.and.returnValue(throwError(() => ({ status: 409, message: 'Sinh viên đã gửi bản mới' })));
+    const fixture = TestBed.createComponent(ApprovalRequestsComponent); fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.openRequest(component.requests.find(r => !!r.weekly_log)!); component.approve();
+    expect(weekly.approveWeeklyLog).toHaveBeenCalledOnceWith(81, '', 2);
+    expect(component.showModal).toBeFalse(); expect(weekly.getPending).toHaveBeenCalledTimes(2);
+    expect(toast.error).toHaveBeenCalledWith('Sinh viên đã gửi bản mới');
+  });
+
   it('shows a load error instead of an empty queue when weekly requests fail to load', () => {
     weekly.getPending.and.returnValue(throwError(() => new Error('offline')));
     const fixture = TestBed.createComponent(ApprovalRequestsComponent); fixture.detectChanges();
@@ -213,10 +227,11 @@ describe('Teacher plan submission and approval flow', () => {
   it('saves drafts separately from sending a weekly log for teacher confirmation', () => {
     const fixture = TestBed.createComponent(WeeklyLogComponent); fixture.detectChanges();
     const component = fixture.componentInstance;
-    component.campaign = student(4, 'APPROVED'); component.activeWeekNumber = 1;
+    component.campaign = student(4, 'APPROVED'); component.canAccess = true; component.activeWeekNumber = 1;
     component.activeLogTasks = 'Công việc tuần 1'; component.submitLog(false);
     expect(weekly.createOrUpdate.calls.mostRecent().args[0].submit_for_confirmation).toBeFalse();
-    component.activeLogTasks = 'Công việc tuần 1'; component.submitLog();
+    component.activeLogTasks = 'Công việc tuần 1'; component.activeLogResults = 'Kết quả';
+    component.activeNextWork = 'Kiểm thử tuần tiếp theo'; component.submitLog();
     expect(weekly.createOrUpdate.calls.mostRecent().args[0].submit_for_confirmation).toBeTrue();
   });
 });

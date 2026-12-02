@@ -25,6 +25,9 @@ const ERROR_MESSAGES: Record<number, string> = {
   providedIn: 'root'
 })
 export class ApiService {
+  getBlob(path: string): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}${path}`, { responseType: 'blob' }).pipe(catchError(error => this.formatErrors(error)));
+  }
   private apiUrl = environment.apiUrl;
 
   constructor(private http: HttpClient) {}

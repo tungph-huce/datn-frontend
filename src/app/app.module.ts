@@ -1,4 +1,6 @@
 import { NgModule } from '@angular/core';
+import { WeeklyLogDetailsComponent } from './shared/components/weekly-log-details/weekly-log-details.component';
+import { WeeklyLogHistoryComponent } from './shared/components/weekly-log-history/weekly-log-history.component';
 import { FirstLoginPasswordComponent } from './shared/components/first-login-password/first-login-password.component';
 import { ProgramManagementComponent } from './pages/admin/program-management/program-management.component';
 import { BrowserModule } from '@angular/platform-browser';
@@ -61,6 +63,7 @@ import { MajorManagementComponent } from './pages/ldkbm/major-management/major-m
 
 @NgModule({
   declarations: [
+    WeeklyLogDetailsComponent, WeeklyLogHistoryComponent,
     ReportFilesComponent,
     ReportReviewsComponent,
     FirstLoginPasswordComponent,

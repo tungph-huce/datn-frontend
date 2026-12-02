@@ -1,247 +1,220 @@
-import { ToastService } from '../../../core/services/toast.service';
 import { Component, OnInit } from '@angular/core';
+import { forkJoin } from 'rxjs';
+import { ToastService } from '../../../core/services/toast.service';
 import { StudentCampaignService } from '../../../core/services/student-campaign.service';
 import { WeeklyLogService } from '../../../core/services/weekly-log.service';
-import { StudentCampaignResponse, WeeklyLogScheduleResponse } from '../../../core/models/base.model';
+import { FileService } from '../../../core/services/file.service';
+import { StudentCampaignResponse, WeeklyLogScheduleResponse, WeeklyLogResponse, WeeklyLogEvidence } from '../../../core/models/base.model';
 import { WeeklyLogRequest } from '../../../core/models/request.model';
-import { forkJoin } from 'rxjs';
-
-interface Evidence {
-  name: string;
-  url: string;
-  type: 'link' | 'image';
+interface EvidenceDraft extends WeeklyLogEvidence {
+    isNew?: boolean;
 }
-
-interface WeeklyLog {
-  id?: number;
-  submittedAt?: string | null;
-  weekNumber: number;
-  startDate?: string;
-  endDate?: string;
-  status: 'confirmed' | 'active' | 'locked';
-  tasks: string[];
-  results: string;
-  evidences?: Evidence[];
-  supervisorComment?: string;
-  supervisorName?: string;
-  supervisorDate?: string;
-  completionPercentage?: number;
-  isCollapsed?: boolean;
+interface WeeklyLogView {
+    id?: number;
+    weekNumber: number;
+    startDate?: string;
+    endDate?: string;
+    status: 'confirmed' | 'active' | 'locked';
+    submittedAt?: string | null;
+    tasks: string[];
+    results: string;
+    completionPercentage: number;
+    isCollapsed: boolean;
+    record?: WeeklyLogResponse;
 }
-
-@Component({
-  selector: 'app-weekly-log',
-  templateUrl: './weekly-log.component.html',
-  styleUrls: ['./weekly-log.component.scss']
-})
+@Component({ selector: 'app-weekly-log', templateUrl: './weekly-log.component.html', styleUrls: ['./weekly-log.component.scss'] })
 export class WeeklyLogComponent implements OnInit {
-  isLoading = true;
-  isSaving = false;
-  loadError = false;
-  schedule: WeeklyLogScheduleResponse | null = null;
-      campaign: StudentCampaignResponse | null = null;
-  logs: WeeklyLog[] = [];
-
-  studentInfo = {
-    name: 'Đang tải...',
-    mssv: '...',
-    department: '...',
-    avatar: 'assets/default-avatar.png'
-  };
-
-  datnInfo = {
-    name: 'Đang tải...',
-    supervisor: 'Đang tải...'
-  };
-
-  // Helper properties to bind active form inputs
-  activeWeekNumber = 1;
-  activeLogTasks: string = '';
-  activeLogResults: string = '';
-  activeCompletion: number = 0;
-  canAccess = false; // Status Gate: chỉ mở khi PLAN_APPROVED trở lên
-
-  // Options for weeks
-  availableWeeks: number[] = [];
-
-  constructor(private toastService: ToastService, private studentCampaignService: StudentCampaignService,
-    private weeklyLogService: WeeklyLogService) {}
-
-  ngOnInit(): void {
-    this.loadCampaign();
-  }
-
-  loadCampaign() {
-    this.studentCampaignService.getMyCampaigns().subscribe({
-      next: (res) => {
-        const campaigns = Array.isArray(res) ? res : (res.data || res.payload || []);
-        if (campaigns.length > 0) {
-          this.campaign = campaigns[0];
-          this.studentInfo.name = this.campaign!.full_name;
-          this.studentInfo.mssv = this.campaign!.student_code;
-          
-          if (this.campaign!.datn_info) {
-            this.datnInfo.name = this.campaign!.datn_info.thesis_title || 'Chưa có đề tài';
-            this.datnInfo.supervisor = this.campaign!.gvhd_name || 'Chưa phân công';
-          }
-
-          // Nhật ký chỉ mở khi kế hoạch thực hiện ĐATN đã được GVHD duyệt.
-          const plans = this.campaign!.datn_plans || [];
-          this.canAccess = plans.length > 0 && plans.every((plan: any) =>
-            plan.gvhd_status === 'APPROVED'
-          );
-
-          if (this.canAccess) {
-            this.loadLogs();
-          } else {
-            this.isLoading = false;
-          }
-        } else {
-          this.isLoading = false;
-        }
-      },
-      error: () => {
-        this.toastService.error('Lỗi tải thông tin sinh viên.');
-        this.isLoading = false;
-      }
-    });
-  }
-
-  loadLogs() {
-    if (!this.campaign) return;
-    this.isLoading = true;
-    this.loadError = false;
-    forkJoin({
-      schedule: this.weeklyLogService.getSchedule(this.campaign.id),
-      entries: this.weeklyLogService.findByStudentCampaign(this.campaign.id)
-    }).subscribe({
-      next: ({ schedule, entries: res }) => {
-        this.schedule = schedule;
-        this.availableWeeks = Array.from({ length: schedule.week_count }, (_, i) => i + 1);
-        const data = Array.isArray(res) ? res : (res.data || res.payload || []);
-        
-        // Hiển thị nhật ký theo số tuần của chính đợt sinh viên tham gia.
-        this.logs = this.availableWeeks.map(weekNo => {
-          const item = data.find((d: any) => d.week_number === weekNo);
-          if (item) {
-            let status: 'confirmed' | 'active' | 'locked' = 'locked';
-            if (item.supervisor_status === 'APPROVED') status = 'confirmed';
-            else status = 'active'; // PENDING or REJECTED can be edited
-
-            return {
-              id: item.id,
-              submittedAt: item.submitted_at,
-              weekNumber: weekNo,
-              ...this.weekDates(weekNo),
-              status: status,
-              tasks: item.content ? item.content.split('\n') : [],
-              results: item.results || '',
-              completionPercentage: item.completion_percentage || 0,
-              supervisorComment: item.supervisor_comment || '',
-              supervisorName: this.datnInfo.supervisor,
-              supervisorDate: item.updated_at,
-              isCollapsed: status === 'confirmed'
-            };
-          } else {
-             return {
-               weekNumber: weekNo,
-               ...this.weekDates(weekNo),
-               status: 'locked',
-               tasks: [],
-               results: '',
-               completionPercentage: 0,
-               isCollapsed: true
-             };
-          }
-        });
-
-        // Determine which one is 'active'
-        const firstUnconfirmed = this.logs.find(l => l.status !== 'confirmed');
-        if (firstUnconfirmed) {
-           firstUnconfirmed.status = 'active';
-           this.activeWeekNumber = firstUnconfirmed.weekNumber;
-           this.activeLogTasks = firstUnconfirmed.tasks.join('\n');
-           this.activeLogResults = firstUnconfirmed.results;
-           this.activeCompletion = firstUnconfirmed.completionPercentage || 0;
-        }
-
-        // Sort ascending or descending? The UI design usually shows latest first or chronological. Let's do ascending for a chronological timeline.
-        // The original code: week 1 -> week 2 -> week 3
-        this.logs.sort((a, b) => a.weekNumber - b.weekNumber);
-
-        this.isLoading = false;
-      },
-      error: () => {
-        this.loadError = true;
-        this.toastService.error('Lỗi tải nhật ký.');
-        this.isLoading = false;
-      }
-    });
-  }
-
-  private weekDates(week: number): { startDate?: string; endDate?: string } {
-    if (!this.schedule?.start_date) return {};
-    const start = new Date(this.schedule.start_date.replace(' ', 'T'));
-    start.setDate(start.getDate() + (week - 1) * 7);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 6);
-    return { startDate: start.toLocaleDateString('vi-VN'), endDate: end.toLocaleDateString('vi-VN') };
-  }
-
-  onWeekChange() {
-    // If selecting an existing week, populate the form
-    const existingLog = this.logs.find(l => l.weekNumber == this.activeWeekNumber);
-    if (existingLog) {
-      this.activeLogTasks = existingLog.tasks.join('\n');
-      this.activeLogResults = existingLog.results;
-      this.activeCompletion = existingLog.completionPercentage || 0;
-    } else {
-      this.activeLogTasks = '';
-      this.activeLogResults = '';
-      this.activeCompletion = 0;
-    }
-  }
-
-  get hasSubmittedActiveLog(): boolean {
-    return !!this.logs.find(l => l.weekNumber === Number(this.activeWeekNumber))?.submittedAt;
-  }
-
-  submitLog(submitForConfirmation = true) {
-    if (!this.campaign) return;
-    if (!this.activeLogTasks.trim()) {
-      this.toastService.error('Vui lòng nhập nội dung công việc!');
-      return;
-    }
-
-    this.isSaving = true;
-    const payload: WeeklyLogRequest = {
-      submit_for_confirmation: submitForConfirmation,
-      student_campaign_id: this.campaign.id,
-      week_number: Number(this.activeWeekNumber),
-      content: this.activeLogTasks,
-      results: this.activeLogResults,
-      completion_percentage: this.activeCompletion
-    };
-
-    this.weeklyLogService.createOrUpdate(payload).subscribe({
-      next: () => {
-        this.toastService.success(submitForConfirmation ? 'Đã gửi nhật ký chờ GVHD xác nhận.' : 'Đã lưu bản nháp nhật ký.');
-        this.isSaving = false;
-        // Reload logs
+    isLoading = true;
+    isSaving = false;
+    isUploading = false;
+    isExporting = false;
+    loadError = false;
+    canAccess = false;
+    schedule: WeeklyLogScheduleResponse | null = null;
+    campaign: StudentCampaignResponse | null = null;
+    logs: WeeklyLogView[] = [];
+    availableWeeks: number[] = [];
+    activeWeekNumber = 1;
+    activeLogTasks = '';
+    activeLogResults = '';
+    activeNextWork = '';
+    activeCompletion: number | null = 0;
+    activePeriodStart = '';
+    activePeriodEnd = '';
+    activeWorkMode: 'INDIVIDUAL' | 'GROUP' | 'MIXED' | '' = 'INDIVIDUAL';
+    activeWorkHours: number | null = null;
+    activeKnowledgeSkills = '';
+    activeAdjustments = '';
+    activeSelfAssessment = '';
+    activeEvidence: EvidenceDraft[] = [];
+    linkName = '';
+    linkUrl = '';
+    studentInfo = { name: 'Đang tải...', mssv: '...', department: '...', avatar: 'assets/default-avatar.png' };
+    datnInfo = { name: 'Đang tải...', supervisor: 'Đang tải...' };
+    constructor(private toastService: ToastService, private studentCampaignService: StudentCampaignService, private weeklyLogService: WeeklyLogService, private fileService: FileService) { }
+    ngOnInit(): void { this.loadCampaign(); }
+    get activeLog(): WeeklyLogView | undefined { return this.logs.find(log => log.weekNumber === Number(this.activeWeekNumber)); }
+    get isReadOnly(): boolean { return ['COMPLETED', 'M3_EVALUATED', 'SUSPENDED'].includes(this.campaign?.status || '') || this.activeLog?.status === 'confirmed'; }
+    get hasSubmittedActiveLog(): boolean { return !!this.activeLog?.submittedAt; }
+    loadCampaign(): void {
         this.isLoading = true;
-        this.loadLogs();
-      },
-      error: (err) => {
-        this.toastService.error(err.error?.message || 'Có lỗi xảy ra khi lưu nhật ký.');
-        this.isSaving = false;
-      }
-    });
-  }
-
-  toggleWeekCollapse(weekNumber: number) {
-    const log = this.logs.find(l => l.weekNumber === weekNumber);
-    if (log) {
-      log.isCollapsed = !log.isCollapsed;
+        this.studentCampaignService.getMyCampaigns().subscribe({ next: value => {
+                const campaigns = Array.isArray(value) ? value : value?.data || value?.payload || [];
+                if (!campaigns.length) {
+                    this.isLoading = false;
+                    return;
+                }
+                this.campaign = campaigns[0];
+                this.studentInfo.name = this.campaign!.full_name;
+                this.studentInfo.mssv = this.campaign!.student_code;
+                this.datnInfo.name = this.campaign!.datn_info?.thesis_title || 'Chưa có đề tài';
+                this.datnInfo.supervisor = this.campaign!.gvhd_name || 'Chưa phân công';
+                const plans = this.campaign!.datn_plans || [];
+                this.canAccess = plans.length > 0 && plans.every(p => p.gvhd_status === 'APPROVED');
+                if (this.canAccess)
+                    this.loadLogs();
+                else
+                    this.isLoading = false;
+            }, error: () => { this.isLoading = false; this.loadError = true; this.toastService.error('Lỗi tải thông tin sinh viên.'); } });
     }
-  }
+    loadLogs(preferredWeek?: number): void {
+        if (!this.campaign)
+            return;
+        this.isLoading = true;
+        this.loadError = false;
+        forkJoin({ schedule: this.weeklyLogService.getSchedule(this.campaign.id), entries: this.weeklyLogService.findByStudentCampaign(this.campaign.id) }).subscribe({ next: ({ schedule, entries }) => {
+                this.schedule = schedule;
+                this.availableWeeks = Array.from({ length: schedule.week_count }, (_, i) => i + 1);
+                const records: WeeklyLogResponse[] = Array.isArray(entries) ? entries : entries?.payload || entries?.data || [];
+                this.logs = this.availableWeeks.map(week => {
+                    const record = records.find(entry => entry.week_number === week);
+                    return { id: record?.id, weekNumber: week, ...this.weekDates(week),
+                        status: record?.supervisor_status === 'APPROVED' ? 'confirmed' : record ? 'active' : 'locked', submittedAt: record?.submitted_at, tasks: record?.content?.split('\n') || [],
+                        results: record?.results || '', completionPercentage: record?.completion_percentage || 0, isCollapsed: true, record };
+                });
+                const selected = this.logs.find(log => log.weekNumber === preferredWeek) || this.logs.find(log => log.status !== 'confirmed') || this.logs[0];
+                if (selected) {
+                    this.activeWeekNumber = selected.weekNumber;
+                    if (selected.status !== 'confirmed')
+                        selected.status = 'active';
+                    this.onWeekChange();
+                }
+                this.isLoading = false;
+            }, error: () => { this.loadError = true; this.isLoading = false; this.toastService.error('Lỗi tải nhật ký.'); } });
+    }
+    private weekDates(week: number): {
+        startDate?: string;
+        endDate?: string;
+    } {
+        if (!this.schedule?.start_date)
+            return {};
+        const start = new Date(this.schedule.start_date.replace(' ', 'T'));
+        start.setDate(start.getDate() + (week - 1) * 7);
+        const end = new Date(start);
+        end.setDate(start.getDate() + 6);
+        return { startDate: start.toLocaleDateString('vi-VN'), endDate: end.toLocaleDateString('vi-VN') };
+    }
+    onWeekChange(): void {
+        const record = this.activeLog?.record;
+        this.activeLogTasks = record?.content || '';
+        this.activeLogResults = record?.results || '';
+        this.activeNextWork = record?.next_work || '';
+        this.activeCompletion = record?.completion_percentage ?? 0;
+        this.activePeriodStart = record?.period_start || '';
+        this.activePeriodEnd = record?.period_end || '';
+        this.activeWorkMode = record ? record.work_mode || '' : 'INDIVIDUAL';
+        this.activeWorkHours = record?.work_hours ?? null;
+        this.activeKnowledgeSkills = record?.knowledge_skills || '';
+        this.activeAdjustments = record?.adjustments || '';
+        this.activeSelfAssessment = record?.self_assessment || '';
+        this.activeEvidence = (record?.evidence || []).map(item => ({ ...item, isNew: false }));
+        this.linkName = '';
+        this.linkUrl = '';
+    }
+    selectWeek(week: number): void { if (this.isSaving || this.isUploading)
+        return; this.activeWeekNumber = week; this.onWeekChange(); }
+    addLink(): void {
+        if (this.isReadOnly || this.isSaving || this.isUploading)
+            return;
+        try {
+            const url = new URL(this.linkUrl.trim());
+            if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
+                throw new Error();
+            if (this.activeEvidence.length >= 20 || this.activeEvidence.some(item => item.url === url.href)) {
+                this.toastService.error('Tối đa 20 minh chứng và không đính kèm trùng liên kết.');
+                return;
+            }
+            this.activeEvidence.push({ kind: 'LINK', url: url.href, name: (this.linkName.trim() || url.href).slice(0, 255) });
+            this.linkName = '';
+            this.linkUrl = '';
+        }
+        catch {
+            this.toastService.error('Nhập liên kết http/https hợp lệ, không chứa thông tin đăng nhập.');
+        }
+    }
+    uploadEvidence(event: Event): void {
+        const input = event.target as HTMLInputElement, files = Array.from(input.files || []);
+        input.value = '';
+        if (!files.length || !this.campaign || this.isReadOnly || this.isSaving || this.isUploading)
+            return;
+        if (files.some(file => file.size === 0 || file.size > 5 * 1024 * 1024) || files.length + this.activeEvidence.length > 20) {
+            this.toastService.error('Mỗi tệp tối đa 5MB, không rỗng; tối đa 20 minh chứng.');
+            return;
+        }
+        this.isUploading = true;
+        forkJoin(files.map(file => this.fileService.uploadFile(file, this.campaign!.id, 'Nhatky'))).subscribe({ next: uploaded => {
+                this.activeEvidence.push(...uploaded.map(file => ({ kind: 'FILE' as const, url: file.file_url, name: file.file_name, file_size: file.file_size, file_type: file.file_type, isNew: true })));
+                this.isUploading = false;
+                this.toastService.success('Đã tải tệp lên. Lưu nhật ký để gắn minh chứng vào hồ sơ.');
+            }, error: error => { this.isUploading = false; this.toastService.error(error.message || 'Không tải được tệp minh chứng.'); } });
+    }
+    removeEvidence(index: number): void { if (!this.isReadOnly && !this.isSaving && !this.isUploading)
+        this.activeEvidence.splice(index, 1); }
+    downloadEvidence(item: EvidenceDraft): void {
+        if (item.kind !== 'FILE' || item.isNew)
+            return;
+        this.fileService.downloadFile(item.url).subscribe({ next: blob => this.download(blob, item.name || 'Minh-chung'), error: () => this.toastService.error('Không tải được minh chứng.') });
+    }
+    submitLog(submitForConfirmation = true): void {
+        if (!this.campaign || !this.canAccess || this.isReadOnly || this.isSaving || this.isUploading || this.loadError)
+            return;
+        if (submitForConfirmation && (!this.activeLogTasks.trim() || !this.activeLogResults.trim() || !this.activeNextWork.trim() || this.activeCompletion == null)) {
+            this.toastService.error('Vui lòng nhập đủ nội dung, kết quả, công việc tiếp theo và mức độ hoàn thành.');
+            return;
+        }
+        if (this.activeCompletion != null && (!Number.isInteger(this.activeCompletion) || this.activeCompletion < 0 || this.activeCompletion > 100)) {
+            this.toastService.error('Mức độ hoàn thành phải là số nguyên từ 0 đến 100.');
+            return;
+        }
+        if (this.activeWorkHours != null && (!Number.isFinite(this.activeWorkHours) || this.activeWorkHours < 0 || this.activeWorkHours > 168)) {
+            this.toastService.error('Thời gian làm việc phải từ 0 đến 168 giờ mỗi tuần.');
+            return;
+        }
+        if (!!this.activePeriodStart !== !!this.activePeriodEnd || this.activePeriodStart && this.activePeriodEnd < this.activePeriodStart) {
+            this.toastService.error('Nhập đủ ngày bắt đầu/kết thúc và kiểm tra thứ tự ngày.');
+            return;
+        }
+        const week = Number(this.activeWeekNumber);
+        const payload: WeeklyLogRequest = { student_campaign_id: this.campaign.id, week_number: week, submit_for_confirmation: submitForConfirmation,
+            content: this.activeLogTasks, results: this.activeLogResults, next_work: this.activeNextWork, completion_percentage: this.activeCompletion,
+            period_start: this.activePeriodStart || null, period_end: this.activePeriodEnd || null, work_mode: this.activeWorkMode || null, work_hours: this.activeWorkHours,
+            knowledge_skills: this.activeKnowledgeSkills, adjustments: this.activeAdjustments, self_assessment: this.activeSelfAssessment,
+            evidence: this.activeEvidence.map(({ kind, url, name, file_size, file_type }) => ({ kind, url, name, file_size, file_type })) };
+        this.isSaving = true;
+        this.weeklyLogService.createOrUpdate(payload).subscribe({ next: () => {
+                this.isSaving = false;
+                this.toastService.success(submitForConfirmation ? 'Đã gửi nhật ký chờ GVHD xác nhận.' : 'Đã lưu bản nháp nhật ký.');
+                this.loadLogs(week);
+            }, error: error => { this.isSaving = false; this.toastService.error(error.message || error.error?.message || 'Không thể lưu nhật ký.'); } });
+    }
+    exportDocx(): void {
+        if (!this.campaign || this.isExporting)
+            return;
+        this.isExporting = true;
+        this.weeklyLogService.exportDocx(this.campaign.id).subscribe({ next: blob => { this.download(blob, 'DATN-02-' + this.studentInfo.mssv + '.docx'); this.isExporting = false; },
+            error: error => { this.isExporting = false; this.toastService.error(error.message || 'Không thể xuất Mẫu ĐATN-02.'); } });
+    }
+    private download(blob: Blob, name: string): void { const url = URL.createObjectURL(blob), link = document.createElement('a'); link.href = url; link.download = name; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); }
+    toggleWeekCollapse(week: number): void { const log = this.logs.find(item => item.weekNumber === week); if (log)
+        log.isCollapsed = !log.isCollapsed; }
 }

@@ -73,7 +73,8 @@ describe('Student campaign weekly schedule', () => {
     const fixture = TestBed.createComponent(WeeklyLogComponent); fixture.detectChanges();
     const component = fixture.componentInstance;
     expect(component.activeWeekNumber).toBe(15);
-    component.activeLogTasks = 'Hoàn thành tuần cuối'; component.submitLog();
+    component.activeLogTasks = 'Hoàn thành tuần cuối'; component.activeLogResults = 'Kết quả';
+    component.activeNextWork = 'Chuẩn bị báo cáo cuối'; component.submitLog();
     expect(weekly.createOrUpdate.calls.mostRecent().args[0].week_number).toBe(15);
   });
 
