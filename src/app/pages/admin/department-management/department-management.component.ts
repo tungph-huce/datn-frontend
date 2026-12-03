@@ -1,5 +1,6 @@
 import { ToastService } from '../../../core/services/toast.service';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { DepartmentService, DepartmentRequest } from '../../../core/services/department.service';
 import { DepartmentResponse, PaginationRequest, UserResponse } from '../../../core/models/base.model';
 import { UserService } from '../../../core/services/user.service';
@@ -9,8 +10,11 @@ import { UserService } from '../../../core/services/user.service';
   templateUrl: './department-management.component.html',
   styleUrls: ['./department-management.component.scss']
 })
-export class DepartmentManagementComponent implements OnInit {
+export class DepartmentManagementComponent implements OnInit, OnDestroy {
   isLoading = false;
+  private facultyLoad?: Subscription;
+  private subDepartmentLoad?: Subscription;
+  private deleteRequest?: Subscription;
       // --- Khoa (left panel) ---
   faculties: DepartmentResponse[] = [];
   totalFaculties = 0;
@@ -30,6 +34,13 @@ export class DepartmentManagementComponent implements OnInit {
   formCode = '';
   formName = '';
 
+  deletingDepartment: DepartmentResponse | null = null;
+  isDeleting = false;
+
+  get deletingDepartmentLabel(): string {
+    return this.deletingDepartment?.parent_id == null ? 'Khoa' : 'Bộ môn';
+  }
+
   constructor(
     private toastService: ToastService, 
     private departmentService: DepartmentService,
@@ -40,18 +51,30 @@ export class DepartmentManagementComponent implements OnInit {
     this.loadFaculties();
   }
 
+  ngOnDestroy(): void {
+    this.facultyLoad?.unsubscribe();
+    this.subDepartmentLoad?.unsubscribe();
+    this.deleteRequest?.unsubscribe();
+  }
+
   // ==================== KHOA (LEFT PANEL) ====================
 
   loadFaculties(): void {
+    this.facultyLoad?.unsubscribe();
     this.isLoading = true;
     const req: PaginationRequest = { page: this.currentPage, limit: this.pageSize };
 
-    this.departmentService.getDepartments(req).subscribe({
+    this.facultyLoad = this.departmentService.getDepartments(req).subscribe({
       next: (pagination) => {
         this.faculties = pagination.data || [];
         this.totalFaculties = pagination.total || 0;
         this.currentPage = pagination.current_page || 1;
         this.isLoading = false;
+
+        if (this.selectedFaculty) {
+          this.selectedFaculty = this.faculties.find(faculty => faculty.id === this.selectedFaculty!.id)
+            || this.selectedFaculty;
+        }
 
         // Auto-select first faculty if none selected
         if (!this.selectedFaculty && this.faculties.length > 0) {
@@ -78,8 +101,9 @@ export class DepartmentManagementComponent implements OnInit {
   // ==================== BỘ MÔN (RIGHT PANEL) ====================
 
   loadSubDepartments(facultyId: number): void {
+    this.subDepartmentLoad?.unsubscribe();
     this.isLoadingSubs = true;
-    this.departmentService.getChildren(facultyId).subscribe({
+    this.subDepartmentLoad = this.departmentService.getChildren(facultyId).subscribe({
       next: (res) => {
         this.subDepartments = Array.isArray(res) ? res : [];
         this.isLoadingSubs = false;
@@ -188,6 +212,49 @@ export class DepartmentManagementComponent implements OnInit {
     if (this.selectedFaculty) {
       this.loadSubDepartments(this.selectedFaculty.id);
     }
+  }
+
+  // ==================== DELETE ====================
+
+  openDeleteModal(department: DepartmentResponse): void {
+    if (!this.isDeleting) this.deletingDepartment = department;
+  }
+
+  closeDeleteModal(): void {
+    if (!this.isDeleting) this.deletingDepartment = null;
+  }
+
+  deleteDepartment(): void {
+    if (!this.deletingDepartment || this.isDeleting) return;
+    const department = this.deletingDepartment;
+    const label = this.deletingDepartmentLabel;
+    this.isDeleting = true;
+    this.deleteRequest = this.departmentService.delete(department.id).subscribe({
+      next: () => {
+        this.isDeleting = false;
+        this.deletingDepartment = null;
+        this.showSuccess(`Xóa ${label} thành công.`);
+
+        if (department.parent_id == null) {
+          if (this.selectedFaculty?.id === department.id) {
+            this.subDepartmentLoad?.unsubscribe();
+            this.selectedFaculty = null;
+            this.subDepartments = [];
+            this.isLoadingSubs = false;
+          }
+          if (this.faculties.length === 1 && this.faculties[0].id === department.id && this.currentPage > 1) {
+            this.currentPage--;
+          }
+        } else if (this.selectedFaculty?.id === department.parent_id) {
+          this.loadSubDepartments(department.parent_id);
+        }
+        this.loadFaculties();
+      },
+      error: err => {
+        this.isDeleting = false;
+        this.showError(err?.message || `Không thể xóa ${label}. Vui lòng thử lại.`);
+      }
+    });
   }
 
   // ==================== TOGGLE STATUS ====================

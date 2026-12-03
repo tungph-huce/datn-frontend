@@ -49,6 +49,10 @@ export class DepartmentService {
     return this.apiService.put<DepartmentResponse>(`/base/departments/${id}`, request);
   }
 
+  delete(id: number): Observable<void> {
+    return this.apiService.delete<void>(`/base/departments/${id}`);
+  }
+
   toggleStatus(id: number): Observable<any> {
     return this.apiService.patch<any>(`/base/departments/${id}/toggle`);
   }

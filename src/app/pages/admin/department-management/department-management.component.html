@@ -60,7 +60,7 @@
             <span class="text-[11px] text-slate-400">{{ faculty.children_count || 0 }} bộ môn</span>
           </div>
 
-          <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div class="flex items-center gap-0.5">
             <button class="p-1 text-slate-400 hover:text-[#00429D] hover:bg-blue-50 rounded transition-colors" title="Sửa"
                     (click)="openEditModal(faculty, 'faculty'); $event.stopPropagation()">
               <span class="material-symbols-outlined text-[16px]">edit</span>
@@ -72,6 +72,11 @@
                       : 'text-slate-400 hover:text-emerald-500 hover:bg-emerald-50'"
                     (click)="toggleFacultyStatus(faculty); $event.stopPropagation()">
               <span class="material-symbols-outlined text-[16px]">{{ faculty.status === 'ACTIVE' ? 'pause_circle' : 'play_circle' }}</span>
+            </button>
+            <button type="button" class="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors disabled:opacity-40" title="Xóa Khoa"
+                    [attr.aria-label]="'Xóa Khoa ' + faculty.name" [disabled]="isDeleting"
+                    (click)="openDeleteModal(faculty); $event.stopPropagation()">
+              <span class="material-symbols-outlined text-[16px]">delete</span>
             </button>
           </div>
         </div>
@@ -127,7 +132,7 @@
               <th class="py-3 px-5 font-label-md text-[13px] font-medium text-slate-500 uppercase tracking-wider w-36">Mã BM</th>
               <th class="py-3 px-5 font-label-md text-[13px] font-medium text-slate-500 uppercase tracking-wider">Tên Bộ môn</th>
               <th class="py-3 px-5 font-label-md text-[13px] font-medium text-slate-500 uppercase tracking-wider w-40">Trạng thái</th>
-              <th class="py-3 px-5 text-center font-label-md text-[13px] font-medium text-slate-500 uppercase tracking-wider w-28">Thao tác</th>
+              <th class="py-3 px-5 text-center font-label-md text-[13px] font-medium text-slate-500 uppercase tracking-wider w-40">Thao tác</th>
             </tr>
           </thead>
           <tbody class="font-body-md text-[14px] text-slate-800">
@@ -170,6 +175,11 @@
                           (click)="toggleSubStatus(sub)">
                     <span class="material-symbols-outlined text-[18px]">{{ sub.status === 'ACTIVE' ? 'pause_circle' : 'play_circle' }}</span>
                   </button>
+                  <button type="button" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors disabled:opacity-40" title="Xóa Bộ môn"
+                          [attr.aria-label]="'Xóa Bộ môn ' + sub.name" [disabled]="isDeleting"
+                          (click)="openDeleteModal(sub)">
+                    <span class="material-symbols-outlined text-[18px]">delete</span>
+                  </button>
                 </div>
               </td>
             </tr>
@@ -179,6 +189,26 @@
     </div>
   </div>
 </div>
+
+<!-- Modal xác nhận xóa -->
+<app-modal [isOpen]="!!deletingDepartment"
+           [title]="'Xác nhận xóa ' + deletingDepartmentLabel"
+           [showFooter]="false"
+           (close)="closeDeleteModal()">
+  <p class="text-sm text-slate-700">
+    Bạn có chắc chắn muốn xóa {{ deletingDepartmentLabel }}
+    <strong>{{ deletingDepartment?.name }}</strong> ({{ deletingDepartment?.code }})?
+  </p>
+  <p class="text-sm text-slate-500 mt-2">Thao tác này không thể hoàn tác.</p>
+  <div class="flex justify-end gap-3 mt-6">
+    <button type="button" (click)="closeDeleteModal()" [disabled]="isDeleting"
+            class="px-4 py-2 border border-slate-300 text-slate-700 rounded hover:bg-slate-100 disabled:opacity-40">Hủy bỏ</button>
+    <button type="button" (click)="deleteDepartment()" [disabled]="isDeleting"
+            class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-40">
+      {{ isDeleting ? 'Đang xóa...' : 'Xác nhận xóa' }}
+    </button>
+  </div>
+</app-modal>
 
 <!-- Modal Tạo/Sửa -->
 <app-modal [isOpen]="isModalOpen"
