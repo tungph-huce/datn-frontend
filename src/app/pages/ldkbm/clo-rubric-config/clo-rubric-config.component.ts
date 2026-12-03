@@ -41,6 +41,10 @@ export class CloRubricConfigComponent implements OnInit {
   clos: CloItem[] = [];
   selectedCloIndex: number = 0;
 
+  get selectedClo(): CloItem | null {
+    return this.clos[this.selectedCloIndex] ?? null;
+  }
+
   constructor(private departmentService: DepartmentService, private api:ApiService, private toastService: ToastService, private deptCampaignService: DepartmentCampaignService,
     private campaignService: CampaignService,
     private authService: AuthService,
@@ -239,6 +243,7 @@ export class CloRubricConfigComponent implements OnInit {
     this.newCloSetName = '';
     this.clos = [];
     this.cloCount = 7;
+    this.selectedCloIndex = 0;
   }
 
   defineCloCount(): void {
@@ -254,7 +259,7 @@ export class CloRubricConfigComponent implements OnInit {
     this.hasDefinedCloCount = true;
   }
 
-  private distributeAlphaWeights(): void {
+  distributeAlphaWeights(): void {
     if (this.clos.length === 0) return;
 
     const base = Math.floor((100 / this.clos.length) * 100) / 100;
@@ -290,7 +295,9 @@ export class CloRubricConfigComponent implements OnInit {
 
   removeClo(index: number): void {
     this.clos.splice(index, 1);
-    if (this.selectedCloIndex >= this.clos.length) {
+    if (index < this.selectedCloIndex) {
+      this.selectedCloIndex--;
+    } else if (this.selectedCloIndex >= this.clos.length) {
       this.selectedCloIndex = Math.max(0, this.clos.length - 1);
     }
   }
@@ -308,7 +315,17 @@ export class CloRubricConfigComponent implements OnInit {
   }
 
   get isAlphaWeightValid(): boolean {
-    return this.totalAlphaWeight === 100;
+    return Number.isFinite(this.totalAlphaWeight) && Math.abs(this.totalAlphaWeight - 100) <= 0.01;
+  }
+
+  get saveStatusMessage(): string {
+    if (this.isSaving) return 'Đang lưu bộ CLO và các tiêu chí đánh giá.';
+    if (this.isLoading) return 'Đang tải cấu hình của đợt ĐATN đã chọn.';
+    if (this.clos.length === 0) return 'Tạo danh sách CLO để bắt đầu cấu hình.';
+    if (!this.isAlphaWeightValid) return 'Điều chỉnh tổng Alpha về 100% hoặc chọn Chia đều Alpha.';
+    if (!this.isStageWeightValid || !this.areCloStageWeightsValid) return 'Kiểm tra tổng trọng số M1 + M2 + M3: cần bằng 100%.';
+    if (!this.isProgramValid) return 'Chọn chương trình đào tạo để tiếp tục lưu.';
+    return 'Trọng số hợp lệ. Kiểm tra thông tin trước khi lưu bộ CLO mới.';
   }
 
   get totalStageWeight(): number {

@@ -267,4 +267,122 @@ describe('CloRubricConfigComponent', () => {
     fixture.detectChanges();
     expect(saveButton().disabled).toBeTrue();
   });
+
+  it('switches the single detail editor between CLOs while preserving descriptions, rubrics and weights', async () => {
+    component.cloCount = 2;
+    component.defineCloCount();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('#clo-detail-heading')!.textContent).toContain('CLO1');
+    const description = root.querySelector<HTMLTextAreaElement>('#clo-description-0')!;
+    description.value = 'Vận dụng kiến thức chuyên ngành để giải quyết vấn đề.';
+    description.dispatchEvent(new Event('input', { bubbles: true }));
+    const rubric = root.querySelector<HTMLTextAreaElement>('textarea[aria-label="Tiêu chí mức 0 của CLO1"]')!;
+    rubric.value = 'Tiêu chí CLO1 đã nhập';
+    rubric.dispatchEvent(new Event('input', { bubbles: true }));
+    await enterWeight('Trọng số M3 CLO1', 60);
+    const navigation = root.querySelectorAll<HTMLButtonElement>('button.clo-list-item');
+    expect(navigation[0].textContent).toContain(description.value);
+    navigation[1].click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(root.querySelectorAll('#clo-detail-panel').length).toBe(1);
+    expect(root.querySelector('#clo-detail-heading')!.textContent).toContain('CLO2');
+    expect(navigation[1].getAttribute('aria-pressed')).toBe('true');
+    expect(root.querySelector('input[aria-label="Trọng số M3 CLO1"]')).toBeNull();
+    expect(root.querySelector<HTMLInputElement>('input[aria-label="Trọng số M3 CLO2"]')!.value).toBe('50');
+    const secondDescription = root.querySelector<HTMLTextAreaElement>('#clo-description-1')!;
+    secondDescription.value = 'Nội dung riêng của CLO2';
+    secondDescription.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    navigation[0].click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(navigation[0].getAttribute('aria-pressed')).toBe('true');
+    expect(component.clos[0].description).toBe(description.value);
+    expect(component.clos[1].description).toBe('Nội dung riêng của CLO2');
+    expect(root.querySelector<HTMLTextAreaElement>('#clo-description-0')!.value).toBe(description.value);
+    expect(root.querySelector<HTMLTextAreaElement>('textarea[aria-label="Tiêu chí mức 0 của CLO1"]')!.value).toBe('Tiêu chí CLO1 đã nhập');
+    expect(root.querySelector<HTMLInputElement>('input[aria-label="Trọng số M3 CLO1"]')!.value).toBe('60');
+  });
+
+  it('redistributes Alpha from the toolbar after adding a CLO without changing rubric content or stage weights', async () => {
+    component.cloCount = 3;
+    component.defineCloCount();
+    component.clos[0].description = 'Chuẩn đầu ra đã soạn';
+    component.clos[0].rubrics[0].description = 'Tiêu chí đã soạn';
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const buttonWithText = (text: string): HTMLButtonElement => Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button')
+    ).find(button => button.textContent?.includes(text))!;
+    buttonWithText('Thêm CLO').click();
+    fixture.detectChanges();
+    expect(component.clos.length).toBe(4);
+    expect(fixture.nativeElement.querySelector('#clo-detail-heading').textContent).toContain('CLO4');
+    expect(fixture.nativeElement.querySelectorAll('button.clo-list-item[aria-pressed="true"]').length).toBe(1);
+    component.clos[0].alpha_weight = 0;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('footer').textContent).toContain('Điều chỉnh tổng Alpha');
+    buttonWithText('Chia đều Alpha').click();
+    fixture.detectChanges();
+    expect(component.clos.map(clo => clo.alpha_weight)).toEqual([25, 25, 25, 25]);
+    expect(component.clos[0].description).toBe('Chuẩn đầu ra đã soạn');
+    expect(component.clos[0].rubrics[0].description).toBe('Tiêu chí đã soạn');
+    expect(component.clos.every(clo => clo.m1_weight === 20 && clo.m2_weight === 30 && clo.m3_weight === 50)).toBeTrue();
+    expect(component.isAlphaWeightValid).toBeTrue();
+    expect(fixture.nativeElement.querySelector('footer').textContent).toContain('Chọn chương trình đào tạo');
+  });
+
+  it('accepts the distributed Alpha total for every supported CLO count despite floating point rounding', () => {
+    for (let count = 1; count <= 20; count++) {
+      component.cloCount = count;
+      component.defineCloCount();
+      expect(component.isAlphaWeightValid).withContext(`${count} CLOs`).toBeTrue();
+      expect(Number(component.totalAlphaWeight.toFixed(2))).toBe(100);
+    }
+    component.clos[0].alpha_weight -= 1;
+    expect(component.isAlphaWeightValid).toBeFalse();
+  });
+
+  it('selects a remaining CLO after deletion and handles deleting then recreating the last item', async () => {
+    component.cloCount = 3;
+    component.defineCloCount();
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelectorAll<HTMLButtonElement>('button.clo-list-item')[1].click();
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('button[aria-label="Xóa CLO2"]')!.click();
+    fixture.detectChanges();
+    expect(component.selectedClo?.clo_code).toBe('CLO3');
+    expect(root.querySelector('#clo-detail-heading')!.textContent).toContain('CLO3');
+    expect(root.querySelectorAll('button.clo-list-item').length).toBe(2);
+    root.querySelector<HTMLButtonElement>('button[aria-label="Xóa CLO3"]')!.click();
+    fixture.detectChanges();
+    expect(component.selectedClo?.clo_code).toBe('CLO1');
+    root.querySelector<HTMLButtonElement>('button[aria-label="Xóa CLO1"]')!.click();
+    fixture.detectChanges();
+    expect(component.selectedClo).toBeNull();
+    expect(root.querySelector('#clo-detail-panel')).toBeNull();
+    expect(root.textContent).toContain('Danh sách CLO đang trống');
+    Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find(button => button.textContent?.trim() === 'Thêm CLO')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(component.selectedClo?.clo_code).toBe('CLO1');
+    expect(root.querySelector('#clo-detail-heading')!.textContent).toContain('CLO1');
+  });
+
+  it('keeps the same CLO selected if an earlier item is removed', () => {
+    component.cloCount = 3;
+    component.defineCloCount();
+    component.selectedCloIndex = 2;
+    const selected = component.selectedClo;
+    component.removeClo(0);
+    fixture.detectChanges();
+    expect(component.selectedClo).toBe(selected);
+    expect(component.selectedCloIndex).toBe(1);
+    expect(fixture.nativeElement.querySelector('#clo-detail-heading').textContent).toContain('CLO3');
+  });
 });
