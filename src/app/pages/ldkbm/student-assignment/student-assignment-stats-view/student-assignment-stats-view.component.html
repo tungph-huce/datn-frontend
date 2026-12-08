@@ -1,0 +1,44 @@
+<app-modal-content title="Thống kê phân công GVHD" [showFooter]="false" (close)="closeModal()">
+    <div class="space-y-4">
+        <div *ngIf="isStatsLoading" class="flex items-center justify-center py-10 text-slate-500">
+            <span class="material-symbols-outlined animate-spin text-[28px] text-[#00429D] mr-2">progress_activity</span> Đang tải thống kê...
+        </div>
+
+        <div *ngIf="!isStatsLoading && assignmentStats.length === 0" class="py-10 text-center text-[13px] text-slate-500">
+            Chưa có GVHD nào trong khoa/bộ môn hiện tại.
+        </div>
+
+        <div *ngIf="!isStatsLoading && assignmentStats.length > 0" class="border border-slate-200 rounded-lg overflow-hidden">
+            <table class="w-full text-left">
+                <thead class="bg-[#f3f3fb] text-[12px] uppercase text-slate-500">
+                    <tr>
+                        <th class="px-3 py-2 text-center w-14">STT</th>
+                        <th class="px-3 py-2">GVHD</th>
+                        <th class="px-3 py-2">Email</th>
+                        <th class="px-3 py-2 text-center">Số SV được phân</th>
+                    </tr>
+                </thead>
+                <tbody class="text-[13px] text-slate-700">
+                    <tr *ngFor="let item of assignmentStats; let i = index" class="border-t border-slate-100">
+                        <td class="px-3 py-2 text-center text-slate-500">{{ i + 1 }}</td>
+                        <td class="px-3 py-2">
+                            <div class="flex items-center gap-2">
+                                <span class="font-medium text-slate-800">{{ item.teacher_name }}</span>
+                                <span *ngIf="item.external_department" class="text-[11px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">Ngoài Bộ môn</span>
+                            </div>
+                            <div class="text-[12px] text-slate-500">{{ item.department_name || 'Chưa gắn Bộ môn' }}</div>
+                        </td>
+                        <td class="px-3 py-2 text-slate-500">{{ item.teacher_email }}</td>
+                        <td class="px-3 py-2 text-center font-semibold text-[#00429D]">{{ item.assigned_count }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="flex justify-end pt-2 border-t border-slate-200">
+            <button class="px-4 py-2 border border-slate-300 text-slate-700 font-label-md text-[13px] rounded hover:bg-slate-100 transition-colors cursor-pointer" (click)="closeModal()">
+        Đóng
+      </button>
+        </div>
+    </div>
+</app-modal-content>

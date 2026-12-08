@@ -1,0 +1,7 @@
+<h2 class="text-2xl font-bold mb-4">Hội đồng — Đánh giá M2/M3</h2>
+ <label class="mr-3">Mốc đánh giá <select class="border rounded p-3" [(ngModel)]="assessmentStage" [disabled]="isSaving"><option value="M2">M2 — Phân công phản biện / hiệu chỉnh</option><option value="M3">M3 — Bảo vệ</option></select></label>
+ <select class="border rounded p-3" [(ngModel)]="councilId" [disabled]="isSaving" (ngModelChange)="loadStudents()"><option [ngValue]="null">Chọn hội đồng</option><option *ngFor="let c of councils" [ngValue]="c.id">{{c.name}}</option></select>
+ <p class="my-3 text-slate-600" *ngIf="!councils.length">Bạn chưa được phân công vào hội đồng nào.</p>
+ <p class="my-3 text-slate-700" *ngIf="council">Lịch bảo vệ: <b>{{council.evaluation_date || 'chưa xếp lịch'}}</b> {{council.room ? '· phòng ' + council.room : ''}} · Vai trò của bạn: <b>{{myRole === 'PRESIDENT' ? 'Chủ tịch' : myRole === 'SECRETARY' ? 'Thư ký' : 'Ủy viên'}}</b></p>
+ <div class="grid md:grid-cols-3 gap-4 mt-4"><div class="bg-white border rounded p-4"><button *ngFor="let s of students" (click)="select(s)" [disabled]="isSaving" class="block w-full text-left p-3 border-b">{{s.full_name}} · {{s.student_code}}<div class="text-xs text-slate-500">{{s.major_name}} · K{{s.cohort}}</div></button></div>
+ <app-council-scoring-form *ngIf="student" class="md:col-span-2 min-w-0" [student]="student" [council]="council" [assessmentStage]="assessmentStage" (savingChange)="isSaving=$event"></app-council-scoring-form></div>

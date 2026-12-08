@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { SurveyDashboardFormComponent } from './survey-dashboard-form/survey-dashboard-form.component';
 import { of, Subject } from 'rxjs';
 import { SurveyDashboardComponent } from './survey-dashboard.component';
 import { SurveyService, SurveyForm } from '../../../core/services/survey.service';
@@ -19,7 +21,7 @@ describe('A22 survey management and versioned reporting',()=>{
     surveys.getConfiguration.and.returnValue(of({versions:[structuredClone(surveyForm)],default_questions:structuredClone(surveyForm.questions)}));
     surveys.getSurveysByCampaign.and.returnValue(of([surveyResponse,{...surveyResponse,id:2,form_id:null,answers:'{"generalSatisfaction":{"sat_gvhd":1}}'},
       {...surveyResponse,id:3,survey_type:'COMPANY_FEEDBACK',form_id:null}]));
-    await TestBed.configureTestingModule({imports:[CommonModule,FormsModule],declarations:[SurveyDashboardComponent],providers:[
+    await TestBed.configureTestingModule({imports:[CommonModule,FormsModule],declarations:[SurveyDashboardComponent,SurveyDashboardFormComponent],providers:[
       {provide:SurveyService,useValue:surveys},{provide:CampaignService,useValue:{getCampaignOptions:()=>of([{id:1,name:'Đợt'}])}},
       {provide:DepartmentService,useValue:{getById:()=>of({id:1,name:'Khoa'}),getChildren:()=>of([{id:2,name:'Bộ môn'}])}},
       {provide:DepartmentCampaignService,useValue:{findOrCreate:()=>of({id:10})}},
@@ -37,8 +39,9 @@ describe('A22 survey management and versioned reporting',()=>{
   });
   it('publishes a new version with its approved dates while preserving the original definition and responses',()=>{
     const f=TestBed.createComponent(SurveyDashboardComponent);f.detectChanges();const c=f.componentInstance;
-    c.editor.questions[0].label='Mục tiêu học phần đã được giải thích';
-    const saved=new Subject<SurveyForm>();surveys.publish.and.returnValue(saved);c.publish();c.publish();
+    const form=f.debugElement.query(By.directive(SurveyDashboardFormComponent)).componentInstance as SurveyDashboardFormComponent;
+    form.editor.questions[0].label='Mục tiêu học phần đã được giải thích';
+    const saved=new Subject<SurveyForm>();surveys.publish.and.returnValue(saved);form.publish();form.publish();
     expect(surveys.publish).toHaveBeenCalledTimes(1);const request=surveys.publish.calls.mostRecent().args[1];
     expect(request.base_version).toBe(1);expect(request.opens_at).toBe('2030-03-01 12:00:00');
     expect(c.forms[0].questions[0].label).toBe('OBJECTIVES_CLO');

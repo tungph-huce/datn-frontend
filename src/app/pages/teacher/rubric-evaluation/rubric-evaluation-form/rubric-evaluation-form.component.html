@@ -1,0 +1,166 @@
+    <!-- Detail Modal -->
+        <div class="max-h-[92vh] flex flex-col overflow-hidden">
+            <!-- Header -->
+            <div class="flex items-center justify-between pl-6 pr-14 py-4 border-b border-slate-100 bg-slate-50/50">
+                <div>
+                    <h3 class="font-bold text-slate-800 text-lg">{{ selectedStudent.full_name }} <span class="text-slate-500 font-normal text-sm">({{ selectedStudent.student_code }})</span></h3>
+                    <p class="text-slate-600 text-sm mt-0.5">{{ getStageLabel() }} - điểm theo thang 10 và mức đạt 0-4.</p>
+                </div>
+            </div>
+
+            <!-- Student info + progress -->
+            <div class="px-6 py-4 border-b border-slate-100 bg-blue-50/40 flex flex-wrap items-center gap-4">
+                <div class="w-11 h-11 bg-[#00429D] text-white rounded-full flex items-center justify-center text-lg font-bold">
+                    {{ selectedStudent.full_name.charAt(0) }}
+                </div>
+                <div class="flex-1">
+                    <p class="text-sm text-slate-700"><b>Đề tài:</b> {{ selectedStudent.datn_info?.thesis_title || 'Chưa khai báo' }}</p>
+                    <p class="text-xs text-slate-500 mt-0.5">GVHD: {{ selectedStudent.gvhd_name || 'Bạn' }} &nbsp;•&nbsp; {{ getProgressText() }}</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-base font-semibold text-[#00429D]">{{ activeTab === 'SUMMARY' ? (getSummaryHpScore() !== null ? (getSummaryHpScore() | number:'1.1-1') : 'Chưa có') : getAverageScoreText() }}</p>
+                    <p class="text-[11px] text-slate-500">{{ activeTab === 'SUMMARY' ? 'Điểm học phần (dự kiến)' : 'Điểm TB các CLO' }}</p>
+                </div>
+            </div>
+
+            <!-- Warning: M2 requires M1 locked -->
+            <div *ngIf="selectedStage === 'M2' && isM2Open && !isStage1FullyLocked() && isCampaignActive" class="px-6 py-2.5 bg-amber-50 border-b border-amber-200 text-amber-700 text-sm flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px]">warning</span> Phải chấm và khóa điểm mốc M1 trước khi chấm mốc M2.
+            </div>
+
+            <!-- Body -->
+            <p *ngIf="!canScore" class="mx-6 mt-4 rounded border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">GVHD phụ — Chỉ xem điểm và nhận xét của GVHD chính. Chỉ GVHD chính được nhập hoặc khóa điểm M1/M2.</p>
+            <div class="p-6 overflow-y-auto">
+                <!-- Tabs -->
+                <div class="flex border-b border-slate-200 mb-6">
+                    <button *ngIf="!isReviewerMode" (click)="onStageChange('M1')" class="pb-3 px-4 font-bold text-sm border-b-2 flex items-center gap-2" [ngClass]="activeTab === 'M1' ? 'border-[#00429D] text-[#00429D]' : 'border-transparent text-slate-500'">
+            <span class="material-symbols-outlined text-[18px]">flag</span> Mốc M1 (Đầu kỳ)
+          </button>
+                    <button (click)="onStageChange('M2')" class="pb-3 px-4 font-bold text-sm border-b-2 flex items-center gap-2" [ngClass]="activeTab === 'M2' ? 'border-[#00429D] text-[#00429D]' : 'border-transparent text-slate-500'">
+            <span class="material-symbols-outlined text-[18px]">flag</span> Mốc M2 (Giữa kỳ)
+          </button>
+                    <button (click)="onSummaryTab()" class="pb-3 px-4 font-bold text-sm border-b-2 flex items-center gap-2" [ngClass]="activeTab === 'SUMMARY' ? 'border-[#00429D] text-[#00429D]' : 'border-transparent text-slate-500'">
+            <span class="material-symbols-outlined text-[18px]">table_view</span> Tổng hợp
+          </button>
+                </div>
+
+                <div class="mb-4">
+                    <h3 class="text-lg font-semibold text-slate-900">{{ getActiveTabTitle() }}</h3>
+                    <p class="text-sm text-slate-600 mt-1">{{ getActiveTabSubtitle() }}</p>
+                </div>
+
+                <section *ngIf="selectedStage==='M2'" class="mb-5 rounded-lg border border-blue-100 bg-blue-50 p-4 text-sm" aria-label="Hai phiếu chấm M2">
+                    <p *ngIf="!selectedStudent.m2_reviewer_id" class="font-semibold text-amber-800">Chưa phân công phản biện M2. Khoa/Bộ môn hoặc Chủ tịch Hội đồng cần phân công trước khi chấm.</p>
+                    <p>Phiếu GVHD ({{selectedStudent.m2_gvhd_weight ?? 50}}%): <strong>{{m2Evaluation('GVHD') ? 'Đã nộp' : 'Chưa nộp'}}</strong> · Phiếu phản biện ({{selectedStudent.m2_reviewer_weight ?? 50}}%): <strong>{{m2Evaluation('REVIEWER') ? 'Đã nộp' : 'Chưa nộp'}}</strong></p>
+                    <p class="mt-2">M2 tổng hợp: <strong>{{finalResult?.m2_score ?? 'Chưa đủ hai phiếu'}}</strong>. Chỉ khóa M2 khi đủ hai phiếu và đã xử lý chênh lệch từ 2,0 điểm. Chủ tịch lập biên bản tại Hội đồng — M2/M3.</p>
+                    <div *ngIf="reports.length" class="mt-3 flex flex-wrap gap-2"><span>Báo cáo/minh chứng:</span><button *ngFor="let report of reports" type="button" (click)="downloadReport(report)" class="text-blue-800 underline">{{report.file_name}}</button></div>
+                    <p *ngIf="!reports.length" class="mt-2 text-slate-500">Sinh viên chưa nộp báo cáo cuối trong kho hồ sơ.</p>
+                    <div *ngIf="m2Evaluation('GVHD') || m2Evaluation('REVIEWER')" class="mt-3 overflow-auto">
+                        <table class="w-full text-left text-xs"><thead><tr><th>CLO</th><th>GVHD</th><th>Phản biện</th></tr></thead><tbody><tr *ngFor="let c of criteria"><td>{{c.id}}</td><td>{{m2Score(c.id,'GVHD') ?? 'Chưa nộp'}}</td><td>{{m2Score(c.id,'REVIEWER') ?? 'Chưa nộp'}}</td></tr></tbody></table>
+                    </div>
+                </section>
+
+                <app-rubric-evaluation-view *ngIf="activeTab === 'SUMMARY'" [rows]="getSummaryRows()"
+                    [isSummaryLoading]="isSummaryLoading" [courseScore]="getSummaryHpScore()" [emptyMessage]="getNoVisibleCriteriaMessage()">
+                </app-rubric-evaluation-view>
+
+                <!-- SCORING TAB (M1/M2) -->
+                <div *ngIf="activeTab !== 'SUMMARY'">
+                    <div *ngIf="criteria.length === 0" class="py-10 text-center text-slate-500">{{ getNoVisibleCriteriaMessage() }}</div>
+
+                    <div *ngIf="criteria.length > 0" class="space-y-5">
+                        <div *ngFor="let criterion of criteria" class="border border-slate-200 rounded-lg p-4 bg-slate-50/40">
+                            <div class="flex items-start justify-between gap-3 mb-2">
+                                <div>
+                                    <p class="font-bold text-slate-800">{{ criterion.name }}</p>
+                                    <p class="text-xs text-slate-500 mt-0.5">{{ criterion.description }}</p>
+                                    <p class="text-xs text-slate-500 mt-1">Alpha HP: {{ criterion.alphaWeight }}% | Trọng số mốc: {{ getStageWeight(criterion) }}%</p>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <p class="text-lg font-black text-[#00429D]">{{ getStageAverageScoreText(criterion) }}</p>
+                                    <span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold {{ getStageResultBadgeClass(criterion) }}">
+                    {{ getScoreLevelName(getStageAverageScore(criterion)) }}
+                    <span class="text-[10px]">({{ getScoreLevelRange(getStageAverageScore(criterion)) }})</span>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Điểm {{evaluatorLabel}} (thang 10)</label>
+                                    <input type="number" min="0" max="10" step="0.1" [(ngModel)]="criterion.selectedScore" (blur)="normalizeScore(criterion)" [disabled]="isScoringLocked()" [ngClass]="getScoreInputClass(criterion)" class="w-full border rounded px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-400"
+                                        placeholder="0.0 - 10.0" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nhận xét</label>
+                                    <textarea [(ngModel)]="criterion.comment" [disabled]="isScoringLocked()" rows="2" class="w-full border border-slate-300 rounded px-3 py-2 text-sm disabled:bg-slate-100" placeholder="Nhận xét ngắn gọn..."></textarea>
+                                </div>
+                            </div>
+
+                            <div *ngIf="criterion.levels.length" class="mt-3">
+                                <p class="text-[11px] font-semibold text-slate-500 mb-1">Rubric:</p>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <span *ngFor="let lv of criterion.levels" class="text-[10px] px-2 py-0.5 rounded-full border" [ngClass]="lv.level === getScoreLevel(criterion.selectedScore ?? -1) ? 'bg-[#00429D] text-white border-[#00429D]' : 'bg-white text-slate-600 border-slate-200'"
+                                        [title]="lv.description">{{ lv.label }}: {{ lv.range }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="border border-slate-200 rounded-lg p-4 bg-slate-100/50">
+                            <p class="font-bold text-slate-800 text-sm mb-2">ĐIỂM PHIẾU CỦA {{evaluatorLabel}} — {{selectedStage}}</p>
+                            <p class="text-2xl font-black text-[#00429D]">{{ getAverageScoreText() }}</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Nhận xét chung của {{evaluatorLabel}}</label>
+                        <div class="space-y-2 mb-3">
+                          <label *ngIf="canReassess()" class="block text-sm"><input type="checkbox" [(ngModel)]="isReassessment"> Đánh giá lại (tối đa 1 lần trong 7 ngày)</label>
+                          <label class="block text-sm">Kết luận mốc
+                            <select [(ngModel)]="conclusion" [disabled]="isScoringLocked()" class="block w-full border rounded p-2 mt-1">
+                              <option value="PASSED">Đạt</option><option value="REVISION_REQUIRED">Đạt nhưng yêu cầu chỉnh sửa</option><option value="FAILED">Chưa đạt</option>
+                            </select>
+                          </label>
+                          <label *ngIf="conclusion === 'REVISION_REQUIRED'" class="block text-sm"><input type="checkbox" [(ngModel)]="revisionResolved" [disabled]="isScoringLocked()"> Đã kiểm tra và xác nhận hoàn tất chỉnh sửa</label>
+                        </div>
+                        <textarea [(ngModel)]="generalComment" [disabled]="isScoringLocked()" rows="3" class="w-full border border-slate-300 rounded p-2 text-sm" [placeholder]="getCommentPlaceholder()"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="border-t border-slate-100 px-6 py-4 bg-slate-50 flex flex-wrap justify-between items-center gap-3">
+                <div class="text-xs text-slate-500">
+                    <span *ngIf="!isCampaignActive" class="text-red-500 font-medium inline-flex items-center gap-1">
+            <span class="material-symbols-outlined text-[15px]">lock</span> Đợt ĐATN đã kết thúc, chỉ xem.
+                    </span>
+                    <span *ngIf="isCampaignActive && selectedStage === 'M1' && !isM1Open" class="text-amber-600 font-medium">
+            Mốc M1 chưa mở (bắt đầu: {{ m1StartDateStr || '...' }})
+          </span>
+                    <span *ngIf="isCampaignActive && selectedStage === 'M2' && !isM2Open" class="text-amber-600 font-medium">
+            Mốc M2 chưa mở (bắt đầu: {{ m2StartDateStr || '...' }})
+          </span>
+                </div>
+                <div class="flex gap-2.5 flex-wrap">
+                    <button (click)="exportStageSummary()" class="px-4 py-2 border rounded text-sm">Tổng hợp CLO mốc (ĐATN-07)</button>
+                    <button (click)="closeStudent()" class="px-4 py-2 border border-slate-300 rounded text-slate-700 hover:bg-slate-50 text-sm">Đóng</button>
+                    <button *ngIf="canScore && selectedStage === 'M1'" (click)="exportM1()" [disabled]="isExportingM1" class="px-4 py-2 border border-slate-300 rounded text-slate-700 hover:bg-slate-50 text-sm flex items-center gap-1">
+            <span class="material-symbols-outlined text-[16px]">download</span> Phiếu M1 (ĐATN-03)
+          </button>
+                    <button *ngIf="canScore && selectedStage === 'M2'" (click)="exportM2()" [disabled]="isExportingM2" class="px-4 py-2 border border-slate-300 rounded text-slate-700 hover:bg-slate-50 text-sm flex items-center gap-1">
+            <span class="material-symbols-outlined text-[16px]">download</span> Phiếu M2 (ĐATN-04)
+          </button>
+                    <button *ngIf="!isScoringLocked()" (click)="submitEvaluation()" [disabled]="isSaving || !canSubmit()" class="px-5 py-2 bg-[#00429D] text-white rounded hover:bg-blue-800 text-sm font-semibold disabled:opacity-50 flex items-center gap-1">
+            <span class="material-symbols-outlined text-[16px]">send</span>
+            {{ isSaving ? 'Đang nộp...' : 'Nộp phiếu đánh giá' }}
+          </button>
+                    <button *ngIf="isScoringLocked()" disabled class="px-5 py-2 bg-green-100 text-green-700 rounded text-sm font-semibold flex items-center gap-1">
+            <span class="material-symbols-outlined text-[16px]">lock</span> Đã khóa điểm
+          </button>
+                    <button *ngIf="!isScoringLocked() && canSubmit()" (click)="lockCurrentStage()" [disabled]="isLocking" class="px-5 py-2 bg-amber-500 text-white rounded hover:bg-amber-600 text-sm font-semibold disabled:opacity-50 flex items-center gap-1">
+            <span class="material-symbols-outlined text-[16px]">lock</span>
+            {{ isLocking ? 'Đang khóa...' : selectedStage==='M2' ? 'Khóa M2 khi đủ hai phiếu' : 'Khóa điểm mốc này' }}
+          </button>
+                </div>
+            </div>
+        </div>

@@ -1,3 +1,6 @@
+import { By } from '@angular/platform-browser';
+import { WeeklyLogFormComponent } from './weekly-log-form/weekly-log-form.component';
+import { WeeklyLogViewComponent } from './weekly-log-view/weekly-log-view.component';
 import { CommonModule } from '@angular/common';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -35,7 +38,7 @@ describe('A11 weekly journal evidence and submission', () => {
     weekly.getHistory.and.returnValue(of([]));
     await TestBed.configureTestingModule({
       imports: [CommonModule, FormsModule],
-      declarations: [WeeklyLogComponent, WeeklyLogHistoryComponent, WeeklyLogDetailsComponent],
+      declarations: [WeeklyLogFormComponent, WeeklyLogViewComponent, WeeklyLogComponent, WeeklyLogHistoryComponent, WeeklyLogDetailsComponent],
       providers: [
         { provide: WeeklyLogService, useValue: weekly }, { provide: FileService, useValue: files },
         { provide: ToastService, useValue: toast },
@@ -49,7 +52,7 @@ describe('A11 weekly journal evidence and submission', () => {
 
   it('allows an incomplete draft but requires next work and results before submission', () => {
     const fixture = TestBed.createComponent(WeeklyLogComponent); fixture.detectChanges();
-    const component = fixture.componentInstance;
+    const component: WeeklyLogFormComponent = fixture.debugElement.query(By.directive(WeeklyLogFormComponent)).componentInstance;
     component.activeLogTasks = 'Công việc'; component.submitLog(false);
     expect(weekly.createOrUpdate.calls.mostRecent().args[0].submit_for_confirmation).toBeFalse();
     weekly.createOrUpdate.calls.reset();
@@ -62,7 +65,7 @@ describe('A11 weekly journal evidence and submission', () => {
   it('restores structured evidence and fields, and retains the prior view until save succeeds', () => {
     weekly.findByStudentCampaign.and.returnValue(of([saved]));
     const fixture = TestBed.createComponent(WeeklyLogComponent); fixture.detectChanges();
-    const component = fixture.componentInstance;
+    const component: WeeklyLogFormComponent = fixture.debugElement.query(By.directive(WeeklyLogFormComponent)).componentInstance;
     expect(component.activeNextWork).toBe('Viết API'); expect(component.activeWorkHours).toBe(12);
     expect(fixture.nativeElement.textContent).toContain('Minh chứng.pdf');
     component.removeEvidence(0);
@@ -78,7 +81,7 @@ describe('A11 weekly journal evidence and submission', () => {
 
   it('rejects unsafe links and oversized files, uploads journal evidence and persists its metadata', () => {
     const fixture = TestBed.createComponent(WeeklyLogComponent); fixture.detectChanges();
-    const component = fixture.componentInstance;
+    const component: WeeklyLogFormComponent = fixture.debugElement.query(By.directive(WeeklyLogFormComponent)).componentInstance;
     component.linkUrl = 'javascript:alert(1)'; component.addLink();
     component.linkUrl = 'https://user:password@example.com'; component.addLink();
     expect(component.activeEvidence).toEqual([]);
@@ -100,8 +103,8 @@ describe('A11 weekly journal evidence and submission', () => {
     weekly.findByStudentCampaign.and.returnValue(of([{ ...saved, supervisor_status: 'APPROVED' }]));
     const fixture = TestBed.createComponent(WeeklyLogComponent); fixture.detectChanges();
     const component = fixture.componentInstance; component.selectWeek(1); fixture.detectChanges();
-    component.removeEvidence(0); component.submitLog();
-    expect(component.activeEvidence.length).toBe(2); expect(weekly.createOrUpdate).not.toHaveBeenCalled();
+    expect(fixture.debugElement.query(By.directive(WeeklyLogFormComponent))).toBeNull();
+    expect(component.activeLog?.record?.evidence?.length).toBe(2); expect(weekly.createOrUpdate).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('Viết API');
     expect(fixture.nativeElement.querySelector('textarea')).toBeNull();
   });
@@ -116,5 +119,26 @@ describe('A11 weekly journal evidence and submission', () => {
     component.logId = 13; component.ngOnChanges(); weekly.getHistory.and.returnValue(of([])); component.toggle();
     old.next([{ id: 1, snapshot: saved }]);
     expect(component.events).toEqual([]); expect(component.error).toBeFalse();
+  });
+
+  it('resets the editor for another week and blocks week changes during a save', () => {
+    weekly.findByStudentCampaign.and.returnValue(of([saved]));
+    const fixture = TestBed.createComponent(WeeklyLogComponent); fixture.detectChanges();
+    const page = fixture.componentInstance;
+    page.selectWeek(2); fixture.detectChanges();
+    const editor: WeeklyLogFormComponent = fixture.debugElement.query(By.directive(WeeklyLogFormComponent)).componentInstance;
+    expect(editor.activeLogTasks).toBe('');
+    expect(editor.activeEvidence).toEqual([]);
+    editor.activeLogTasks = 'Nhật ký tuần hai';
+    const response = new Subject<any>();
+    weekly.createOrUpdate.and.returnValue(response);
+    editor.submitLog(false);
+    expect(page.isFormBusy).toBeTrue();
+    page.selectWeek(1);
+    expect(page.activeWeekNumber).toBe(2);
+    response.next({});
+    expect(page.isFormBusy).toBeFalse();
+    expect(page.activeWeekNumber).toBe(2);
+    expect(saved.content).toBe('Phân tích bài toán');
   });
 });

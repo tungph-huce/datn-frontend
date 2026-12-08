@@ -1,0 +1,14 @@
+<section class="p-6 max-h-[70vh] overflow-y-auto" aria-label="Thông tin phân công phản biện M2">
+    <p class="font-semibold text-slate-800">Sinh viên: {{reviewerStudent.full_name}} ({{reviewerStudent.student_code}})</p>
+    <p class="my-3 text-sm text-slate-500">Người phản biện phải khác GVHD. Tỷ trọng giữa hai người chấm theo đề cương học phần, tổng bằng 100%; tỷ trọng mốc M2 trong học phần vẫn là 30%. Không đổi phân công/tỷ trọng sau khi M2 đã được chấm.</p>
+    <div class="form-grid md:grid-cols-3">
+      <label class="field">Người phản biện<select [(ngModel)]="reviewerId" [disabled]="isSavingReviewer"><option [ngValue]="null">Chọn giảng viên</option><option *ngFor="let t of reviewerCandidates" [ngValue]="t.id">{{t.full_name}} — {{t.email}}</option></select></label>
+      <label class="field">Tỷ trọng GVHD (%)<input type="number" min="0.01" max="99.99" step="0.01" [(ngModel)]="m2GvhdWeight" [disabled]="isSavingReviewer"></label>
+      <label class="field">Tỷ trọng phản biện (%)<input type="number" min="0.01" max="99.99" step="0.01" [(ngModel)]="m2ReviewerWeight" [disabled]="isSavingReviewer"></label>
+    </div>
+    <p *ngIf="!validM2Weights" class="mt-3 text-sm text-red-700" role="alert">Mỗi tỷ trọng phải lớn hơn 0 và tổng phải bằng 100%.</p>
+</section>
+<footer class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex justify-end gap-3">
+    <button type="button" class="btn btn-secondary" (click)="closeForm()" [disabled]="isSavingReviewer">Đóng</button>
+    <button type="button" class="btn btn-primary" (click)="saveReviewer()" [disabled]="isSavingReviewer || !reviewerId || !validM2Weights">{{isSavingReviewer ? 'Đang lưu...' : 'Lưu phân công M2'}}</button>
+</footer>

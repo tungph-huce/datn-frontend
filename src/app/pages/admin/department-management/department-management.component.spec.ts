@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
+import { NzModalService } from 'ng-zorro-antd/modal';
+import { ModalContentComponent } from '../../../shared/components/modal-content/modal-content.component';
 import { of, Subject, throwError } from 'rxjs';
 import { BasePagination, DepartmentResponse } from '../../../core/models/base.model';
 import { DepartmentService } from '../../../core/services/department.service';
@@ -8,12 +10,16 @@ import { UserService } from '../../../core/services/user.service';
 import { ModalComponent } from '../../../shared/components/modal/modal.component';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { DepartmentManagementComponent } from './department-management.component';
+import { DepartmentManagementFormComponent } from './department-management-form/department-management-form.component';
+import { DepartmentTeacherFormComponent } from './department-teacher-form/department-teacher-form.component';
+import { DepartmentTeacherViewComponent } from './department-teacher-view/department-teacher-view.component';
 
 describe('DepartmentManagementComponent deletion', () => {
   let fixture: ComponentFixture<DepartmentManagementComponent>;
   let component: DepartmentManagementComponent;
   let departments: jasmine.SpyObj<DepartmentService>;
   let toast: jasmine.SpyObj<ToastService>;
+  let modalService: jasmine.SpyObj<NzModalService>;
   const faculty: DepartmentResponse = {
     id: 1, parent_id: null, parent_name: null, code: 'CNTT', name: 'Khoa Công nghệ thông tin',
     status: 'ACTIVE', children_count: 1, created_at: ''
@@ -25,6 +31,7 @@ describe('DepartmentManagementComponent deletion', () => {
   }
 
   beforeEach(async () => {
+    modalService = jasmine.createSpyObj('NzModalService', ['create']);
     departments = jasmine.createSpyObj('DepartmentService', ['getDepartments', 'getChildren', 'delete']);
     departments.getDepartments.and.returnValue(of(page([faculty, otherFaculty])));
     departments.getChildren.and.returnValue(of([sub]));
@@ -32,8 +39,9 @@ describe('DepartmentManagementComponent deletion', () => {
     toast = jasmine.createSpyObj('ToastService', ['success', 'error']);
     await TestBed.configureTestingModule({
       imports: [FormsModule],
-      declarations: [DepartmentManagementComponent, ModalComponent, PaginationComponent],
+      declarations: [DepartmentManagementComponent, DepartmentManagementFormComponent, DepartmentTeacherFormComponent, DepartmentTeacherViewComponent, ModalContentComponent, ModalComponent, PaginationComponent],
       providers: [
+        { provide: NzModalService, useValue: modalService },
         { provide: DepartmentService, useValue: departments },
         { provide: ToastService, useValue: toast },
         { provide: UserService, useValue: {} }
@@ -164,5 +172,19 @@ describe('DepartmentManagementComponent deletion', () => {
     expect(component.selectedFaculty?.id).toBe(faculty.id);
     expect(component.subDepartments).toEqual([sub]);
     expect(departments.getChildren).toHaveBeenCalledTimes(1);
+  });
+  it('creates department forms with context and refreshes only after a successful result', () => {
+    const afterClose = new Subject<any>();
+    modalService.create.and.returnValue({ afterClose, destroy: jasmine.createSpy('destroy') } as any);
+    component.openCreateSubModal();
+    const options = modalService.create.calls.mostRecent().args[0];
+    expect(options.nzContent).toBe(DepartmentManagementFormComponent);
+    expect(options.nzData).toEqual({ department: null, selectedFaculty: faculty, modalType: 'sub' });
+    expect(options.nzViewContainerRef).toBeDefined();
+    const loads = departments.getDepartments.calls.count();
+    afterClose.next(undefined);
+    expect(departments.getDepartments.calls.count()).toBe(loads);
+    afterClose.next({ Success: true, data: sub });
+    expect(departments.getDepartments.calls.count()).toBe(loads + 1);
   });
 });

@@ -4,6 +4,7 @@ import { SystemSettingService, SystemSettingBulkRequest } from '../../../core/se
 import { SystemSettingResponse } from '../../../core/models/base.model';
 
 @Component({
+  standalone: false,
   selector: 'app-system-settings',
   templateUrl: './system-settings.component.html',
   styleUrls: ['./system-settings.component.scss']

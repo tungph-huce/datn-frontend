@@ -1,6 +1,6 @@
 import { Component, Input, OnChanges } from '@angular/core';
 import { FinalReportResponse, WeeklyLogResponse } from '../../../core/models/base.model';
-@Component({ selector: 'app-weekly-log-details', template: `
+@Component({ standalone: false, selector: 'app-weekly-log-details', template: `
   <div *ngIf="log as entry" class="space-y-3 text-sm">
     <div><h4 class="font-semibold">Công việc tiếp theo</h4><p class="whitespace-pre-wrap rounded border border-slate-200 p-3">{{entry.next_work || 'Chưa ghi nhận trong nhật ký cũ.'}}</p></div>
     <div class="grid gap-3 sm:grid-cols-2">

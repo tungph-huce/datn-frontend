@@ -13,6 +13,7 @@ interface WeekPlan {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-datn-plan',
   templateUrl: './datn-plan.component.html',
   styleUrls: ['./datn-plan.component.scss']

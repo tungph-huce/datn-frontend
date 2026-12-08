@@ -1,0 +1,27 @@
+<div class="rounded-lg border border-blue-100 bg-blue-50 p-4 mb-5">
+      <p class="text-xs leading-relaxed text-blue-900">Hội đồng có ít nhất 3 thành viên và bao gồm GVHD của sinh viên. Chủ tịch là GV cơ hữu có học vị tiến sĩ; Thư ký là GV cơ hữu từ thạc sĩ; ủy viên từ thạc sĩ hoặc chuyên gia từ đại học (Điều 15.3).</p>
+      <p class="text-xs leading-relaxed text-blue-900 mt-2">Trọng số γj để trống sẽ chia đều. Nếu nhập, cần nhập cho tất cả thành viên với tổng 100% (Điều 27.1). Lịch bảo vệ phải công bố trước tối thiểu 5 ngày (Điều 15.4).</p>
+    </div>
+    <div class="form-grid md:grid-cols-2 xl:grid-cols-3 mb-5">
+      <label class="field">Tên hội đồng<input [(ngModel)]="councilName" placeholder="Nhập tên hội đồng"></label>
+      <label class="field">Thời gian bảo vệ<input type="datetime-local" [(ngModel)]="councilDate"></label>
+      <label class="field">Phòng<input [(ngModel)]="councilRoom" placeholder="Ví dụ: P.301"></label>
+    </div>
+    <h3 class="text-sm font-semibold text-slate-700 mb-3">Thành viên hội đồng</h3>
+    <div class="grid gap-3">
+      <div *ngFor="let m of memberRows; let i = index" class="member-row">
+        <label class="field member-person">Thành viên {{i + 1}}
+          <select [(ngModel)]="m.user_id"><option [ngValue]="null">Chọn thành viên</option><option *ngFor="let t of teachers" [ngValue]="t.id">{{t.full_name}} · {{degreeLabel(t.academic_degree)}} — {{t.email}}</option></select>
+        </label>
+        <label class="field">Vai trò
+          <select [(ngModel)]="m.role"><option value="PRESIDENT">Chủ tịch</option><option value="SECRETARY">Thư ký</option><option value="MEMBER">Ủy viên</option></select>
+        </label>
+        <label class="field">γj (%)<input type="number" min="0" max="100" step="0.1" [(ngModel)]="m.weight" placeholder="Đều"></label>
+        <button *ngIf="memberRows.length > 3" type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-secondary btn-icon w-[42px] !p-0" (click)="memberRows.splice(i,1)" [attr.aria-label]="'Bỏ thành viên ' + (i + 1)"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span></button>
+      </div>
+    </div>
+    <p class="hint mt-1 text-xs font-normal leading-relaxed text-slate-500 mt-3" *ngIf="weightTotal() !== null">Tổng trọng số γj: <strong [class.text-red-600]="weightTotal() !== 100" [class.text-emerald-600]="weightTotal() === 100">{{weightTotal()}}%</strong> / 100%</p>
+    <div class="flex flex-wrap justify-between gap-3 mt-4">
+      <button type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-secondary" (click)="memberRows.push({user_id:null,role:'MEMBER',weight:null})"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>Thêm thành viên</button>
+      <button type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-primary" (click)="createCouncil()" [disabled]="!dcId || !councilName"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">groups</span>Tạo hội đồng</button>
+    </div>

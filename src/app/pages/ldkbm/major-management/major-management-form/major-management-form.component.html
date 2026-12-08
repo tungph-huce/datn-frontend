@@ -1,0 +1,27 @@
+<app-modal-content
+           [busy]="isSaving"
+           [title]="getModalTitle()"
+           [saveText]="isEditMode ? 'Cập nhật' : 'Tạo mới'"
+           (close)="closeModal()"
+           (save)="saveMajor()">
+  <div class="space-y-4">
+    <div *ngIf="selectedDepartment" class="bg-blue-50 border border-blue-200 text-blue-700 px-3 py-2 rounded text-[13px] flex items-center gap-2">
+      <span class="material-symbols-outlined text-[16px]">info</span>
+      Thuộc Bộ môn: <strong>{{ selectedDepartment.name }}</strong>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label class="font-label-md text-[13px] text-slate-600">Mã ngành <span class="text-red-500">*</span></label>
+      <input [(ngModel)]="formCode"
+             class="w-full border border-slate-300 rounded px-3 py-2 text-[14px] focus:outline-none focus:border-[#00429D] focus:ring-1 focus:ring-[#00429D]"
+             placeholder="VD: CNPM" type="text"/>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label class="font-label-md text-[13px] text-slate-600">Tên ngành <span class="text-red-500">*</span></label>
+      <input [(ngModel)]="formName"
+             class="w-full border border-slate-300 rounded px-3 py-2 text-[14px] focus:outline-none focus:border-[#00429D] focus:ring-1 focus:ring-[#00429D]"
+             placeholder="VD: Công nghệ Phần mềm" type="text"/>
+    </div>
+  </div>
+</app-modal-content>

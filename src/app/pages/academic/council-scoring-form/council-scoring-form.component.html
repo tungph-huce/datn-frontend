@@ -1,0 +1,43 @@
+<section *ngIf="student" class="bg-white border rounded p-5"><h3 class="font-bold">{{student.full_name}} — {{student.datn_info?.thesis_title}}</h3>
+ <p class="text-sm text-slate-500 my-3">Mỗi thành viên nộp một phiếu riêng. M3 chỉ được chấm sau khi M2 đạt và khóa, trong thời gian của đợt.</p>
+ <section *ngIf="assessmentStage==='M2'" class="my-4 rounded border border-blue-200 bg-blue-50 p-4 text-sm">
+  <p>GVHD: {{hasM2Mark('GVHD') ? 'Đã nộp phiếu' : 'Chưa nộp'}} · Phản biện: {{hasM2Mark('REVIEWER') ? 'Đã nộp phiếu' : 'Chưa nộp'}}</p>
+  <p class="mt-2">Điểm M2 tổng hợp: <b>{{result?.m2_score ?? 'Chưa đủ hai phiếu'}}</b> · {{result?.m2_locked ? 'Đã khóa M2' : 'M2 chưa khóa'}}</p>
+  <table class="w-full text-left my-3"><thead><tr><th>CLO</th><th>GVHD</th><th>Phản biện</th><th>Tổng hợp M2</th></tr></thead><tbody><tr *ngFor="let c of clos"><td>{{c.clo_code}}</td><td>{{m2Mark(c.clo_code,'GVHD') ?? 'Chưa nộp'}}</td><td>{{m2Mark(c.clo_code,'REVIEWER') ?? 'Chưa nộp'}}</td><td>{{m2Outcome(c.clo_code) ?? 'Chưa đủ phiếu'}}</td></tr></tbody></table>
+  <div *ngIf="isPresident" class="grid gap-3 mt-4">
+   <p class="font-semibold">Chủ tịch phân công người phản biện M2</p>
+   <label>Người phản biện <select [(ngModel)]="reviewerId" class="border rounded p-2"><option [ngValue]="null">Chọn giảng viên khác GVHD</option><option *ngFor="let t of reviewerCandidates" [ngValue]="t.id">{{t.full_name}} — {{t.email}}</option></select></label>
+   <div class="flex flex-wrap gap-3"><label>GVHD (%) <input type="number" min="0.01" max="99.99" [(ngModel)]="gvhdWeight" class="border rounded p-2 w-24"></label><label>Phản biện (%) <input type="number" min="0.01" max="99.99" [(ngModel)]="reviewerWeight" class="border rounded p-2 w-24"></label></div>
+   <p class="text-xs text-slate-600">Hai tỷ trọng phải lớn hơn 0, tổng bằng 100%, theo đề cương học phần. Không thay đổi sau khi đã chấm M2.</p>
+   <button (click)="assignReviewer()" [disabled]="saving || !reviewerId || !validM2Weights" class="bg-blue-800 text-white p-2 rounded disabled:opacity-40">Lưu phân công phản biện M2</button>
+  </div>
+ </section>
+ <ng-container *ngIf="assessmentStage==='M3'">
+ <p *ngIf="result?.m3_locked" class="text-green-700">M3 đã khóa.</p>
+ <div *ngFor="let c of clos" class="py-3 border-b"><label class="font-semibold">{{c.clo_code}} — {{c.description}}<input type="number" min="0" max="10" step="0.1" [(ngModel)]="c.point" [disabled]="result?.m3_locked && !reassessment" class="border rounded p-2 w-24 ml-3"></label><p class="text-xs text-slate-500" *ngFor="let r of c.rubrics">Mức {{r.score_level}}: {{r.description}}</p><input [(ngModel)]="c.comment" placeholder="Nhận xét CLO" class="border rounded p-2 w-full mt-2"></div>
+ <label class="block my-3">Kết luận <select [(ngModel)]="conclusion" class="border p-2"><option value="PASSED">Đạt</option><option value="REVISION_REQUIRED">Cần chỉnh sửa</option><option value="FAILED">Không đạt</option></select></label>
+ <textarea [(ngModel)]="comment" placeholder="Nhận xét chung / yêu cầu chỉnh sửa" class="border p-3 w-full"></textarea>
+ <label class="block my-2" *ngIf="conclusion==='REVISION_REQUIRED'"><input type="checkbox" [(ngModel)]="resolved"> Đã xác nhận hoàn tất chỉnh sửa</label>
+ <button (click)="submit()" [disabled]="saving || result?.m3_locked" class="bg-blue-800 text-white p-3 rounded m-2 disabled:opacity-40">Nộp phiếu M3 của tôi</button>
+ <button (click)="lock()" [disabled]="saving || result?.m3_locked" class="bg-amber-600 text-white p-3 rounded disabled:opacity-40">Khóa M3 khi đủ phiếu</button>
+ <div class="mt-3 flex gap-2" *ngIf="result?.m3_score != null">
+  <button (click)="exportM3()" class="border rounded px-3 py-2 text-sm">Xuất tổng hợp M3 (ĐATN-07)</button>
+  <button *ngIf="myRole === 'PRESIDENT' || myRole === 'SECRETARY'" (click)="exportCourse()" class="border rounded px-3 py-2 text-sm">Xuất ĐATN-08</button>
+ </div>
+ <p class="text-sm mt-4">Điểm M3 tổng hợp: {{result?.m3_score ?? 'Chưa đủ phiếu'}} · HP: {{result?.final_hp_score ?? 'Chưa đủ điểm'}}</p>
+ </ng-container>
+ <div *ngIf="flagged.length" class="mt-5 border border-amber-300 bg-amber-50 rounded p-4">
+  <h4 class="font-bold text-amber-800">Hiệu chỉnh sau chấm (Điều 26.4)</h4>
+  <p class="text-sm text-amber-800 mb-3">Các mục dưới đây lệch từ 2,0 điểm giữa các thành viên. Chủ tịch Hội đồng chủ trì thảo luận và ghi điểm thống nhất, lý do; chưa lập biên bản thì không khóa được {{assessmentStage}}.</p>
+  <div *ngFor="let m of flagged" class="py-2 border-b border-amber-200">
+   <div class="font-semibold">{{m.target === 'HP' ? 'Điểm học phần đề nghị' : m.target}} · lệch {{m.spread}}</div>
+   <div class="text-xs text-slate-600"><span *ngFor="let p of m.scores" class="mr-3">{{p.evaluator_name}}: {{p.score}}</span></div>
+   <div *ngIf="isPresident && !stageLocked; else readOnly" class="flex gap-2 mt-2">
+    <input *ngIf="m.target !== 'HP'" type="number" min="0" max="10" step="0.1" [(ngModel)]="m.agreed_score" placeholder="Điểm thống nhất" class="border rounded p-2 w-36">
+    <input [(ngModel)]="m.note" placeholder="Nội dung thảo luận, lý do điều chỉnh" class="border rounded p-2 flex-1">
+   </div>
+   <ng-template #readOnly><div class="text-sm mt-1">{{m.note ? ('Đã thống nhất' + (m.agreed_score != null ? ': ' + m.agreed_score : '') + ' — ' + m.note) : 'Chờ Chủ tịch lập biên bản'}}</div></ng-template>
+  </div>
+  <button *ngIf="isPresident && !stageLocked" (click)="saveModeration()" class="bg-amber-700 text-white p-2 rounded mt-3">Lưu biên bản hiệu chỉnh</button>
+ </div>
+ </section>

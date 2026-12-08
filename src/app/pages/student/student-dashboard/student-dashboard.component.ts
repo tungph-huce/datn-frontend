@@ -11,6 +11,7 @@ import { WeeklyLogScheduleResponse } from '../../../core/models/base.model';
 import { forkJoin } from 'rxjs';
 
 @Component({
+  standalone: false,
   selector: 'app-student-dashboard',
   templateUrl: './student-dashboard.component.html',
   styleUrls: ['./student-dashboard.component.scss']
@@ -66,8 +67,8 @@ export class StudentDashboardComponent implements OnInit {
 
   // Chi tiết điểm chuẩn đầu ra ĐATN
   cloDetails: any[] = [];
-  m1Weight = 40;
-  m2Weight = 60;
+  m1Weight = 20;
+  m2Weight = 30;
 
   constructor(
     private studentCampaignService: StudentCampaignService,
@@ -561,7 +562,10 @@ export class StudentDashboardComponent implements OnInit {
   loadDetailedScores(studentCampaignId: number, campaignId: number, departmentId: number) {
     this.cloDetails = (this.finalResult?.clo_outcomes || []).map((o: any) => ({
       clo_code: o.code, description: o.description,
-      s1_gvhd: o.m1, s1_tb: o.m1, s2_gvhd: o.m2, s2_tb: o.m2,
+      s1_gvhd: o.m1, s1_tb: o.m1,
+      s2_gvhd: this.finalResult?.m2_evaluations?.find(e=>e.evaluator_type==='GVHD')?.scores?.find((s:any)=>s.clo_code===o.code)?.score_level ?? null,
+      s2_reviewer: this.finalResult?.m2_evaluations?.find(e=>e.evaluator_type==='REVIEWER')?.scores?.find((s:any)=>s.clo_code===o.code)?.score_level ?? null,
+      s2_tb: o.m2,
       clo_final: o.score, alpha_weight: o.alphaWeight,
       m1_weight: o.m1Weight, m2_weight: o.m2Weight, m3_weight: o.m3Weight, s3: o.m3,
       clo_converted: o.rawScore == null ? null : o.rawScore * o.alphaWeight / 100,

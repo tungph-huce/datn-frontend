@@ -8,6 +8,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import * as XLSX from 'xlsx';
 
 @Component({
+  standalone: false,
   selector: 'app-ldkbm-score-summary',
   templateUrl: './score-summary.component.html',
   styleUrls: ['./score-summary.component.scss']

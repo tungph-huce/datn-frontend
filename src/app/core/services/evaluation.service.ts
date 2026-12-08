@@ -15,7 +15,7 @@ export interface EvaluationRequest {
   revision_resolved?: boolean;
   reassessment?: boolean;
   student_campaign_id: number;
-  evaluator_type: 'GVHD';
+  evaluator_type: 'GVHD' | 'REVIEWER';
   evaluator_id: number;
   stage: 'M1' | 'M2';
   general_comment?: string;
@@ -32,6 +32,9 @@ export class EvaluationService {
   ) {}
 
   studentClos(id:number): Observable<any[]> { return this.apiService.get<any[]>(`/base/academic/students/${id}/clos`); }
+  myReviewStudents(): Observable<any[]> { return this.apiService.get<any[]>('/base/m2-reviews/my-students'); }
+  reports(id:number): Observable<any[]> { return this.apiService.get<any[]>(`/base/final-reports?student_campaign_id=${id}`); }
+  downloadEvidence(path:string): Observable<Blob> { return this.http.get(`${environment.apiUrl}${path}`, {responseType:'blob'}); }
 
   submitEvaluation(request: EvaluationRequest): Observable<any> {
     return this.apiService.post<any>('/base/evaluations', request);
@@ -56,7 +59,7 @@ export class EvaluationService {
   lockFinalResultStage(
     studentCampaignId: number,
     stage: 'M1' | 'M2',
-    evaluatorType: 'GVHD'
+    evaluatorType: 'GVHD' | 'REVIEWER'
   ): Observable<any> {
     return this.apiService.patch<any>(
       `/base/evaluations/final-result/${studentCampaignId}/lock?stage=${stage}&evaluator_type=${evaluatorType}`,

@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import { ToastService, Toast } from '../../../core/services/toast.service';
 
 @Component({
+  standalone: false,
   selector: 'app-toast',
   templateUrl: './toast.component.html',
   styleUrls: ['./toast.component.scss']

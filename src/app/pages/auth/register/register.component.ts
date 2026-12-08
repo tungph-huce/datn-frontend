@@ -6,6 +6,7 @@ import { RegisterRequest } from '../../../core/models/request.model';
 import { DepartmentService } from '../../../core/services/department.service';
 
 @Component({
+  standalone: false,
   selector: 'app-register',
   templateUrl: './register.component.html',
   styleUrls: ['./register.component.scss']

@@ -3,7 +3,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { FinalReportResponse } from '../../../core/models/base.model';
 import { FileService } from '../../../core/services/file.service';
 
-@Component({ selector: 'app-report-files', templateUrl: './report-files.component.html' })
+@Component({ standalone: false, selector: 'app-report-files', templateUrl: './report-files.component.html' })
 export class ReportFilesComponent implements OnChanges, OnDestroy {
   @Input() files: FinalReportResponse[] = [];
   preview: SafeResourceUrl | null = null;

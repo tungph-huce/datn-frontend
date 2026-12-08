@@ -5,6 +5,7 @@ import { DatnInfoRequest } from '../../../core/models/request.model';
 import { StudentCampaignResponse } from '../../../core/models/base.model';
 
 @Component({
+  standalone: false,
   selector: 'app-datn-declaration',
   templateUrl: './datn-declaration.component.html',
   styleUrls: ['./datn-declaration.component.scss']

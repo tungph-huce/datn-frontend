@@ -1,0 +1,21 @@
+<div class="form-panel mt-5 rounded-lg border border-slate-200 bg-slate-50 p-5 max-sm:p-4">
+      <h3 class="text-sm font-semibold text-slate-800">Thêm người hướng dẫn ngoài trường</h3>
+      <p class="hint mt-1 text-xs font-normal leading-relaxed text-slate-500 mb-4">Tạo tài khoản và mời người hướng dẫn từ đơn vị bên ngoài vào đợt đang chọn.</p>
+      <div class="form-grid md:grid-cols-2 xl:grid-cols-3">
+        <label class="field">Họ tên<input [(ngModel)]="external.full_name" placeholder="Nhập họ và tên"></label>
+        <label class="field">Email đăng nhập<input type="email" [(ngModel)]="external.email" placeholder="Nhập địa chỉ email"></label>
+        <label class="field">Đơn vị<input [(ngModel)]="external.organization" placeholder="Tên cơ quan / tổ chức"></label>
+        <label class="field">Chức danh<input [(ngModel)]="external.position" placeholder="Nhập chức danh"></label>
+        <label class="field">Chuyên môn<input [(ngModel)]="external.expertise" placeholder="Lĩnh vực chuyên môn"></label>
+        <label class="field">Điện thoại<input type="tel" [(ngModel)]="external.phone" placeholder="Số điện thoại liên hệ"></label>
+        <label class="field">Trình độ
+          <select [(ngModel)]="external.academic_degree"><option value="THAC_SI">Thạc sĩ (hướng dẫn độc lập)</option><option value="TIEN_SI">Tiến sĩ</option><option value="DAI_HOC">Đại học (chỉ ủy viên Hội đồng)</option></select>
+        </label>
+        <label class="field">Mật khẩu ban đầu<input type="password" autocomplete="new-password" [(ngModel)]="external.password" placeholder="Tối thiểu 10 ký tự"></label>
+      </div>
+      <div class="flex justify-end mt-4">
+        <button type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-primary" (click)="addExternal()" [disabled]="!departmentId || !campaignId || !external.full_name || !external.email || !external.organization || external.password.length < 10">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>Tạo tài khoản người hướng dẫn
+        </button>
+      </div>
+    </div>

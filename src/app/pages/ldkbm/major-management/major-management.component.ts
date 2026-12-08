@@ -1,9 +1,13 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewContainerRef } from '@angular/core';
+import { NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
+import { Subject, takeUntil } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { DepartmentService } from '../../../core/services/department.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { DepartmentResponse } from '../../../core/models/base.model';
+import { ModalResult } from '../../../core/models/modal-result.model';
+import { MajorManagementFormComponent, MajorManagementFormData } from './major-management-form/major-management-form.component';
 
 export interface MajorRow {
   id: number;
@@ -13,11 +17,14 @@ export interface MajorRow {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-major-management',
   templateUrl: './major-management.component.html',
   styleUrls: ['./major-management.component.scss']
 })
-export class MajorManagementComponent implements OnInit {
+export class MajorManagementComponent implements OnInit, OnDestroy {
+  private readonly destroyed = new Subject<void>();
+  private readonly ownedModals = new Set<NzModalRef>();
   isLoading = false;
   noDepartment = false;
 
@@ -29,19 +36,48 @@ export class MajorManagementComponent implements OnInit {
   majors: MajorRow[] = [];
   isLoadingMajors = false;
 
-  // --- Modal thêm / sửa ngành ---
-  isModalOpen = false;
-  isEditMode = false;
-  isSaving = false;
-  editingId: number | null = null;
-  formCode = '';
-  formName = '';
+  openCreateModal(): void {
+    if (!this.selectedDepartment) {
+      this.toast.error('Vui lòng chọn Bộ môn trước khi thêm Ngành.');
+      return;
+    }
+    this.openForm(null);
+  }
+
+  openEditModal(major: MajorRow): void {
+    this.openForm(major);
+  }
+
+  private openForm(major: MajorRow | null): void {
+    if (!this.selectedDepartment) return;
+    const modal = this.modalService.create<MajorManagementFormComponent, MajorManagementFormData, ModalResult>({
+      nzViewContainerRef: this.viewContainerRef,
+      nzContent: MajorManagementFormComponent,
+      nzData: { selectedDepartment: this.selectedDepartment, major },
+      nzTitle: '',
+      nzFooter: null,
+      nzCentered: true,
+      nzClosable: true,
+      nzKeyboard: false,
+      nzMaskClosable: false,
+      nzClassName: 'w-modal-dialog',
+      nzWidth: 672,
+      nzOnCancel: component => component.isSaving ? false : undefined
+    });
+    this.ownedModals.add(modal);
+    modal.afterClose.pipe(takeUntil(this.destroyed)).subscribe(result => {
+      this.ownedModals.delete(modal);
+      if (result?.Success) this.loadMajors();
+    });
+  }
 
   constructor(
     private api: ApiService,
     private auth: AuthService,
     private departmentService: DepartmentService,
-    private toast: ToastService
+    private toast: ToastService,
+    private modalService: NzModalService,
+    private viewContainerRef: ViewContainerRef
   ) {}
 
   ngOnInit(): void {
@@ -67,6 +103,13 @@ export class MajorManagementComponent implements OnInit {
         this.isLoading = false;
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed.next();
+    this.destroyed.complete();
+    this.ownedModals.forEach(modal => modal.destroy());
+    this.ownedModals.clear();
   }
 
   private finishInit(): void {
@@ -97,69 +140,6 @@ export class MajorManagementComponent implements OnInit {
         this.majors = [];
         this.isLoadingMajors = false;
         this.toast.error(err?.message || 'Không tải được danh sách ngành.');
-      }
-    });
-  }
-
-  // ==================== MODAL ====================
-
-  openCreateModal(): void {
-    if (!this.selectedDepartment) {
-      this.toast.error('Vui lòng chọn Bộ môn trước khi thêm Ngành.');
-      return;
-    }
-    this.isEditMode = false;
-    this.editingId = null;
-    this.formCode = '';
-    this.formName = '';
-    this.isModalOpen = true;
-  }
-
-  openEditModal(major: MajorRow): void {
-    this.isEditMode = true;
-    this.editingId = major.id;
-    this.formCode = major.code || '';
-    this.formName = major.name || '';
-    this.isModalOpen = true;
-  }
-
-  closeModal(): void {
-    this.isModalOpen = false;
-  }
-
-  getModalTitle(): string {
-    return this.isEditMode ? 'Chỉnh sửa Ngành' : 'Thêm Ngành mới';
-  }
-
-  saveMajor(): void {
-    if (!this.selectedDepartment) return;
-    const code = this.formCode.trim();
-    const name = this.formName.trim();
-    if (!code) {
-      this.toast.error('Vui lòng nhập mã ngành');
-      return;
-    }
-    if (!name) {
-      this.toast.error('Vui lòng nhập tên ngành');
-      return;
-    }
-
-    const body = { department_id: this.selectedDepartment.id, code, name };
-    const request$ = this.isEditMode && this.editingId
-      ? this.api.put<any>(`/base/academic/majors/${this.editingId}`, body)
-      : this.api.post<any>('/base/academic/majors', body);
-
-    this.isSaving = true;
-    request$.subscribe({
-      next: () => {
-        this.isSaving = false;
-        this.closeModal();
-        this.toast.success(this.isEditMode ? 'Cập nhật ngành thành công.' : 'Thêm ngành thành công.');
-        this.loadMajors();
-      },
-      error: (err) => {
-        this.isSaving = false;
-        this.toast.error(err?.message || (this.isEditMode ? 'Cập nhật ngành thất bại' : 'Thêm ngành thất bại'));
       }
     });
   }

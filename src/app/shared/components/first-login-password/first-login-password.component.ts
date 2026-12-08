@@ -3,6 +3,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
+  standalone: false,
   selector: 'app-first-login-password',
   templateUrl: './first-login-password.component.html'
 })

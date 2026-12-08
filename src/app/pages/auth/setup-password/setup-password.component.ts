@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
+  standalone: false,
   selector: 'app-setup-password',
   templateUrl: './setup-password.component.html',
   styleUrls: ['./setup-password.component.scss']

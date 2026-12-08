@@ -4,6 +4,7 @@ import { UserInfo } from '../../core/models/base.model';
 import { NotificationService } from '../../core/services/notification.service';
 
 @Component({
+  standalone: false,
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.scss']

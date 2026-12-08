@@ -1,0 +1,306 @@
+<app-modal-content title="Phân công Giảng viên Hướng dẫn" [showFooter]="false" [busy]="isLoading || isAutoApplying" (close)="closeModal()">
+    <div class="space-y-4">
+
+        <div class="border border-slate-200 rounded bg-slate-50/70 p-3 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <p class="text-[13px] font-semibold text-slate-800">GVHD tham gia hướng dẫn</p>
+                    <p class="text-[12px] text-slate-500">GVHD thuộc Bộ môn được tự động dùng. GVHD ngoài Bộ môn cần được thêm vào đợt này.</p>
+                </div>
+                <span class="text-[12px] px-2 py-1 rounded bg-white border border-slate-200 text-slate-600 shrink-0">{{ teachers.length }} GVHD</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-[1fr_220px_auto] gap-2 items-end">
+                <div class="relative">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
+                    <input type="text" [(ngModel)]="inviteTeacherSearchQuery" placeholder="Tìm GVHD ngoài Bộ môn theo tên, email hoặc Bộ môn..." class="w-full pl-9 pr-3 py-2 text-[13px] border border-slate-300 rounded focus:outline-none focus:border-[#00429D] focus:ring-1 focus:ring-[#00429D]">
+                </div>
+                <select [(ngModel)]="selectedInviteTeacherId" class="w-full px-3 py-2 text-[13px] border border-slate-300 rounded bg-white focus:outline-none focus:border-[#00429D] focus:ring-1 focus:ring-[#00429D]">
+          <option [ngValue]="null">Chọn GVHD</option>
+          <option *ngFor="let t of inviteTeacherCandidates" [ngValue]="t.id">
+            {{ t.full_name }} - {{ t.department_name || 'Chưa gắn Bộ môn' }}
+          </option>
+        </select>
+                <button type="button" (click)="inviteSelectedTeacher()" [disabled]="isInviteLoading || !selectedInviteTeacherId" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#00429D] text-white text-[13px] font-semibold rounded hover:bg-[#00357d] disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+          <span class="material-symbols-outlined text-[17px]">person_add</span>
+          Thêm
+        </button>
+            </div>
+        </div>
+
+        <!-- Thanh chuyển Tab (Phân công thủ công / Phân công tự động) -->
+        <div class="flex border-b border-slate-200 -mx-6 px-6 bg-slate-50/70 pt-1 -mt-2">
+            <button type="button" (click)="setAssignMode('MANUAL')" [ngClass]="assignMode === 'MANUAL'
+                ? 'border-[#00429D] text-[#00429D] font-bold bg-white shadow-xs'
+                : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="flex items-center gap-2 py-2.5 px-4 border-b-2 font-label-md text-[13px] transition-all rounded-t-md cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">person_pin</span>
+        <span>Phân công thủ công</span>
+        <span *ngIf="selectedStudentIds.size > 0" class="text-[11px] px-1.5 py-0.5 rounded-full font-semibold"
+              [ngClass]="assignMode === 'MANUAL' ? 'bg-blue-100 text-[#00429D]' : 'bg-slate-200 text-slate-600'">
+          {{ selectedStudentIds.size }} SV
+        </span>
+      </button>
+
+            <button type="button" (click)="setAssignMode('AUTO')" [ngClass]="assignMode === 'AUTO'
+                ? 'border-[#00429D] text-[#00429D] font-bold bg-white shadow-xs'
+                : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="flex items-center gap-2 py-2.5 px-4 border-b-2 font-label-md text-[13px] transition-all rounded-t-md cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
+        <span>Phân công tự động</span>
+        <span class="text-[11px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Thuật toán</span>
+      </button>
+        </div>
+
+        <!-- ==================== TAB 1: PHÂN CÔNG THỦ CÔNG (MANUAL) ==================== -->
+        <div *ngIf="assignMode === 'MANUAL'" class="space-y-4 pt-1">
+            <!-- Cảnh báo nếu sinh viên đã có GVHD -->
+            <div *ngIf="hasAssignedStudentsInModal" class="flex items-center justify-between p-2.5 bg-amber-50 border border-amber-200 rounded text-[13px] text-amber-800">
+                <span>Sinh viên đã được gán GVHD. Muốn hủy phân công?</span>
+                <button type="button" (click)="unassignFromModal()" class="flex items-center gap-1 text-red-600 font-semibold hover:underline text-[12px] bg-white px-2.5 py-1 border border-red-200 rounded shadow-2xs hover:bg-red-50 transition-colors cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]">person_remove</span>
+          Hủy phân công GVHD
+        </button>
+            </div>
+
+            <div class="space-y-2">
+                <p class="text-[13px] text-slate-600">Đang chọn gán GVHD cho <strong class="text-[#00429D]">{{ selectedStudentIds.size }}</strong> sinh viên:</p>
+                <div class="border border-slate-200 rounded bg-slate-50 px-3 py-2 max-h-[92px] overflow-y-auto">
+                    <div *ngFor="let student of selectedStudentsForAssignment" class="flex items-center justify-between gap-3 py-1 border-b border-slate-200 last:border-0">
+                        <div class="flex items-center gap-2 truncate">
+                            <span class="text-[13px] font-medium text-slate-700 truncate">{{ student.full_name }}</span>
+                            <span *ngIf="student.gvhd_name" class="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100 shrink-0">
+                GV: {{ student.gvhd_name }}
+              </span>
+                        </div>
+                        <span class="text-[12px] text-slate-500 font-mono shrink-0">{{ student.student_code }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label class="font-label-md text-[13px] text-slate-600 block">Chọn tối đa 3 GVHD và 1 GVHD chính <span class="text-red-500">*</span></label>
+                <p class="text-xs text-slate-500">GVHD chính được nhập/khóa điểm M1, M2 và duyệt hồ sơ. GVHD phụ chỉ xem; quyền chấm M3 theo phân công Hội đồng riêng.</p>
+                <div class="relative">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
+                    <input type="text" [(ngModel)]="teacherSearchQuery" placeholder="Tìm kiếm giảng viên theo tên hoặc email..." class="w-full pl-9 pr-3 py-2 text-[13px] border border-slate-300 rounded focus:outline-none focus:border-[#00429D] focus:ring-1 focus:ring-[#00429D]">
+                </div>
+
+                <div class="border border-slate-300 rounded max-h-[220px] overflow-y-auto">
+                    <div *ngFor="let t of filteredTeachers" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 border-b border-slate-100 last:border-0 transition-colors">
+            <label class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+            <input 
+              type="checkbox"
+              [attr.aria-label]="'Phân công ' + t.full_name"
+              [checked]="selectedTeacherIds.has(t.id)"
+              [disabled]="isLoading || isReviewerForSelectedStudents(t.id) || (!selectedTeacherIds.has(t.id) && selectedTeacherIds.size>=3)"
+              (change)="toggleTeacherSelection(t.id)"
+              class="w-4 h-4 text-[#00429D] border-slate-300 focus:ring-[#00429D] cursor-pointer"
+            >
+            <div class="flex flex-col min-w-0 flex-1">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[14px] font-medium text-slate-700 truncate">{{ t.full_name }}</span>
+                <span *ngIf="t.external_department" class="text-[11px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 shrink-0">Ngoài Bộ môn</span>
+              </div>
+              <span class="text-[12px] text-slate-500 truncate">{{ t.email }} · {{ t.department_name || 'Chưa gắn Bộ môn' }}</span>
+              <span *ngIf="isReviewerForSelectedStudents(t.id)" class="text-xs text-amber-700">Đã là phản biện M2 của sinh viên đang chọn</span>
+            </div>
+            </label>
+            <label *ngIf="selectedTeacherIds.has(t.id)" class="flex items-center gap-2 shrink-0 text-xs font-medium cursor-pointer">
+              <input type="radio" name="primaryTeacherSelection" [attr.aria-label]="'Chọn ' + t.full_name + ' làm GVHD chính'" [checked]="primaryTeacherId===t.id" (change)="primaryTeacherId=t.id" [disabled]="isLoading">
+              GVHD chính
+            </label>
+            <button *ngIf="t.invited"
+                    type="button"
+                    (click)="removeInvitedTeacher(t); $event.preventDefault(); $event.stopPropagation()"
+                    class="p-1 text-slate-400 hover:text-red-600 rounded hover:bg-red-50 transition-colors"
+                    title="Bỏ GVHD khỏi danh sách mời">
+              <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+          </div>
+
+                    <div *ngIf="teachers.length === 0" class="p-4 text-center text-slate-500 text-[13px]">
+                        Chưa có giáo viên nào trong danh sách.
+                    </div>
+                    <div *ngIf="teachers.length > 0 && filteredTeachers.length === 0" class="p-4 text-center text-slate-500 text-[13px]">
+                        Không tìm thấy giảng viên phù hợp.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Footer cho Tab Phân công thủ công -->
+            <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+                <button class="px-4 py-2 border border-slate-300 text-slate-700 font-label-md text-[13px] rounded hover:bg-slate-100 transition-colors cursor-pointer" (click)="closeModal()">
+          Hủy bỏ
+        </button>
+                <button class="px-5 py-2 bg-[#00429D] text-white font-label-md text-[13px] rounded hover:bg-blue-800 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer" [disabled]="!canSaveManualAssignment || isLoading" (click)="saveAssignment()">
+          Lưu phân công
+        </button>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 2: PHÂN CÔNG TỰ ĐỘNG (AUTO) ==================== -->
+        <div *ngIf="assignMode === 'AUTO'" class="space-y-4 pt-1">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <label class="border rounded-lg p-3 cursor-pointer transition-colors" [ngClass]="autoAssignScope === 'UNASSIGNED' ? 'border-[#00429D] bg-blue-50' : 'border-slate-200 hover:border-slate-300'">
+          <input type="radio" class="sr-only" name="autoAssignScope" value="UNASSIGNED" [(ngModel)]="autoAssignScope" (ngModelChange)="onAutoAssignScopeChange()">
+          <span class="block text-[13px] font-semibold text-slate-800">Tất cả SV chưa có GVHD</span>
+          <span class="block text-[12px] text-slate-500 mt-0.5">Không ghi đè phân công cũ.</span>
+        </label>
+                <label class="border rounded-lg p-3 cursor-pointer transition-colors" [ngClass]="autoAssignScope === 'SELECTED' ? 'border-[#00429D] bg-blue-50' : 'border-slate-200 hover:border-slate-300'">
+          <input type="radio" class="sr-only" name="autoAssignScope" value="SELECTED" [(ngModel)]="autoAssignScope" (ngModelChange)="onAutoAssignScopeChange()">
+          <span class="block text-[13px] font-semibold text-slate-800">Sinh viên đang chọn</span>
+          <span class="block text-[12px] text-slate-500 mt-0.5">{{ selectedStudentIds.size }} sinh viên trên bảng.</span>
+        </label>
+            </div>
+
+            <label *ngIf="autoAssignScope !== 'UNASSIGNED'" class="flex items-start gap-2 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-800">
+        <input type="checkbox" [(ngModel)]="autoOverwriteExisting" class="mt-0.5 rounded border-amber-300 text-[#00429D] focus:ring-[#00429D]">
+        <span>Ghi đè GVHD đã phân công trước đó trong phạm vi đã chọn.</span>
+      </label>
+
+            <div class="space-y-2">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                    <label class="font-label-md text-[13px] text-slate-600">Chọn GVHD tham gia phân công <span class="text-red-500">*</span></label>
+                    <span class="text-[12px] text-slate-500">Đã chọn {{ autoSelectedTeacherIds.size }} GVHD</span>
+                </div>
+                <div class="relative">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
+                    <input type="text" [(ngModel)]="autoTeacherSearchQuery" placeholder="Tìm giảng viên theo tên hoặc email..." class="w-full pl-9 pr-3 py-2 text-[13px] border border-slate-300 rounded focus:outline-none focus:border-[#00429D] focus:ring-1 focus:ring-[#00429D]">
+                </div>
+
+                <div class="border border-slate-300 rounded max-h-[190px] overflow-y-auto">
+                    <label *ngFor="let t of autoFilteredTeachers" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 cursor-pointer border-b border-slate-100 last:border-0 transition-colors">
+            <input
+              type="checkbox"
+              [checked]="autoSelectedTeacherIds.has(t.id)"
+              (change)="toggleAutoTeacherSelection(t.id)"
+              class="w-4 h-4 text-[#00429D] rounded border-slate-300 focus:ring-[#00429D] cursor-pointer"
+            >
+            <div class="flex flex-col min-w-0 flex-1">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[14px] font-medium text-slate-700 truncate">{{ t.full_name }}</span>
+                <span *ngIf="t.external_department" class="text-[11px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 shrink-0">Ngoài Bộ môn</span>
+              </div>
+              <span class="text-[12px] text-slate-500 truncate">{{ t.email }} · {{ t.department_name || 'Chưa gắn Bộ môn' }}</span>
+            </div>
+            <button *ngIf="t.invited"
+                    type="button"
+                    (click)="removeInvitedTeacher(t); $event.preventDefault(); $event.stopPropagation()"
+                    class="p-1 text-slate-400 hover:text-red-600 rounded hover:bg-red-50 transition-colors"
+                    title="Bỏ GVHD khỏi danh sách mời">
+              <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+          </label>
+
+                    <div *ngIf="teachers.length === 0" class="p-4 text-center text-slate-500 text-[13px]">
+                        Chưa có giảng viên nào trong khoa/bộ môn hiện tại.
+                    </div>
+                    <div *ngIf="teachers.length > 0 && autoFilteredTeachers.length === 0" class="p-4 text-center text-slate-500 text-[13px]">
+                        Không tìm thấy giảng viên phù hợp.
+                    </div>
+                </div>
+            </div>
+
+            <div *ngIf="autoPreview" class="rounded-lg border border-slate-200 overflow-hidden">
+                <div class="grid grid-cols-2 md:grid-cols-4 divide-x divide-slate-200 bg-slate-50">
+                    <div class="p-3">
+                        <p class="text-[12px] text-slate-500">Sinh viên</p>
+                        <p class="text-[18px] font-bold text-slate-800">{{ autoPreview.total_students }}</p>
+                    </div>
+                    <div class="p-3">
+                        <p class="text-[12px] text-slate-500">GVHD</p>
+                        <p class="text-[18px] font-bold text-slate-800">{{ autoPreview.total_teachers }}</p>
+                    </div>
+                    <div class="p-3">
+                        <p class="text-[12px] text-slate-500">Mỗi GVHD</p>
+                        <p class="text-[18px] font-bold text-slate-800">{{ autoPreview.base_students_per_teacher }}</p>
+                    </div>
+                    <div class="p-3">
+                        <p class="text-[12px] text-slate-500">Phần dư</p>
+                        <p class="text-[18px] font-bold" [ngClass]="autoPreview.surplus_students > 0 ? 'text-amber-700' : 'text-emerald-700'">{{ autoPreview.surplus_students }}</p>
+                    </div>
+                </div>
+
+                <div *ngIf="autoPreview.requires_surplus_selection" class="p-4 space-y-3 border-t border-slate-200 bg-amber-50">
+                    <p class="text-[13px] text-amber-800">
+                        Cần chọn đúng <strong>{{ autoSurplusRequired }}</strong> giảng viên nhận thêm 1 sinh viên.
+                    </p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <label *ngFor="let t of selectedAutoTeachers" class="flex items-center justify-between gap-3 px-3 py-2 bg-white border rounded cursor-pointer hover:border-amber-300" [ngClass]="autoSurplusTeacherIds.has(t.id) ? 'border-amber-500' : 'border-amber-100'">
+              <span class="text-[13px] font-medium text-slate-700 truncate">{{ t.full_name }}</span>
+              <input type="checkbox"
+                     [checked]="autoSurplusTeacherIds.has(t.id)"
+                     (change)="toggleAutoSurplusTeacher(t.id)"
+                     class="w-4 h-4 text-[#00429D] rounded border-slate-300 focus:ring-[#00429D] cursor-pointer">
+            </label>
+                    </div>
+                    <p class="text-[12px] text-amber-700">Đã chọn {{ autoSurplusTeacherIds.size }}/{{ autoSurplusRequired }} GVHD nhận phần dư.</p>
+                </div>
+
+                <div *ngIf="autoPreview.teacher_summaries?.length && !autoPreview.requires_surplus_selection" class="border-t border-slate-200 overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 text-[12px] uppercase text-slate-500">
+                            <tr>
+                                <th class="px-3 py-2">GVHD</th>
+                                <th class="px-3 py-2 text-center">Đang có</th>
+                                <th class="px-3 py-2 text-center">Phân thêm</th>
+                                <th class="px-3 py-2 text-center">Sau phân công</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-[13px] text-slate-700">
+                            <tr *ngFor="let t of autoPreview.teacher_summaries" class="border-t border-slate-100">
+                                <td class="px-3 py-2 font-medium">
+                                    {{ t.teacher_name }}
+                                    <span *ngIf="t.receives_surplus" class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[11px]">+ dư</span>
+                                </td>
+                                <td class="px-3 py-2 text-center">{{ t.current_count }}</td>
+                                <td class="px-3 py-2 text-center">{{ t.assigned_count }}</td>
+                                <td class="px-3 py-2 text-center font-semibold text-[#00429D]">{{ t.final_count }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div *ngIf="autoPreview.assignments?.length" class="border-t border-slate-200 overflow-x-auto max-h-[220px]">
+                    <table class="w-full text-left">
+                        <thead class="sticky top-0 bg-[#f3f3fb] text-[12px] uppercase text-slate-500">
+                            <tr>
+                                <th class="px-3 py-2 text-center w-14">STT</th>
+                                <th class="px-3 py-2">Mã SV</th>
+                                <th class="px-3 py-2">Sinh viên</th>
+                                <th class="px-3 py-2">Lớp</th>
+                                <th class="px-3 py-2">GVHD</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-[13px] text-slate-700">
+                            <tr *ngFor="let item of autoPreview.assignments; let i = index" class="border-t border-slate-100">
+                                <td class="px-3 py-2 text-center text-slate-500">{{ i + 1 }}</td>
+                                <td class="px-3 py-2 font-mono">{{ item.student_code }}</td>
+                                <td class="px-3 py-2 font-medium text-slate-800">{{ item.student_name }}</td>
+                                <td class="px-3 py-2">{{ item.class_name || '—' }}</td>
+                                <td class="px-3 py-2">
+                                    {{ item.teacher_name }}
+                                    <span *ngIf="item.surplus_assignment" class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[11px]">phần dư</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Action Footer cho Tab Tự động -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3 pt-3 border-t border-slate-200">
+                <button class="px-4 py-2 border border-slate-300 text-slate-700 font-label-md text-[13px] rounded hover:bg-slate-100 transition-colors cursor-pointer" (click)="closeModal()">
+          Hủy bỏ
+        </button>
+                <button class="px-4 py-2 border border-[#00429D] text-[#00429D] font-label-md text-[13px] rounded hover:bg-blue-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer" [disabled]="!canPreviewAutoAssignment || isAutoPreviewLoading || isAutoApplying"
+                    (click)="calculateAutoAssignment()">
+          {{ isAutoPreviewLoading ? 'Đang tính...' : (autoPreview?.requires_surplus_selection ? 'Xem phân bổ' : 'Tính phân bổ') }}
+        </button>
+                <button class="px-5 py-2 bg-[#00429D] text-white font-label-md text-[13px] rounded hover:bg-blue-800 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer" [disabled]="!canApplyAutoAssignment" (click)="applyAutoAssignment()">
+          {{ isAutoApplying ? 'Đang áp dụng...' : 'Áp dụng phân công' }}
+        </button>
+            </div>
+        </div>
+
+    </div>
+</app-modal-content>

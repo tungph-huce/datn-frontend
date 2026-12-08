@@ -1,0 +1,18 @@
+<div class="form-row clo-form">
+      <label class="field">Ngành
+        <select [(ngModel)]="majorId" (ngModelChange)="setId=null">
+          <option [ngValue]="null">Chọn ngành</option>
+          <option *ngFor="let m of majors" [ngValue]="m.id">{{m.name}}</option>
+        </select>
+      </label>
+      <label class="field">Khóa
+        <input [(ngModel)]="cohort" maxlength="2" (ngModelChange)="setId=null" placeholder="68">
+      </label>
+      <label class="field">Bộ CLO
+        <select [(ngModel)]="setId">
+          <option [ngValue]="null">Chọn bộ đúng ngành / khóa</option>
+          <option *ngFor="let s of matchingSets" [ngValue]="s.id">{{s.name}}</option>
+        </select>
+      </label>
+      <button type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-primary" (click)="bind()" [disabled]="!setId || !campaignId">Gán vào đợt</button>
+    </div>

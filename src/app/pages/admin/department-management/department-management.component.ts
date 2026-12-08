@@ -1,63 +1,66 @@
+import { Component, OnDestroy, OnInit, ViewContainerRef } from '@angular/core';
+import { NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
+import { ModalResult } from '../../../core/models/modal-result.model';
+import { DepartmentManagementFormComponent, DepartmentManagementFormData } from './department-management-form/department-management-form.component';
+import { DepartmentTeacherFormComponent, DepartmentTeacherFormData } from './department-teacher-form/department-teacher-form.component';
+import { DepartmentTeacherViewComponent, DepartmentTeacherViewData } from './department-teacher-view/department-teacher-view.component';
+import { Subject, Subscription } from 'rxjs';
+import { finalize, takeUntil } from 'rxjs/operators';
 import { ToastService } from '../../../core/services/toast.service';
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { Subscription } from 'rxjs';
-import { DepartmentService, DepartmentRequest } from '../../../core/services/department.service';
+import { DepartmentService } from '../../../core/services/department.service';
 import { DepartmentResponse, PaginationRequest, UserResponse } from '../../../core/models/base.model';
-import { UserService } from '../../../core/services/user.service';
 
 @Component({
+  standalone: false,
   selector: 'app-department-management',
   templateUrl: './department-management.component.html',
   styleUrls: ['./department-management.component.scss']
 })
 export class DepartmentManagementComponent implements OnInit, OnDestroy {
+  private readonly ownedModals = new Set<NzModalRef>();
+  private readonly modalTeardown$ = new Subject<void>();
   isLoading = false;
+
   private facultyLoad?: Subscription;
+
   private subDepartmentLoad?: Subscription;
+
   private deleteRequest?: Subscription;
-      // --- Khoa (left panel) ---
+
   faculties: DepartmentResponse[] = [];
+
   totalFaculties = 0;
+
   currentPage = 1;
+
   pageSize = 20;
+
   selectedFaculty: DepartmentResponse | null = null;
 
-  // --- Bộ môn (right panel) ---
   subDepartments: DepartmentResponse[] = [];
+
   isLoadingSubs = false;
 
-  // --- Modal ---
-  isModalOpen = false;
-  isEditMode = false;
-  editingId: number | null = null;
-  modalType: 'faculty' | 'sub' = 'faculty'; // Đang tạo/sửa Khoa hay Bộ môn
-  formCode = '';
-  formName = '';
-
   deletingDepartment: DepartmentResponse | null = null;
+
   isDeleting = false;
 
   get deletingDepartmentLabel(): string {
     return this.deletingDepartment?.parent_id == null ? 'Khoa' : 'Bộ môn';
   }
-
-  constructor(
-    private toastService: ToastService, 
-    private departmentService: DepartmentService,
-    private userService: UserService
-  ) {}
-
+  constructor(private toastService: ToastService, private departmentService: DepartmentService,
+    private modalService: NzModalService, private viewContainerRef: ViewContainerRef) {}
   ngOnInit(): void {
     this.loadFaculties();
   }
 
   ngOnDestroy(): void {
+    this.closeOwnedModals();
+    this.modalTeardown$.complete();
     this.facultyLoad?.unsubscribe();
     this.subDepartmentLoad?.unsubscribe();
     this.deleteRequest?.unsubscribe();
   }
-
-  // ==================== KHOA (LEFT PANEL) ====================
 
   loadFaculties(): void {
     this.facultyLoad?.unsubscribe();
@@ -98,8 +101,6 @@ export class DepartmentManagementComponent implements OnInit, OnDestroy {
     this.loadFaculties();
   }
 
-  // ==================== BỘ MÔN (RIGHT PANEL) ====================
-
   loadSubDepartments(facultyId: number): void {
     this.subDepartmentLoad?.unsubscribe();
     this.isLoadingSubs = true;
@@ -114,107 +115,18 @@ export class DepartmentManagementComponent implements OnInit, OnDestroy {
       }
     });
   }
-
-  // ==================== MODAL ====================
-
-  openCreateFacultyModal(): void {
-    this.modalType = 'faculty';
-    this.isEditMode = false;
-    this.editingId = null;
-    this.resetForm();
-    this.isModalOpen = true;
-  }
-
+  openCreateFacultyModal(): void { this.openDepartmentForm(null, 'faculty'); }
   openCreateSubModal(): void {
-    if (!this.selectedFaculty) {
-      this.showError('Vui lòng chọn Khoa trước khi thêm Bộ môn.');
-      return;
-    }
-    this.modalType = 'sub';
-    this.isEditMode = false;
-    this.editingId = null;
-    this.resetForm();
-    this.isModalOpen = true;
+    if (!this.selectedFaculty) { this.showError('Vui lòng chọn Khoa trước khi thêm Bộ môn.'); return; }
+    this.openDepartmentForm(null, 'sub');
   }
-
-  openEditModal(dept: DepartmentResponse, type: 'faculty' | 'sub'): void {
-    this.modalType = type;
-    this.isEditMode = true;
-    this.editingId = dept.id;
-    this.formCode = dept.code || '';
-    this.formName = dept.name || '';
-    this.isModalOpen = true;
-  }
-
-  closeModal(): void {
-    this.isModalOpen = false;
-  }
-
-  resetForm(): void {
-    this.formCode = '';
-    this.formName = '';
-  }
-
-  getModalTitle(): string {
-    if (this.isEditMode) {
-      return this.modalType === 'faculty' ? 'Chỉnh sửa Khoa' : 'Chỉnh sửa Bộ môn';
-    }
-    return this.modalType === 'faculty' ? 'Thêm Khoa mới' : 'Thêm Bộ môn';
-  }
-
-  saveDepartment(): void {
-    if (!this.formCode.trim()) {
-      this.toastService.error('Vui lòng nhập mã');
-      return;
-    }
-    if (!this.formName.trim()) {
-      this.toastService.error('Vui lòng nhập tên');
-      return;
-    }
-
-    const request: DepartmentRequest = {
-      parent_id: this.modalType === 'sub' ? this.selectedFaculty!.id : null,
-      code: this.formCode.trim(),
-      name: this.formName.trim()
-    };
-
-    this.isLoading = true;
-
-    if (this.isEditMode && this.editingId) {
-      this.departmentService.update(this.editingId, request).subscribe({
-        next: () => {
-          this.closeModal();
-          this.showSuccess('Cập nhật thành công.');
-          this.refreshAfterSave();
-        },
-        error: (err) => {
-          this.toastService.error(err?.message || 'Cập nhật thất bại');
-          this.isLoading = false;
-        }
-      });
-    } else {
-      this.departmentService.create(request).subscribe({
-        next: () => {
-          this.closeModal();
-          this.showSuccess(this.modalType === 'faculty' ? 'Tạo Khoa thành công.' : 'Tạo Bộ môn thành công.');
-          this.refreshAfterSave();
-        },
-        error: (err) => {
-          this.toastService.error(err?.message || 'Tạo mới thất bại');
-          this.isLoading = false;
-        }
-      });
-    }
-  }
-
+  openEditModal(department: DepartmentResponse, type: 'faculty' | 'sub'): void { this.openDepartmentForm(department, type); }
   refreshAfterSave(): void {
     this.loadFaculties();
     if (this.selectedFaculty) {
       this.loadSubDepartments(this.selectedFaculty.id);
     }
   }
-
-  // ==================== DELETE ====================
 
   openDeleteModal(department: DepartmentResponse): void {
     if (!this.isDeleting) this.deletingDepartment = department;
@@ -257,8 +169,6 @@ export class DepartmentManagementComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ==================== TOGGLE STATUS ====================
-
   toggleFacultyStatus(dept: DepartmentResponse): void {
     this.departmentService.toggleStatus(dept.id).subscribe({
       next: () => {
@@ -280,105 +190,45 @@ export class DepartmentManagementComponent implements OnInit, OnDestroy {
       error: (err) => this.showError(err?.message || 'Đổi trạng thái thất bại')
     });
   }
-
-  // ==================== TEACHER MODAL ====================
-
-  isTeacherModalOpen = false;
-  teacherEmail = '';
-  teacherFullName = '';
-  teacherPassword = '';
-  teacherPhone = '';
-  teacherSubDept: DepartmentResponse | null = null;
-
-  openAddTeacherModal(sub: DepartmentResponse): void {
-    this.teacherSubDept = sub;
-    this.teacherEmail = '';
-    this.teacherFullName = '';
-    this.teacherPassword = '';
-    this.teacherPhone = '';
-    this.isTeacherModalOpen = true;
-  }
-
-  closeTeacherModal(): void {
-    this.isTeacherModalOpen = false;
-    this.teacherSubDept = null;
-  }
-
-  saveTeacher(): void {
-    if (!this.teacherFullName.trim()) {
-      this.toastService.error('Vui lòng nhập Họ và tên');
-      return;
-    }
-    if (!this.teacherEmail.trim()) {
-      this.toastService.error('Vui lòng nhập Email');
-      return;
-    }
-    const finalPassword = this.teacherPassword.trim() || '123456';
-
-    const payload = {
-      email: this.teacherEmail.trim(),
-      password: finalPassword,
-      full_name: this.teacherFullName.trim(),
-      role: 'GVHD',
-      department_id: this.teacherSubDept!.id,
-      phone: this.teacherPhone.trim()
-    };
-
-    this.isLoading = true;
-    this.userService.create(payload).subscribe({
-      next: () => {
-        this.toastService.success('Thêm giảng viên thành công');
-        this.closeTeacherModal();
-        this.isLoading = false;
-        if (this.isTeacherListModalOpen && this.selectedDeptForTeachers?.id === this.teacherSubDept?.id) {
-          this.loadTeachersForDept();
-        }
-      },
-      error: (err) => {
-        this.toastService.error(err?.message || 'Thêm giảng viên thất bại');
-        this.isLoading = false;
-      }
+  openAddTeacherModal(department: DepartmentResponse): void {
+    const modal = this.modalService.create<DepartmentTeacherFormComponent, DepartmentTeacherFormData, ModalResult<UserResponse>>({
+      nzTitle: '',
+      nzViewContainerRef: this.viewContainerRef,
+      nzFooter: null,
+      nzClassName: 'w-modal-dialog',
+      nzCentered: true,
+      nzClosable: true,
+      nzKeyboard: false,
+      nzMaskClosable: false,
+      nzWidth: 672,
+      nzContent: DepartmentTeacherFormComponent,
+      nzData: { department },
+      nzOnCancel: instance => instance.isLoading ? false : undefined
     });
+    this.ownedModals.add(modal);
+    modal.afterClose.pipe(
+      takeUntil(this.modalTeardown$), finalize(() => this.ownedModals.delete(modal))
+    ).subscribe(result => { if (result?.Success) this.refreshAfterSave(); });
   }
-
-  // ==================== TEACHER LIST MODAL ====================
-
-  isTeacherListModalOpen = false;
-  teachersInDept: UserResponse[] = [];
-  teacherListSearchText = '';
-  selectedDeptForTeachers: DepartmentResponse | null = null;
-  isTeacherListLoading = false;
-
-  openTeacherListModal(dept: DepartmentResponse): void {
-    this.selectedDeptForTeachers = dept;
-    this.isTeacherListModalOpen = true;
-    this.teacherListSearchText = '';
-    this.loadTeachersForDept();
+  openTeacherListModal(department: DepartmentResponse): void {
+    const modal = this.modalService.create<DepartmentTeacherViewComponent, DepartmentTeacherViewData>({
+      nzTitle: '',
+      nzViewContainerRef: this.viewContainerRef,
+      nzFooter: null,
+      nzClassName: 'w-modal-dialog',
+      nzCentered: true,
+      nzClosable: true,
+      nzKeyboard: false,
+      nzMaskClosable: false,
+      nzWidth: 672,
+      nzContent: DepartmentTeacherViewComponent,
+      nzData: { department }
+    });
+    this.ownedModals.add(modal);
+    modal.afterClose.pipe(
+      takeUntil(this.modalTeardown$), finalize(() => this.ownedModals.delete(modal))
+    ).subscribe();
   }
-
-  closeTeacherListModal(): void {
-    this.isTeacherListModalOpen = false;
-    this.selectedDeptForTeachers = null;
-  }
-
-  loadTeachersForDept(): void {
-    if (!this.selectedDeptForTeachers) return;
-    this.isTeacherListLoading = true;
-    this.userService.getUsers({ page: 1, limit: 100, searchText: this.teacherListSearchText }, 'GVHD', this.selectedDeptForTeachers.id)
-      .subscribe({
-        next: (res) => {
-          this.teachersInDept = res.data || [];
-          this.isTeacherListLoading = false;
-        },
-        error: () => {
-          this.teachersInDept = [];
-          this.isTeacherListLoading = false;
-          this.toastService.error('Lỗi tải danh sách giảng viên');
-        }
-      });
-  }
-
-  // ==================== HELPERS ====================
 
   getStatusLabel(status: string): string {
     return status === 'ACTIVE' ? 'Đang hoạt động' : 'Ngừng hoạt động';
@@ -390,5 +240,31 @@ export class DepartmentManagementComponent implements OnInit, OnDestroy {
 
   showSuccess(msg: string): void {
     this.toastService.success(msg);
+  }
+  private openDepartmentForm(department: DepartmentResponse | null, modalType: 'faculty' | 'sub'): void {
+    const modal = this.modalService.create<DepartmentManagementFormComponent, DepartmentManagementFormData, ModalResult<DepartmentResponse>>({
+      nzTitle: '',
+      nzViewContainerRef: this.viewContainerRef,
+      nzFooter: null,
+      nzClassName: 'w-modal-dialog',
+      nzCentered: true,
+      nzClosable: true,
+      nzKeyboard: false,
+      nzMaskClosable: false,
+      nzWidth: 672,
+      nzContent: DepartmentManagementFormComponent,
+      nzData: { department, selectedFaculty: this.selectedFaculty, modalType },
+      nzOnCancel: instance => instance.isLoading ? false : undefined
+    });
+    this.ownedModals.add(modal);
+    modal.afterClose.pipe(
+      takeUntil(this.modalTeardown$), finalize(() => this.ownedModals.delete(modal))
+    ).subscribe(result => { if (result?.Success) this.refreshAfterSave(); });
+  }
+  private closeOwnedModals(): void {
+    const modals = [...this.ownedModals];
+    this.modalTeardown$.next();
+    modals.forEach(modal => modal.destroy());
+    this.ownedModals.clear();
   }
 }

@@ -1,6 +1,7 @@
 import { Component, Input } from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'app-welcome-header',
   templateUrl: './welcome-header.component.html',
   styleUrls: ['./welcome-header.component.scss']

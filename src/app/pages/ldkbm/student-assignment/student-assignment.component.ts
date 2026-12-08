@@ -1,31 +1,34 @@
 import { ApiService } from '../../../core/services/api.service';
 import { ToastService } from '../../../core/services/toast.service';
-import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, ElementRef, ViewContainerRef } from '@angular/core';
+import { NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
+import { Subject, takeUntil } from 'rxjs';
 import { StudentCampaignService } from '../../../core/services/student-campaign.service';
 import { CampaignService } from '../../../core/services/campaign.service';
-import { UserService } from '../../../core/services/user.service';
 import { DepartmentService } from '../../../core/services/department.service';
 import { 
   ImportStudentRequest, 
-  StudentItem, 
   AssignRequest, 
-  AssignItem,
-  AssignmentStatsResponse,
-  EligibleTeacherResponse,
-  AutoAssignPreviewResponse,
-  AutoAssignRequest
+  AssignItem
 } from '../../../core/models/request.model';
-import { CampaignResponse, DepartmentResponse, PaginationRequest, UserResponse } from '../../../core/models/base.model';
+import { CampaignResponse, DepartmentResponse, PaginationRequest } from '../../../core/models/base.model';
 import { AuthService } from '../../../core/services/auth.service';
 import * as XLSX from 'xlsx';
 import { parseStudentImport, studentImportWorkbook } from './student-import';
+import { ModalResult } from '../../../core/models/modal-result.model';
+import { StudentAssignmentFormComponent, StudentAssignmentFormData } from './student-assignment-form/student-assignment-form.component';
+import { StudentAssignmentTeacherFormComponent, StudentAssignmentTeacherFormData } from './student-assignment-teacher-form/student-assignment-teacher-form.component';
+import { StudentAssignmentStatsViewComponent, StudentAssignmentStatsViewData } from './student-assignment-stats-view/student-assignment-stats-view.component';
 
 @Component({
+  standalone: false,
   selector: 'app-student-assignment',
   templateUrl: './student-assignment.component.html',
   styleUrls: ['./student-assignment.component.scss']
 })
-export class StudentAssignmentComponent implements OnInit {
+export class StudentAssignmentComponent implements OnInit, OnDestroy {
+  private readonly destroyed = new Subject<void>();
+  private readonly ownedModals = new Set<NzModalRef>();
   academicMajors: any[] = []; selectedMajorId: number | null = null;
   refreshMajors(): void {
     const id=this.getStudentTargetDepartmentId();this.selectedMajorId=null;
@@ -48,51 +51,92 @@ export class StudentAssignmentComponent implements OnInit {
   // For selection
   selectedStudentIds = new Set<number>();
 
-  // Modals
-  isManualModalOpen = false;
-  isAssignModalOpen = false;
-  isAutoAssignModalOpen = false;
-  isStatsModalOpen = false;
+  openAssignModal(mode: 'MANUAL' | 'AUTO' = 'MANUAL'): void {
+    if (!this.selectedCampaignId || !this.departmentId) {
+      this.showError('Vui lòng chọn đợt ĐATN và kiểm tra khoa/bộ môn trước.');
+      return;
+    }
+    const modal = this.modalService.create<StudentAssignmentTeacherFormComponent, StudentAssignmentTeacherFormData, ModalResult>({
+      nzViewContainerRef: this.viewContainerRef,
+      nzContent: StudentAssignmentTeacherFormComponent,
+      nzData: {
+        selectedCampaignId: this.selectedCampaignId,
+        departmentId: this.departmentId,
+        targetDepartmentId: this.getStudentTargetDepartmentId(),
+        selectedStudentIds: Array.from(this.selectedStudentIds),
+        selectedStudentsForAssignment: this.selectedStudentsForAssignment,
+        initialMode: mode
+      },
+      nzTitle: '',
+      nzFooter: null,
+      nzCentered: true,
+      nzClosable: true,
+      nzKeyboard: false,
+      nzMaskClosable: false,
+      nzClassName: 'w-modal-dialog',
+      nzWidth: 672,
+      nzOnCancel: component => component.isLoading || component.isAutoApplying ? false : undefined
+    });
+    this.ownedModals.add(modal);
+    let studentsToUnassign: any[] | null = null;
+    const unassignSubscription = modal.getContentComponent().unassignRequested.pipe(
+      takeUntil(this.destroyed), takeUntil(modal.afterClose)
+    ).subscribe(students => {
+      studentsToUnassign = students;
+      modal.destroy();
+    });
+    modal.afterClose.pipe(takeUntil(this.destroyed)).subscribe(result => {
+      this.ownedModals.delete(modal);
+      unassignSubscription.unsubscribe();
+      if (studentsToUnassign) this.onAssignmentUnassign(studentsToUnassign);
+      if (result?.Success) this.onAssignmentSaved();
+    });
+  }
+
+  openAssignmentStats(): void {
+    if (!this.selectedCampaignId || !this.departmentId) {
+      this.showError('Vui lòng chọn đợt ĐATN và kiểm tra khoa/bộ môn trước.');
+      return;
+    }
+    const modal = this.modalService.create<StudentAssignmentStatsViewComponent, StudentAssignmentStatsViewData>({
+      nzViewContainerRef: this.viewContainerRef,
+      nzContent: StudentAssignmentStatsViewComponent,
+      nzData: { selectedCampaignId: this.selectedCampaignId, departmentId: this.departmentId },
+      nzTitle: '',
+      nzFooter: null,
+      nzCentered: true,
+      nzClosable: true,
+      nzKeyboard: false,
+      nzMaskClosable: false,
+      nzClassName: 'w-modal-dialog',
+      nzWidth: 672
+    });
+    this.ownedModals.add(modal);
+    modal.afterClose.pipe(takeUntil(this.destroyed)).subscribe(() => this.ownedModals.delete(modal));
+  }
+
+  onAssignmentSaved(): void {
+    this.selectedStudentIds.clear();
+    this.loadStudents();
+  }
+
+  onAssignmentUnassign(students: any[]): void {
+    this.studentsToUnassign = students;
+    this.isUnassignConfirmOpen = true;
+  }
   isDeleteConfirmOpen = false;
   isUnassignConfirmOpen = false;
   studentPendingDelete: any | null = null;
   studentsToUnassign: any[] = [];
 
-  // Manual Form
-  formStudentCode = '';
-  formFullName = '';
-  formClassName = '';
-  formEmail = '';
-
-  // Assign Form
-  assignMode: 'MANUAL' | 'AUTO' = 'MANUAL';
-  teachers: EligibleTeacherResponse[] = [];
-  allTeachers: UserResponse[] = [];
-  selectedTeacherIds = new Set<number>();
-  teacherSearchQuery = '';
-  inviteTeacherSearchQuery = '';
-  selectedInviteTeacherId: number | null = null;
-  isInviteLoading = false;
-
-  autoAssignScope: 'UNASSIGNED' | 'SELECTED' = 'UNASSIGNED';
-  autoOverwriteExisting = false;
-  autoSelectedTeacherIds = new Set<number>();
-  autoSurplusTeacherIds = new Set<number>();
-  autoTeacherSearchQuery = '';
-  autoPreview: AutoAssignPreviewResponse | null = null;
-  isAutoPreviewLoading = false;
-  isAutoApplying = false;
-
-  assignmentStats: AssignmentStatsResponse[] = [];
-  isStatsLoading = false;
-
   @ViewChild('fileInput') fileInput!: ElementRef;
 
   constructor(private api:ApiService, private toastService: ToastService, private studentCampaignService: StudentCampaignService,
     private campaignService: CampaignService,
-    private userService: UserService,
     private departmentService: DepartmentService,
-    private authService: AuthService) {}
+    private authService: AuthService,
+    private modalService: NzModalService,
+    private viewContainerRef: ViewContainerRef) {}
 
   ngOnInit(): void {
     const user = this.authService.getCurrentUser();
@@ -101,7 +145,13 @@ export class StudentAssignmentComponent implements OnInit {
       this.loadManagedDepartment();
     }
     this.loadCampaigns();
-    this.loadAllTeachers();
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed.next();
+    this.destroyed.complete();
+    this.ownedModals.forEach(modal => modal.destroy());
+    this.ownedModals.clear();
   }
 
   loadManagedDepartment(): void {
@@ -116,7 +166,6 @@ export class StudentAssignmentComponent implements OnInit {
             next: (children) => {
               this.childDepartments = (children || []).filter(child => child.status === 'ACTIVE');
               this.selectedStudentDepartmentId = this.childDepartments[0]?.id || null; this.refreshMajors();
-              this.loadTeachers();
             }
           });
         } else {
@@ -152,30 +201,8 @@ export class StudentAssignmentComponent implements OnInit {
             this.toastService.error('Tài khoản của bạn chưa được gắn với Khoa/Bộ môn nào. Vui lòng liên hệ Admin.');
           } else {
             this.loadStudents();
-            this.loadTeachers();
           }
         }
-      }
-    });
-  }
-
-  loadTeachers(): void {
-    const teacherScopeDepartmentId = this.getStudentTargetDepartmentId() || this.departmentId;
-    if (!this.selectedCampaignId || !teacherScopeDepartmentId) {
-      this.teachers = [];
-      return;
-    }
-    this.studentCampaignService.getEligibleTeachers(this.selectedCampaignId, teacherScopeDepartmentId).subscribe({
-      next: (res) => {
-        this.teachers = res || [];
-      }
-    });
-  }
-
-  loadAllTeachers(): void {
-    this.userService.getUsers({ page: 1, limit: 1000 }, 'GVHD').subscribe({
-      next: (res) => {
-        this.allTeachers = res.data || [];
       }
     });
   }
@@ -185,7 +212,6 @@ export class StudentAssignmentComponent implements OnInit {
     this.selectedStudentIds.clear();
     if (this.departmentId) {
       this.loadStudents();
-      this.loadTeachers();
     } else {
       this.toastService.error('Tài khoản của bạn chưa được gắn với Khoa/Bộ môn nào. Vui lòng liên hệ Admin.');
     }
@@ -262,51 +288,28 @@ export class StudentAssignmentComponent implements OnInit {
       return;
     }
     if (!this.selectedMajorId) { this.showError('Chọn ngành trước khi thêm SV.'); return; }
-    this.formStudentCode = '';
-    this.formFullName = '';
-    this.formClassName = '';
-    this.formEmail = '';
-    this.isManualModalOpen = true;
-  }
-
-  closeManualModal(): void {
-    this.isManualModalOpen = false;
-  }
-
-  saveManualStudent(): void {
-    if (!this.ensureStudentTargetDepartmentSelected()) {
-      return;
-    }
-    if (!this.formStudentCode || !this.formFullName) {
-      this.showError('Mã sinh viên và Họ tên không được để trống.');
-      return;
-    }
-
-    const item: StudentItem = {
-      student_code: this.formStudentCode,
-      full_name: this.formFullName,
-      class_name: this.formClassName,
-      email: this.formEmail
-    };
-
-    const req: ImportStudentRequest = {
-      campaign_id: this.selectedCampaignId!,
-      department_id: this.getStudentTargetDepartmentId()!,
-      major_id: this.selectedMajorId || undefined,
-      students: [item]
-    };
-
-    this.isLoading = true;
-    this.studentCampaignService.importStudents(req).subscribe({
-      next: () => {
-        this.closeManualModal();
-        this.showSuccess('Đã thêm sinh viên thành công.');
-        this.loadStudents();
+    const modal = this.modalService.create<StudentAssignmentFormComponent, StudentAssignmentFormData, ModalResult>({
+      nzViewContainerRef: this.viewContainerRef,
+      nzContent: StudentAssignmentFormComponent,
+      nzData: {
+        selectedCampaignId: this.selectedCampaignId,
+        departmentId: this.getStudentTargetDepartmentId()!,
+        selectedMajorId: this.selectedMajorId
       },
-      error: (err) => {
-        this.showError(err.error?.message || err.message || 'Lỗi khi thêm sinh viên');
-        this.isLoading = false;
-      }
+      nzTitle: '',
+      nzFooter: null,
+      nzCentered: true,
+      nzClosable: true,
+      nzKeyboard: false,
+      nzMaskClosable: false,
+      nzClassName: 'w-modal-dialog',
+      nzWidth: 672,
+      nzOnCancel: component => component.isLoading ? false : undefined
+    });
+    this.ownedModals.add(modal);
+    modal.afterClose.pipe(takeUntil(this.destroyed)).subscribe(result => {
+      this.ownedModals.delete(modal);
+      if (result?.Success) this.loadStudents();
     });
   }
 
@@ -427,50 +430,6 @@ export class StudentAssignmentComponent implements OnInit {
     return this.splitFullName(student?.full_name || '').firstName;
   }
 
-  // --- ASSIGN TEACHER ---
-
-  openAssignModal(mode: 'MANUAL' | 'AUTO' = 'MANUAL'): void {
-    if (!this.selectedCampaignId || !this.departmentId) {
-      this.showError('Vui lòng chọn đợt ĐATN và kiểm tra khoa/bộ môn trước.');
-      return;
-    }
-
-    if (mode === 'MANUAL' && this.selectedStudentIds.size === 0) {
-      // Nếu chưa chọn sinh viên nào trên bảng -> Mặc định mở Tab Phân bổ tự động
-      this.assignMode = 'AUTO';
-    } else {
-      this.assignMode = mode;
-    }
-
-    // Khởi tạo trạng thái cho Tab Thủ công
-    this.selectedTeacherIds.clear();
-    if (this.selectedStudentIds.size === 1) {
-      const singleId = Array.from(this.selectedStudentIds)[0];
-      const student = this.students.find(s => s.id === singleId);
-      if (student?.gvhd_ids && Array.isArray(student.gvhd_ids)) {
-        const currentTeacherId = student.gvhd_ids.find((id: number) => id !== null && id !== undefined);
-        if (currentTeacherId !== undefined) {
-          this.selectedTeacherIds.add(currentTeacherId);
-        }
-      }
-    }
-    this.teacherSearchQuery = '';
-
-    // Khởi tạo trạng thái cho Tab Tự động
-    this.autoAssignScope = this.selectedStudentIds.size > 0 ? 'SELECTED' : 'UNASSIGNED';
-    this.autoOverwriteExisting = false;
-    this.autoSelectedTeacherIds.clear();
-    this.autoSurplusTeacherIds.clear();
-    this.autoTeacherSearchQuery = '';
-    this.autoPreview = null;
-    this.isAutoPreviewLoading = false;
-    this.isAutoApplying = false;
-
-    this.isAssignModalOpen = true;
-    this.loadTeachers();
-    this.loadAllTeachers();
-  }
-
   openAssignModalForOne(student: any): void {
     const studentId = typeof student === 'object' ? student.id : student;
     const studentObj = typeof student === 'object' ? student : this.students.find(s => s.id === studentId);
@@ -483,317 +442,8 @@ export class StudentAssignmentComponent implements OnInit {
     this.openAssignModal('AUTO');
   }
 
-  setAssignMode(mode: 'MANUAL' | 'AUTO'): void {
-    if (mode === 'MANUAL' && this.selectedStudentIds.size === 0) {
-      this.showError('Vui lòng chọn ít nhất 1 sinh viên trên bảng để dùng chế độ Phân công thủ công.');
-      return;
-    }
-    this.assignMode = mode;
-  }
-
-  closeAssignModal(): void {
-    this.isAssignModalOpen = false;
-    this.teacherSearchQuery = '';
-    this.autoTeacherSearchQuery = '';
-    this.autoPreview = null;
-    this.autoSurplusTeacherIds.clear();
-    this.isAutoPreviewLoading = false;
-    this.isAutoApplying = false;
-  }
-
-  closeAutoAssignModal(): void {
-    this.closeAssignModal();
-  }
-
-  onAutoAssignScopeChange(): void {
-    this.autoPreview = null;
-    this.autoSurplusTeacherIds.clear();
-    this.autoOverwriteExisting = false;
-  }
-
-  get autoFilteredTeachers(): EligibleTeacherResponse[] {
-    const query = this.autoTeacherSearchQuery.trim().toLowerCase();
-    if (!query) {
-      return this.teachers;
-    }
-    return this.teachers.filter(teacher => {
-      const fullName = (teacher.full_name || '').toLowerCase();
-      const email = (teacher.email || '').toLowerCase();
-      return fullName.includes(query) || email.includes(query);
-    });
-  }
-
-  toggleAutoTeacherSelection(teacherId: number): void {
-    if (this.autoSelectedTeacherIds.has(teacherId)) {
-      this.autoSelectedTeacherIds.delete(teacherId);
-      this.autoSurplusTeacherIds.delete(teacherId);
-    } else {
-      this.autoSelectedTeacherIds.add(teacherId);
-    }
-    this.autoPreview = null;
-  }
-
-  toggleAutoSurplusTeacher(teacherId: number): void {
-    if (this.autoSurplusTeacherIds.has(teacherId)) {
-      this.autoSurplusTeacherIds.delete(teacherId);
-      return;
-    }
-
-    if (this.autoSurplusTeacherIds.size >= this.autoSurplusRequired) {
-      this.showError(`Chỉ được chọn đúng ${this.autoSurplusRequired} giảng viên nhận thêm sinh viên.`);
-      return;
-    }
-    this.autoSurplusTeacherIds.add(teacherId);
-  }
-
-  get autoSurplusRequired(): number {
-    return this.autoPreview?.surplus_students || 0;
-  }
-
-  get selectedAutoTeachers(): EligibleTeacherResponse[] {
-    return this.teachers.filter(teacher => this.autoSelectedTeacherIds.has(teacher.id));
-  }
-
-  get canPreviewAutoAssignment(): boolean {
-    if (!this.selectedCampaignId || !this.getStudentTargetDepartmentId() || this.autoSelectedTeacherIds.size === 0) {
-      return false;
-    }
-    if (this.autoAssignScope === 'SELECTED' && this.selectedStudentIds.size === 0) {
-      return false;
-    }
-    if (this.autoPreview?.requires_surplus_selection) {
-      return this.autoSurplusTeacherIds.size === this.autoSurplusRequired;
-    }
-    return true;
-  }
-
-  get canApplyAutoAssignment(): boolean {
-    return !!this.autoPreview
-      && !this.autoPreview.requires_surplus_selection
-      && (this.autoPreview.assignments?.length || 0) > 0
-      && !this.isAutoApplying
-      && !this.isAutoPreviewLoading;
-  }
-
-  calculateAutoAssignment(): void {
-    if (!this.getStudentTargetDepartmentId()) {
-      this.showError('Vui lòng chọn Bộ môn/ngành để phân công tự động.');
-      return;
-    }
-    if (this.autoSelectedTeacherIds.size === 0) {
-      this.showError('Vui lòng chọn ít nhất 1 giảng viên để phân công tự động.');
-      return;
-    }
-    if (this.autoAssignScope === 'SELECTED' && this.selectedStudentIds.size === 0) {
-      this.showError('Vui lòng chọn sinh viên trước khi dùng phạm vi sinh viên đang chọn.');
-      return;
-    }
-    if (this.autoPreview?.requires_surplus_selection && this.autoSurplusTeacherIds.size !== this.autoSurplusRequired) {
-      this.showError(`Cần chọn đúng ${this.autoSurplusRequired} giảng viên nhận thêm sinh viên.`);
-      return;
-    }
-
-    this.isAutoPreviewLoading = true;
-    this.studentCampaignService.previewAutoAssign(this.buildAutoAssignRequest()).subscribe({
-      next: (res) => {
-        this.autoPreview = res;
-        if (!res.requires_surplus_selection) {
-          this.autoSurplusTeacherIds.clear();
-          (res.teacher_summaries || [])
-            .filter(item => item.receives_surplus)
-            .forEach(item => this.autoSurplusTeacherIds.add(item.teacher_id));
-        }
-        this.isAutoPreviewLoading = false;
-      },
-      error: (err) => {
-        this.showError(err.message || 'Lỗi khi tính phân công tự động');
-        this.isAutoPreviewLoading = false;
-      }
-    });
-  }
-
-  applyAutoAssignment(): void {
-    if (!this.canApplyAutoAssignment) {
-      this.showError('Vui lòng xem phân bổ hợp lệ trước khi áp dụng.');
-      return;
-    }
-
-    this.isAutoApplying = true;
-    this.studentCampaignService.applyAutoAssign(this.buildAutoAssignRequest()).subscribe({
-      next: () => {
-        this.showSuccess('Đã phân công tự động GVHD thành công.');
-        this.closeAutoAssignModal();
-        this.selectedStudentIds.clear();
-        this.loadStudents();
-      },
-      error: (err) => {
-        this.showError(err.message || 'Lỗi khi áp dụng phân công tự động');
-        this.isAutoApplying = false;
-      }
-    });
-  }
-
-  private buildAutoAssignRequest(): AutoAssignRequest {
-    const request: AutoAssignRequest = {
-      campaign_id: this.selectedCampaignId!,
-      department_id: this.getStudentTargetDepartmentId()!,
-      teacher_ids: Array.from(this.autoSelectedTeacherIds),
-      surplus_teacher_ids: Array.from(this.autoSurplusTeacherIds),
-      overwrite_existing: this.autoOverwriteExisting
-    };
-
-    if (this.autoAssignScope === 'SELECTED') {
-      request.student_campaign_ids = Array.from(this.selectedStudentIds);
-    }
-
-    return request;
-  }
-
-  openAssignmentStats(): void {
-    if (!this.selectedCampaignId || !this.departmentId) {
-      this.showError('Vui lòng chọn đợt ĐATN và kiểm tra khoa/bộ môn trước.');
-      return;
-    }
-
-    this.isStatsModalOpen = true;
-    this.isStatsLoading = true;
-    this.assignmentStats = [];
-    this.studentCampaignService.getAssignmentStats(this.selectedCampaignId, this.departmentId).subscribe({
-      next: (res) => {
-        this.assignmentStats = res || [];
-        this.isStatsLoading = false;
-      },
-      error: (err) => {
-        this.showError(err.message || 'Lỗi tải thống kê phân công GVHD');
-        this.isStatsLoading = false;
-      }
-    });
-  }
-
-  closeAssignmentStats(): void {
-    this.isStatsModalOpen = false;
-    this.assignmentStats = [];
-    this.isStatsLoading = false;
-  }
-
   get selectedStudentsForAssignment(): any[] {
     return this.students.filter(student => this.selectedStudentIds.has(student.id));
-  }
-
-  get filteredTeachers(): EligibleTeacherResponse[] {
-    const query = this.teacherSearchQuery.trim().toLowerCase();
-    if (!query) {
-      return this.teachers;
-    }
-    return this.teachers.filter(teacher => {
-      const fullName = (teacher.full_name || '').toLowerCase();
-      const email = (teacher.email || '').toLowerCase();
-      return fullName.includes(query) || email.includes(query);
-    });
-  }
-
-  toggleTeacherSelection(teacherId: number): void {
-    if (this.selectedTeacherIds.has(teacherId)) {
-      this.selectedTeacherIds.delete(teacherId);
-    } else {
-      this.selectedTeacherIds.clear();
-      this.selectedTeacherIds.add(teacherId);
-    }
-  }
-
-  get inviteTeacherCandidates(): UserResponse[] {
-    const eligibleIds = new Set(this.teachers.map(teacher => teacher.id));
-    const query = this.inviteTeacherSearchQuery.trim().toLowerCase();
-    return this.allTeachers
-      .filter(teacher => !eligibleIds.has(teacher.id))
-      .filter(teacher => !query
-        || (teacher.full_name || '').toLowerCase().includes(query)
-        || (teacher.email || '').toLowerCase().includes(query)
-        || (teacher.department_name || '').toLowerCase().includes(query))
-      .slice(0, 20);
-  }
-
-  inviteSelectedTeacher(): void {
-    const targetDepartmentId = this.getStudentTargetDepartmentId();
-    if (!this.selectedCampaignId || !targetDepartmentId || !this.selectedInviteTeacherId) {
-      this.showError('Vui lòng chọn GVHD cần thêm vào danh sách hướng dẫn.');
-      return;
-    }
-
-    this.isInviteLoading = true;
-    this.studentCampaignService.inviteTeacher(this.selectedCampaignId, targetDepartmentId, this.selectedInviteTeacherId).subscribe({
-      next: () => {
-        this.showSuccess('Đã thêm GVHD vào danh sách hướng dẫn của Bộ môn.');
-        this.selectedInviteTeacherId = null;
-        this.inviteTeacherSearchQuery = '';
-        this.isInviteLoading = false;
-        this.loadTeachers();
-      },
-      error: (err) => {
-        this.showError(err.message || 'Lỗi khi thêm GVHD vào danh sách hướng dẫn');
-        this.isInviteLoading = false;
-      }
-    });
-  }
-
-  removeInvitedTeacher(teacher: EligibleTeacherResponse): void {
-    const targetDepartmentId = this.getStudentTargetDepartmentId();
-    if (!this.selectedCampaignId || !targetDepartmentId || !teacher.invited) {
-      return;
-    }
-
-    this.studentCampaignService.removeInvitedTeacher(this.selectedCampaignId, targetDepartmentId, teacher.id).subscribe({
-      next: () => {
-        this.showSuccess('Đã bỏ GVHD khỏi danh sách mời.');
-        this.selectedTeacherIds.delete(teacher.id);
-        this.autoSelectedTeacherIds.delete(teacher.id);
-        this.autoSurplusTeacherIds.delete(teacher.id);
-        this.loadTeachers();
-      },
-      error: (err) => {
-        this.showError(err.message || 'Lỗi khi bỏ GVHD khỏi danh sách mời');
-      }
-    });
-  }
-
-  saveAssignment(): void {
-    if (this.selectedTeacherIds.size !== 1) {
-      this.showError('Vui lòng chọn đúng 1 Giáo viên hướng dẫn.');
-      return;
-    }
-
-    const assignments: AssignItem[] = Array.from(this.selectedStudentIds).map(id => ({
-      student_campaign_id: id,
-      gvhd_ids: Array.from(this.selectedTeacherIds)
-    }));
-
-    const req: AssignRequest = { assignments };
-
-    this.isLoading = true;
-    this.studentCampaignService.assignGvhd(req).subscribe({
-      next: () => {
-        this.closeAssignModal();
-        this.showSuccess('Đã phân công GVHD thành công.');
-        this.selectedStudentIds.clear();
-        this.loadStudents();
-      },
-      error: (err) => {
-        this.showError(err.message || 'Lỗi khi phân công');
-        this.isLoading = false;
-      }
-    });
-  }
-
-  unassignFromModal(): void {
-    const list = this.selectedStudentsForAssignment;
-    if (list.length === 0) return;
-    this.closeAssignModal();
-    this.studentsToUnassign = list;
-    this.isUnassignConfirmOpen = true;
-  }
-
-  get hasAssignedStudentsInModal(): boolean {
-    return this.selectedStudentsForAssignment.some(s => !!s.gvhd_name || (s.gvhd_ids && s.gvhd_ids.length > 0));
   }
 
   openUnassignConfirmForOne(student: any): void {

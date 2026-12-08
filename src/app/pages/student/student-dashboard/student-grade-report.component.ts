@@ -1,6 +1,8 @@
 import { Component, Input, OnInit, OnChanges, SimpleChanges } from '@angular/core';
+import { MILESTONE_WEIGHTS } from '../../../core/config/milestone-weights';
 
 @Component({
+  standalone: false,
   selector: 'app-student-grade-report',
   templateUrl: './student-grade-report.component.html',
   styleUrls: ['./student-grade-report.component.scss']
@@ -8,8 +10,9 @@ import { Component, Input, OnInit, OnChanges, SimpleChanges } from '@angular/cor
 export class StudentGradeReportComponent implements OnInit, OnChanges {
   @Input() finalResult: any = null;
   @Input() cloDetails: any[] = [];
-  @Input() m1Weight: number = 40;
-  @Input() m2Weight: number = 60;
+  @Input() m1Weight: number = MILESTONE_WEIGHTS.m1;
+  @Input() m2Weight: number = MILESTONE_WEIGHTS.m2;
+  readonly m3Weight = MILESTONE_WEIGHTS.m3;
   @Input() hasFinalResult: boolean = false;
 
   isDemoMode: boolean = false;
