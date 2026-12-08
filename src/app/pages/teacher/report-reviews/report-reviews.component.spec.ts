@@ -1,4 +1,7 @@
 import { CommonModule } from '@angular/common';
+import { By } from '@angular/platform-browser';
+import { ReportReviewsViewComponent } from './report-reviews-view/report-reviews-view.component';
+import { ReportReviewsFormComponent } from './report-reviews-form/report-reviews-form.component';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
@@ -19,9 +22,14 @@ describe('Teacher report review', () => {
     reports = jasmine.createSpyObj('FinalReportService',['getTeacherReviews','review']);
     toast = jasmine.createSpyObj('ToastService',['success','error']);
     reports.getTeacherReviews.and.returnValue(of([row(1),row(2)]));
-    await TestBed.configureTestingModule({imports:[CommonModule,FormsModule,RouterTestingModule],declarations:[ReportReviewsComponent],
+    await TestBed.configureTestingModule({imports:[CommonModule,FormsModule,RouterTestingModule],declarations:[ReportReviewsComponent, ReportReviewsViewComponent, ReportReviewsFormComponent],
       providers:[{provide:FinalReportService,useValue:reports},{provide:ToastService,useValue:toast}],schemas:[NO_ERRORS_SCHEMA]}).compileComponents();
   });
+  function reviewForm(fixture: any): ReportReviewsFormComponent {
+    fixture.detectChanges();
+    return fixture.debugElement.query(By.directive(ReportReviewsFormComponent)).componentInstance;
+  }
+
   it('lists submissions rather than counting every file as a separate request',()=>{
     const fixture=TestBed.createComponent(ReportReviewsComponent);fixture.detectChanges();
     expect(fixture.componentInstance.filtered.length).toBe(2);
@@ -31,9 +39,10 @@ describe('Teacher report review', () => {
   });
   it('requires a correction comment and prevents duplicate review clicks',()=>{
     const fixture=TestBed.createComponent(ReportReviewsComponent);fixture.detectChanges();const component=fixture.componentInstance;
-    component.review('REVISION_REQUIRED');expect(reports.review).not.toHaveBeenCalled();
+    reviewForm(fixture).review('REVISION_REQUIRED');expect(reports.review).not.toHaveBeenCalled();
     const response=new Subject<ReportSubmissionResponse>();reports.review.and.returnValue(response);
-    component.comment='  Bổ sung minh chứng  ';component.review('REVISION_REQUIRED');component.review('APPROVED');
+    const form = reviewForm(fixture);
+    form.comment='  Bổ sung minh chứng  ';form.review('REVISION_REQUIRED');form.review('APPROVED');
     expect(reports.review).toHaveBeenCalledOnceWith(1,'REVISION_REQUIRED','Bổ sung minh chứng');
     response.next({...row(1).submission,review_status:'REVISION_REQUIRED',supervisor_comment:'Bổ sung minh chứng'});response.complete();fixture.detectChanges();
     expect(component.filtered.map(item=>item.student_campaign_id)).toEqual([2]);
@@ -45,14 +54,15 @@ describe('Teacher report review', () => {
     const fixture=TestBed.createComponent(ReportReviewsComponent);fixture.detectChanges();const component=fixture.componentInstance;
     component.status='ALL';component.applyFilters();component.select(component.filtered[0]);fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('GVHD đã xác nhận');
-    component.review('REVISION_REQUIRED');expect(reports.review).not.toHaveBeenCalled();
+    expect(fixture.debugElement.query(By.directive(ReportReviewsFormComponent))).toBeNull();
+    expect(reports.review).not.toHaveBeenCalled();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Mở đánh giá CLO');
   });
   it('retains the comment and pending request when saving a review fails',()=>{
     const fixture=TestBed.createComponent(ReportReviewsComponent);fixture.detectChanges();const component=fixture.componentInstance;
     const response=new Subject<ReportSubmissionResponse>();reports.review.and.returnValue(response);
-    component.comment='Nhận xét cần lưu';component.review('APPROVED');response.error({message:'Lỗi kết nối'});
-    expect(component.comment).toBe('Nhận xét cần lưu');expect(component.selected?.can_review).toBeTrue();
+    const form = reviewForm(fixture);form.comment='Nhận xét cần lưu';form.review('APPROVED');response.error({message:'Lỗi kết nối'});
+    expect(form.comment).toBe('Nhận xét cần lưu');expect(component.selected?.can_review).toBeTrue();
     expect(component.filtered.length).toBe(2);expect(component.isProcessing).toBeFalse();
   });
 });

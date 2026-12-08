@@ -1,7 +1,7 @@
 import { Component, Input, OnChanges } from '@angular/core';
 import { WeeklyLogEventResponse } from '../../../core/models/base.model';
 import { WeeklyLogService } from '../../../core/services/weekly-log.service';
-@Component({ selector: 'app-weekly-log-history', template: `
+@Component({ standalone: false, selector: 'app-weekly-log-history', template: `
   <section class="mt-4 border-t pt-3 text-sm">
     <button type="button" (click)="toggle()" class="font-medium text-blue-800 underline">{{expanded ? 'Ẩn lịch sử' : 'Xem lịch sử gửi và xác nhận'}}</button>
     <div *ngIf="expanded" class="mt-3 space-y-3">

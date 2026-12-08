@@ -26,6 +26,7 @@ interface StudentScore {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-score-summary',
   templateUrl: './score-summary.component.html',
   styleUrls: ['./score-summary.component.scss']
@@ -344,8 +345,8 @@ export class ScoreSummaryComponent implements OnInit {
         const cloResponse = await firstValueFrom(this.evaluationService.studentClos(student.id));
 
         return {
-          m1Weight: this.toNumber(deptCampaign.m1_weight, 40),
-          m2Weight: this.toNumber(deptCampaign.m2_weight, 60),
+          m1Weight: this.toNumber(deptCampaign.m1_weight, 20),
+          m2Weight: this.toNumber(deptCampaign.m2_weight, 30),
           clos: this.unwrapArray(cloResponse)
         };
       })());
@@ -413,13 +414,13 @@ export class ScoreSummaryComponent implements OnInit {
     const stageWeight = stage === 'M1' ? detail.m1Weight : detail.m2Weight;
 
     put(2, 2, stage === 'M1' ? 'PHIẾU ĐÁNH GIÁ MỐC M1 (ĐATN-03)' : 'PHIẾU ĐÁNH GIÁ MỐC M2 (ĐATN-04)');
-    put(4, 2, `Trọng số mốc ${stage === 'M1' ? 'M1' : 'M2'}: ${stageWeight}% tổng điểm học phần`);
-    put(4, 7, 'Người đánh giá: GVHD');
+    put(4, 2, `Trọng số mốc ${stage}: ${stageWeight}% tổng điểm học phần${stage==='M2' ? ' · GVHD '+(detail.finalResult?.m2_gvhd_weight ?? 50)+'% / Phản biện '+(detail.finalResult?.m2_reviewer_weight ?? 50)+'%' : ''}`);
+    if(stage==='M1')put(4, 7, 'Người đánh giá: GVHD');
     put(6, 2, 'Họ tên sinh viên:'); put(6, 3, student.name);
     put(6, 6, 'Mã số sinh viên:'); put(6, 7, student.mssv);
     put(7, 2, 'GVHD:'); put(7, 3, student.gvhdName);
     put(7, 6, 'Đề tài:'); put(7, 7, student.thesisTitle);
-    put(9, 2, 'STT'); put(9, 3, 'CLO'); put(9, 4, 'Mô tả năng lực'); put(9, 5, 'Điểm GVHD'); put(9, 6, 'TS GVHD (%)'); put(9, 7, stage === 'M1' ? 'Điểm TB\nM1' : 'Điểm TB\nM2'); put(9, 8, 'Mức đạt'); put(9, 9, 'Ghi chú / Nhận xét');
+    put(9, 2, 'STT'); put(9, 3, 'CLO'); put(9, 4, 'Mô tả năng lực'); put(9, 5, 'Điểm GVHD'); put(9, 6, stage==='M2' ? 'Điểm phản biện' : 'TS GVHD (%)'); put(9, 7, stage === 'M1' ? 'Điểm TB\nM1' : 'Điểm TB\nM2'); put(9, 8, 'Mức đạt'); put(9, 9, 'Ghi chú / Nhận xét');
 
     visibleClos.forEach((clo: any, index: number) => {
       const row = 10 + index;
@@ -428,7 +429,7 @@ export class ScoreSummaryComponent implements OnInit {
       put(row, 3, clo.clo_code);
       put(row, 4, clo.description || '');
       put(row, 5, this.formatExportScore(stageData.gvhdScore, 100));
-      put(row, 6, this.toPercentFraction(this.toNumber(clo.gvhd_beta, 100)));
+      put(row, 6, stage==='M2' ? this.formatExportScore(stageData.reviewerScore,100) : this.toPercentFraction(this.toNumber(clo.gvhd_beta, 100)));
       put(row, 7, this.formatExportScore(stageData.stageAverage, 100));
       put(row, 8, this.getScoreLevelLabel(stageData.stageAverage));
       put(row, 9, stageData.comments);
@@ -437,7 +438,7 @@ export class ScoreSummaryComponent implements OnInit {
     const stageScores = visibleClos
       .map((clo: any) => this.getStageData(detail, clo, stage).stageAverage)
       .filter((score: number | null): score is number => score !== null);
-    const average = stageScores.length ? this.roundScore(stageScores.reduce((sum: number, score: number) => sum + score, 0) / stageScores.length) : null;
+    const average = (stage==='M1' ? detail.finalResult?.m1_score : detail.finalResult?.m2_score) ?? null;
     put(totalRow, 2, stage === 'M1' ? 'ĐIỂM TRUNG BÌNH MỐC M1' : 'ĐIỂM TRUNG BÌNH MỐC M2');
     put(totalRow, 7, this.formatExportScore(average, 100));
 
@@ -446,10 +447,10 @@ export class ScoreSummaryComponent implements OnInit {
       put(totalRow + 2, 5, 'Chữ ký GVHD');
       put(totalRow + 4, 5, '(Ký và ghi rõ họ tên)');
     } else {
-      put(totalRow + 2, 2, 'GVHD đánh giá mốc M2');
+      put(totalRow + 2, 2, 'GVHD và người phản biện nộp hai phiếu đánh giá M2 riêng');
       put(totalRow + 3, 2, 'Xác nhận kết quả đánh giá M2');
-      put(totalRow + 5, 2, 'Chữ ký GVHD:');
-      put(totalRow + 5, 5, '(Ký và ghi rõ họ tên)');
+      put(totalRow + 5, 2, 'GVHD (ký, ghi rõ họ tên)');
+      put(totalRow + 5, 5, 'Người phản biện (ký, ghi rõ họ tên)');
     }
 
     const sheet = this.xlsx.utils.aoa_to_sheet(rows);
@@ -475,7 +476,7 @@ export class ScoreSummaryComponent implements OnInit {
     this.styleRange(sheet, `E10:F${totalRow - 1}`, styles.inputFill);
     this.styleRange(sheet, `B${totalRow}:I${totalRow}`, styles.totalRow);
     this.styleRange(sheet, `G${totalRow}:G${totalRow}`, styles.totalValue);
-    this.styleRange(sheet, `F10:F${totalRow - 1}`, styles.percent);
+    if(stage==='M1')this.styleRange(sheet, `F10:F${totalRow - 1}`, styles.percent);
     this.styleRange(sheet, `B${totalRow + 2}:I${lastRow}`, styles.signature);
     this.xlsx.utils.book_append_sheet(workbook, sheet, sheetName);
   }
@@ -633,7 +634,7 @@ export class ScoreSummaryComponent implements OnInit {
     const averageLabel = stage === 'M1' ? 'Điểm TB mốc M1' : 'Điểm TB mốc M2';
     const rows: any[][] = [
       [title],
-      ['Mã SV', 'Họ và tên', 'STT', 'CLO', 'Mô tả năng lực', 'Điểm GVHD', 'TS GVHD (%)', averageLabel, 'Mức đạt', 'Ghi chú/Nhận xét']
+      ['Mã SV', 'Họ và tên', 'STT', 'CLO', 'Mô tả năng lực', 'Điểm GVHD', stage==='M2' ? 'Điểm phản biện' : 'TS GVHD (%)', averageLabel, 'Mức đạt', 'Ghi chú/Nhận xét']
     ];
 
     details.forEach(detail => {
@@ -642,7 +643,7 @@ export class ScoreSummaryComponent implements OnInit {
 
       visibleClos.forEach((clo: any, index: number) => {
         const gvhdScore = this.getAverageScoreForClo(stageEvaluations, clo.clo_code, ['GVHD']);
-        const stageAverage = this.calculateStageAverage(gvhdScore, clo);
+        const stageAverage = this.getStageData(detail,clo,stage).stageAverage;
         const comments = this.getCommentsForClo(stageEvaluations, clo.clo_code, ['GVHD']);
 
         rows.push([
@@ -652,7 +653,7 @@ export class ScoreSummaryComponent implements OnInit {
           clo.clo_code,
           clo.description || '',
           this.formatExportScore(gvhdScore, 100),
-          this.toNumber(clo.gvhd_beta, 100),
+          stage==='M2' ? this.formatExportScore(this.getStageData(detail,clo,stage).reviewerScore,100) : this.toNumber(clo.gvhd_beta, 100),
           this.formatExportScore(stageAverage, 100),
           this.getScoreLevelLabel(stageAverage),
           comments
@@ -804,10 +805,11 @@ export class ScoreSummaryComponent implements OnInit {
   private getStageData(detail: any, clo: any, stage: 'M1' | 'M2'): any {
     const stageEvaluations = detail.evaluations.filter((evaluation: any) => evaluation.stage === stage);
     const gvhdScore = this.getAverageScoreForClo(stageEvaluations, clo.clo_code, ['GVHD']);
-    const stageAverage = this.calculateStageAverage(gvhdScore, clo);
-    const comments = this.getCommentsForClo(stageEvaluations, clo.clo_code, ['GVHD']);
-
-    return { gvhdScore, stageAverage, comments };
+    const reviewerScore = stage==='M2' ? this.getAverageScoreForClo(stageEvaluations,clo.clo_code,['REVIEWER']) : null;
+    const outcome=detail.finalResult?.clo_outcomes?.find((o:any)=>o.code===clo.clo_code);
+    const stageAverage=(stage==='M1' ? outcome?.m1 : outcome?.m2) ?? null;
+    const comments = this.getCommentsForClo(stageEvaluations, clo.clo_code, stage==='M2'?['GVHD','REVIEWER']:['GVHD']);
+    return { gvhdScore, reviewerScore, stageAverage, comments };
   }
 
   private toPercentFraction(value: number): number {

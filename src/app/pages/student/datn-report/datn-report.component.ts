@@ -8,6 +8,7 @@ import { catchError } from 'rxjs/operators';
 import { WeeklyLogScheduleResponse } from '../../../core/models/base.model';
 
 @Component({
+  standalone: false,
   selector: 'app-datn-report',
   templateUrl: './datn-report.component.html',
   styleUrls: ['./datn-report.component.scss']

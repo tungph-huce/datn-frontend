@@ -1,6 +1,65 @@
+@import '../node_modules/@angular/cdk/overlay-prebuilt.css';
+@import '../node_modules/ng-zorro-antd/icon/style/index.min.css';
+@import '../node_modules/ng-zorro-antd/modal/style/index.min.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+.w-modal-dialog {
+  .ant-modal-content {
+    border-radius: 0.75rem;
+    overflow: hidden;
+  }
+
+  .ant-modal-body {
+    padding: 0;
+  }
+
+  .ant-modal-close {
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 8px;
+    color: #64748b;
+    line-height: 1;
+
+    &:hover {
+      color: #0f172a;
+      background-color: #e2e8f0;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #00429d;
+      outline-offset: 2px;
+    }
+  }
+
+  .ant-modal-close-x {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .ant-modal-close-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.cdk-overlay-backdrop.ant-modal-mask {
+  opacity: 1;
+}
 
 /* You can add global styles to this file, and also import other style files */
 @import url('https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=Inter:wght@400;500;600&display=swap');

@@ -3,6 +3,7 @@ import { MenuItem } from '../../core/config/menu.config';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
+  standalone: false,
   selector: 'app-sidebar',
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.scss']

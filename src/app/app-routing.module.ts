@@ -100,6 +100,7 @@ const routes: Routes = [
       { path: 'approval-requests', component: ApprovalRequestsComponent },
       { path: 'report-reviews', component: ReportReviewsComponent },
       { path: 'rubric-evaluation', component: RubricEvaluationComponent },
+      { path: 'reviewer-scoring', component: RubricEvaluationComponent, data: { reviewer: true } },
       { path: 'council-scoring', component: CouncilScoringComponent },
       { path: 'score-summary', component: ScoreSummaryComponent },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }

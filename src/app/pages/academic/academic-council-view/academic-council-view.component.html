@@ -1,0 +1,16 @@
+<div class="border-t border-slate-100 mt-6 pt-5">
+      <h3 class="text-sm font-semibold text-slate-700 mb-3">Hội đồng trong đợt</h3>
+      <div class="academic-table-wrap max-w-full overflow-auto rounded-lg border border-slate-200">
+        <table [class.empty-table]="!councils.length">
+          <thead><tr><th scope="col">Hội đồng</th><th scope="col">Lịch bảo vệ</th><th scope="col">Thành viên</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let c of councils">
+              <td class="font-medium text-slate-800">{{c.name}}</td>
+              <td>{{c.evaluation_date || 'Chưa xếp lịch'}}<div class="cell-subtitle mt-1 text-xs text-slate-400 [overflow-wrap:anywhere]">{{c.room || 'Chưa xếp phòng'}}</div></td>
+              <td><div *ngFor="let m of c.members" class="text-xs leading-relaxed">{{roleLabel(m.role)}}: {{m.full_name}} · {{degreeLabel(m.academic_degree)}}{{m.weight != null ? ' · ' + m.weight + '%' : ''}}</div></td>
+            </tr>
+            <tr *ngIf="!councils.length"><td colspan="3"><div class="empty-state grid justify-items-center gap-2 px-4 py-7 text-center text-[13px] text-slate-400"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">event_note</span><p>Chưa có hội đồng trong phạm vi đã chọn.</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>

@@ -1,35 +1,32 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewContainerRef } from '@angular/core';
+import { NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
+import { ModalResult } from '../../../core/models/modal-result.model';
+import { ApprovalRequestsViewComponent, ApprovalRequestsViewData, ApprovalRequestsRefresh } from './approval-requests-view/approval-requests-view.component';
 import { StudentCampaignService } from '../../../core/services/student-campaign.service';
-import { StudentCampaignResponse, WeeklyLogResponse, ReportSubmissionResponse } from '../../../core/models/base.model';
+import { StudentCampaignResponse } from '../../../core/models/base.model';
+import { ApprovalRequest, RequestType } from './approval-requests.models';
 import { WeeklyLogService } from '../../../core/services/weekly-log.service';
-import { forkJoin } from 'rxjs';
+import { forkJoin, Subject, takeUntil } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FinalReportService } from '../../../core/services/final-report.service';
-import { ToastService } from '../../../core/services/toast.service';
 import { CampaignService } from '../../../core/services/campaign.service';
 import { hasPendingDatnInfo, hasPendingDatnPlan } from '../../../core/utils/teacher-approval';
 
-type RequestType = 'DATN' | 'PLAN' | 'WEEKLY_LOG' | 'FINAL_REPORT';
-interface ApprovalRequest extends StudentCampaignResponse { weekly_log?: WeeklyLogResponse; report_submission?: ReportSubmissionResponse; }
-
 @Component({
+  standalone: false,
   selector: 'app-approval-requests',
   templateUrl: './approval-requests.component.html',
   styleUrls: ['./approval-requests.component.scss']
 })
-export class ApprovalRequestsComponent implements OnInit {
+export class ApprovalRequestsComponent implements OnInit, OnDestroy {
   isLoading = true;
-  isProcessing = false;
-  isExporting = false;
   loadError = false;
   requests: ApprovalRequest[] = [];
   filteredRequests: ApprovalRequest[] = [];
   
-  selectedRequest: ApprovalRequest | null = null;
-  requestType: RequestType | null = null;
+  private requestModal?: NzModalRef<ApprovalRequestsViewComponent, ModalResult<ApprovalRequestsRefresh>>;
+  private destroyed$ = new Subject<void>();
   filterType: RequestType | 'ALL' = 'ALL';
-  supervisorComment = '';
-  showModal = false;
   campaigns: any[] = [];
   activeCampaignIds = new Set<number>();
   activeCampaignsLoaded = false;
@@ -40,12 +37,13 @@ export class ApprovalRequestsComponent implements OnInit {
   
   constructor(
     private studentCampaignService: StudentCampaignService,
-    private toastService: ToastService,
     private campaignService: CampaignService,
     private weeklyLogService: WeeklyLogService,
     private route: ActivatedRoute,
     private router: Router,
-    private finalReportService: FinalReportService
+    private finalReportService: FinalReportService,
+    private modalService: NzModalService,
+    private viewContainerRef: ViewContainerRef
   ) {}
 
   ngOnInit(): void {
@@ -133,16 +131,42 @@ export class ApprovalRequestsComponent implements OnInit {
     this.filteredRequests = result;
   }
 
-  openRequest(req: ApprovalRequest) {
-    if (this.isProcessing) return;
-    if (req.report_submission) {
-      this.router.navigate(['/teacher/report-reviews'], { queryParams: { submission_id: req.report_submission.id } });
+  openRequest(request: ApprovalRequest): void {
+    if (this.requestModal) return;
+    if (request.report_submission) {
+      this.router.navigate(['/teacher/report-reviews'], { queryParams: { submission_id: request.report_submission.id } });
       return;
     }
-    this.selectedRequest = req;
-    this.requestType = this.getRequestType(req);
-    this.supervisorComment = req.weekly_log?.supervisor_comment || '';
-    this.showModal = true;
+    const modal = this.modalService.create<ApprovalRequestsViewComponent, ApprovalRequestsViewData, ModalResult<ApprovalRequestsRefresh>>({
+      nzTitle: '',
+      nzContent: ApprovalRequestsViewComponent,
+      nzData: {
+        request,
+        requestType: this.getRequestType(request),
+        campaignName: this.getCampaignName(request.campaign_id),
+        activeCampaignIds: this.activeCampaignIds,
+        activeCampaignsLoaded: this.activeCampaignsLoaded,
+        activeCampaignsError: this.activeCampaignsError
+      },
+      nzViewContainerRef: this.viewContainerRef,
+      nzFooter: null,
+      nzClassName: 'w-modal-dialog',
+      nzBodyStyle: { padding: '0' },
+      nzWidth: 672,
+      nzCentered: true,
+      nzClosable: true,
+      nzKeyboard: false,
+      nzMaskClosable: false,
+      nzOnCancel: instance => {
+        if (!instance.isProcessing) instance.closeModal();
+        return false;
+      }
+    });
+    this.requestModal = modal;
+    modal.afterClose.pipe(takeUntil(this.destroyed$)).subscribe(result => {
+      this.requestModal = undefined;
+      if (result?.Success || result?.data?.reload) this.loadRequests();
+    });
   }
 
   getRequestType(req: ApprovalRequest): RequestType {
@@ -160,78 +184,11 @@ export class ApprovalRequestsComponent implements OnInit {
     return !hasPendingDatnInfo(req) && hasPendingDatnPlan(req);
   }
 
-  closeModal() {
-    if (this.isProcessing) return;
-    this.showModal = false;
-    this.selectedRequest = null;
-    this.requestType = null;
-    this.supervisorComment = '';
-  }
+  closeModal(): void { this.requestModal?.getContentComponent().closeModal(); }
 
-  approve() {
-    if (!this.selectedRequest || !this.requestType || this.isProcessing || !this.isCampaignActive(this.selectedRequest.campaign_id)) return;
-    if (this.requestType === 'FINAL_REPORT') return;
-    
-    this.isProcessing = true;
-    const selected = this.selectedRequest;
-    const type = this.requestType;
-    const approval = type === 'WEEKLY_LOG' && selected.weekly_log
-      ? selected.weekly_log.revision == null
-        ? this.weeklyLogService.approveWeeklyLog(selected.weekly_log.id, this.supervisorComment.trim())
-        : this.weeklyLogService.approveWeeklyLog(selected.weekly_log.id, this.supervisorComment.trim(), selected.weekly_log.revision)
-      : type === 'PLAN'
-      ? this.studentCampaignService.approveDatnPlan(this.selectedRequest.id)
-      : this.studentCampaignService.approveDatnInfo(this.selectedRequest.id);
-    approval.subscribe({
-      next: () => {
-        this.toastService.success(type === 'WEEKLY_LOG' ? 'Đã xác nhận nhật ký tuần ' + selected.weekly_log!.week_number
-          : type === 'PLAN' ? 'Đã duyệt kế hoạch thực hiện ĐATN thành công!' : 'Đã duyệt Nhiệm vụ ĐATN (ĐATN-01) thành công!');
-        this.isProcessing = false;
-        
-        // Loại bỏ khỏi danh sách chờ
-        this.requests = this.requests.filter(r => r !== selected);
-        this.applyFilters();
-        
-        this.closeModal();
-      },
-      error: (err) => {
-        const msg = err.error?.message || err.message || 'Có lỗi xảy ra khi phê duyệt.';
-        this.toastService.error(msg);
-        this.isProcessing = false;
-        if (type === 'WEEKLY_LOG' && err.status === 409) {
-          this.closeModal();
-          this.loadRequests();
-        }
-      }
-    });
-  }
-
-  exportWeeklyLog(): void {
-    if (!this.selectedRequest || this.isExporting) return;
-    const selected = this.selectedRequest;
-    this.isExporting = true;
-    this.weeklyLogService.exportDocx(selected.id).subscribe({
-      next: blob => {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `DATN-02-${selected.student_code}.docx`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 10000);
-        this.isExporting = false;
-      },
-      error: () => {
-        this.isExporting = false;
-        this.toastService.error('Không thể xuất Mẫu ĐATN-02.');
-      }
-    });
-  }
-
-  reject() {
-    // Backend chưa hỗ trợ reject, tạm thời chỉ báo lỗi UI
-    const msg = 'Tính năng từ chối đang được phát triển.';
-    this.toastService.warning(msg);
+  ngOnDestroy(): void {
+    this.destroyed$.next();
+    this.destroyed$.complete();
+    this.requestModal?.destroy();
   }
 }

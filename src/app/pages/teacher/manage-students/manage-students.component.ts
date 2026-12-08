@@ -1,29 +1,24 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewContainerRef } from '@angular/core';
+import { Subject, takeUntil } from 'rxjs';
+import { NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
+import { ModalResult } from '../../../core/models/modal-result.model';
+import { ManageStudentsViewComponent, ManageStudentsViewData } from './manage-students-view/manage-students-view.component';
 import { StudentCampaignService } from '../../../core/services/student-campaign.service';
 import { StudentCampaignResponse } from '../../../core/models/base.model';
-import { ToastService } from '../../../core/services/toast.service';
 import { CampaignService } from '../../../core/services/campaign.service';
 
 @Component({
+  standalone: false,
   selector: 'app-manage-students',
   templateUrl: './manage-students.component.html',
   styleUrls: ['./manage-students.component.scss']
 })
-export class ManageStudentsComponent implements OnInit {
+export class ManageStudentsComponent implements OnInit, OnDestroy {
   isLoading = true;
-  isApproving = false;
   students: StudentCampaignResponse[] = [];
 
-  selectedStudent: StudentCampaignResponse | null = null;
-  showModal = false;
-
-  activeTab = 'company';
-
-  isLoadingTimeline = false;
-  milestones: any[] = [];
-  progressPercent = 0;
-  currentWeek = 1;
-  totalWeeks = 8;
+  private studentModal?: NzModalRef<ManageStudentsViewComponent, ModalResult>;
+  private destroyed$ = new Subject<void>();
 
   searchQuery = '';
   selectedStatus = '';
@@ -59,8 +54,9 @@ export class ManageStudentsComponent implements OnInit {
 
   constructor(
     private studentCampaignService: StudentCampaignService,
-    private toastService: ToastService,
-    private campaignService: CampaignService
+    private campaignService: CampaignService,
+    private modalService: NzModalService,
+    private viewContainerRef: ViewContainerRef
   ) { }
 
   ngOnInit(): void {
@@ -79,7 +75,7 @@ export class ManageStudentsComponent implements OnInit {
 
   loadMyStudents(): void {
     this.isLoading = true;
-    this.studentCampaignService.getMyAssignedStudents().subscribe({
+    this.studentCampaignService.getMyGuidedStudents().subscribe({
       next: (res) => {
         const data = Array.isArray(res) ? res : (res.data || res.payload || []);
         this.students = data.sort((a: StudentCampaignResponse, b: StudentCampaignResponse) => this.compareStudentsByName(a, b));
@@ -208,189 +204,36 @@ export class ManageStudentsComponent implements OnInit {
   }
 
   openReviewModal(student: StudentCampaignResponse): void {
-    this.selectedStudent = student;
-    this.showModal = true;
-    this.activeTab = 'company';
-    this.milestones = [];
-    this.progressPercent = 0;
-    this.currentWeek = 1;
-    this.isLoadingTimeline = true;
-
-    this.campaignService.getById(student.campaign_id).subscribe({
-      next: (camp) => {
-        this.calculateTimelineMilestones(camp, student);
-
-        let start: Date;
-        let end: Date;
-        if (camp.start_date && camp.end_date) {
-          const normalizedStart = camp.start_date.includes(' ') ? camp.start_date.replace(' ', 'T') : camp.start_date;
-          const normalizedEnd = camp.end_date.includes(' ') ? camp.end_date.replace(' ', 'T') : camp.end_date;
-          start = new Date(normalizedStart);
-          end = new Date(normalizedEnd);
-        } else {
-          const createdStr = student.created_at || new Date().toISOString();
-          const normalizedCreated = createdStr.includes(' ') ? createdStr.replace(' ', 'T') : createdStr;
-          start = new Date(normalizedCreated);
-          end = new Date(start.getTime() + 8 * 7 * 24 * 60 * 60 * 1000);
-        }
-
-        const now = new Date();
-        if (now < start) {
-          this.progressPercent = 0;
-          this.currentWeek = 1;
-        } else if (now > end) {
-          this.progressPercent = 100;
-          this.currentWeek = this.totalWeeks;
-        } else {
-          const totalMs = end.getTime() - start.getTime();
-          const elapsedMs = now.getTime() - start.getTime();
-          this.progressPercent = Math.min(100, Math.round((elapsedMs / totalMs) * 100));
-
-          const msInWeek = 7 * 24 * 60 * 60 * 1000;
-          this.currentWeek = Math.min(this.totalWeeks, Math.floor(elapsedMs / msInWeek) + 1);
-        }
-        this.isLoadingTimeline = false;
-      },
-      error: () => {
-        this.isLoadingTimeline = false;
+    if (this.studentModal) return;
+    const modal = this.modalService.create<ManageStudentsViewComponent, ManageStudentsViewData, ModalResult>({
+      nzTitle: '',
+      nzContent: ManageStudentsViewComponent,
+      nzData: { student, campaignActive: this.isCampaignActive(student.campaign_id) },
+      nzViewContainerRef: this.viewContainerRef,
+      nzFooter: null,
+      nzClassName: 'w-modal-dialog',
+      nzBodyStyle: { padding: '0' },
+      nzWidth: 672,
+      nzCentered: true,
+      nzClosable: true,
+      nzKeyboard: false,
+      nzMaskClosable: false,
+      nzOnCancel: instance => {
+        if (!instance.isApproving) instance.closeModal();
+        return false;
       }
+    });
+    this.studentModal = modal;
+    modal.afterClose.pipe(takeUntil(this.destroyed$)).subscribe(result => {
+      this.studentModal = undefined;
+      if (result?.Success) this.loadMyStudents();
     });
   }
 
-  calculateTimelineMilestones(camp: any, studentCampaign: any) {
-    const parseDate = (dateStr?: string) => {
-      if (!dateStr) return null;
-      const norm = dateStr.includes(' ') ? dateStr.replace(' ', 'T') : dateStr;
-      return new Date(norm);
-    };
-
-    const formatDateRange = (start: Date | null, end: Date | null): string => {
-      if (!start || !end) return 'Chưa cấu hình';
-      const pad = (n: number) => n.toString().padStart(2, '0');
-      return `${pad(start.getDate())}/${pad(start.getMonth() + 1)} - ${pad(end.getDate())}/${pad(end.getMonth() + 1)}`;
-    };
-
-    const now = new Date();
-    const status = studentCampaign.status;
-
-    const mConfigs = [
-      {
-        key: 'datn01',
-        title: 'Kê khai Nhiệm vụ ĐATN',
-        code: 'ĐATN-01',
-        description: 'Sinh viên kê khai đề tài, mục tiêu, phạm vi và sản phẩm ĐATN; GVHD xác nhận.',
-        startDate: parseDate(camp.m1_start_date),
-        deadline: parseDate(camp.m1_deadline),
-        isCompleted: ['DATN_APPROVED', 'IN_PROGRESS', 'M1_EVALUATED', 'M2_EVALUATED', 'M3_EVALUATED', 'COMPLETED'].includes(status),
-        isPending: status === 'DATN_DECLARED',
-        icon: 'assignment'
-      },
-      {
-        key: 'm1',
-        title: 'Đánh giá mốc M1 (đầu kỳ)',
-        code: 'M1',
-        description: 'GVHD đánh giá tiến độ đầu kỳ theo CLO/Rubric, lập phiếu đánh giá mốc M1 (ĐATN-03).',
-        startDate: parseDate(camp.m1_start_date),
-        deadline: parseDate(camp.m1_deadline),
-        isCompleted: ['M1_EVALUATED', 'M2_EVALUATED', 'M3_EVALUATED', 'COMPLETED'].includes(status),
-        isPending: status === 'IN_PROGRESS' || status === 'DATN_APPROVED',
-        icon: 'rate_review'
-      },
-      {
-        key: 'm2',
-        title: 'Đánh giá mốc M2 (giữa kỳ)',
-        code: 'M2',
-        description: 'GVHD đánh giá tiến độ giữa kỳ theo CLO/Rubric, lập phiếu đánh giá mốc M2 (ĐATN-04).',
-        startDate: parseDate(camp.m2_start_date),
-        deadline: parseDate(camp.m2_deadline),
-        isCompleted: ['M2_EVALUATED', 'M3_EVALUATED', 'COMPLETED'].includes(status),
-        isPending: status === 'M1_EVALUATED',
-        icon: 'rate_review'
-      },
-      {
-        key: 'final',
-        title: 'Nộp Báo cáo & Tổng hợp điểm',
-        code: 'ĐATN-08',
-        description: 'Sinh viên nộp báo cáo tổng kết; Khoa tổng hợp điểm CLO và duyệt kết quả ĐATN.',
-        startDate: parseDate(camp.m2_deadline),
-        deadline: parseDate(camp.end_date),
-        isCompleted: ['COMPLETED'].includes(status),
-        isPending: status === 'M2_EVALUATED',
-        icon: 'description'
-      }
-    ];
-
-    this.milestones = mConfigs.map(m => {
-      let state: 'LOCKED' | 'UPCOMING' | 'IN_PROGRESS' | 'OVERDUE' | 'PENDING' | 'COMPLETED' = 'LOCKED';
-      let stateLabel = 'Chưa mở';
-      let warningMessage = '';
-
-      if (m.isCompleted) {
-        state = 'COMPLETED';
-        stateLabel = 'Đã hoàn thành';
-      } else if (m.isPending) {
-        state = 'PENDING';
-        stateLabel = 'Đang chờ duyệt';
-      } else {
-        const start = m.startDate;
-        const deadline = m.deadline;
-
-        if (start && now < start) {
-          state = 'UPCOMING';
-          stateLabel = 'Sắp diễn ra';
-        } else if (start && deadline && now >= start && now <= deadline) {
-          state = 'IN_PROGRESS';
-          stateLabel = 'Đang diễn ra';
-          
-          const diffMs = deadline.getTime() - now.getTime();
-          const diffDays = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
-          if (diffDays <= 3 && diffDays >= 0) {
-            warningMessage = `Sắp hết hạn! Còn lại ${diffDays} ngày.`;
-          }
-        } else if (deadline && now > deadline) {
-          state = 'OVERDUE';
-          stateLabel = 'Đã quá hạn nộp';
-          warningMessage = 'Đã trễ hạn nộp!';
-        }
-      }
-
-      return {
-        ...m,
-        dateLabel: formatDateRange(m.startDate, m.deadline),
-        state,
-        stateLabel,
-        warningMessage
-      };
-    });
-  }
-
-  closeModal(): void {
-    this.showModal = false;
-    this.selectedStudent = null;
-  }
-
-  approveDatn(): void {
-    if (!this.selectedStudent) return;
-
-    this.isApproving = true;
-    this.studentCampaignService.approveDatnInfo(this.selectedStudent.id).subscribe({
-      next: () => {
-        this.toastService.success('Đã duyệt Nhiệm vụ ĐATN (ĐATN-01) thành công!');
-        this.isApproving = false;
-
-        // Update local status
-        if (this.selectedStudent) {
-          this.selectedStudent.status = 'DATN_APPROVED';
-        }
-
-        setTimeout(() => this.closeModal(), 1500);
-      },
-      error: (err: any) => {
-        const msg = err.error?.message || 'Có lỗi xảy ra khi duyệt.';
-        this.toastService.error(msg);
-        this.isApproving = false;
-      }
-    });
+  ngOnDestroy(): void {
+    this.destroyed$.next();
+    this.destroyed$.complete();
+    this.studentModal?.destroy();
   }
 
   getStatusBadgeClass(status: string): string {

@@ -1,23 +1,33 @@
-import { Component, OnInit } from '@angular/core';
-import { finalize } from 'rxjs/operators';
+import { Component, OnDestroy, OnInit, ViewContainerRef } from '@angular/core';
+import { NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
+import { ModalResult } from '../../../core/models/modal-result.model';
+import { ProgramManagementFormComponent, ProgramManagementFormData } from './program-management-form/program-management-form.component';
+import { Subject } from 'rxjs';
+import { finalize, takeUntil } from 'rxjs/operators';
 import { ToastService } from '../../../core/services/toast.service';
-import { TrainingProgram, TrainingProgramRequest, TrainingProgramService } from '../../../core/services/training-program.service';
+import { TrainingProgram, TrainingProgramService } from '../../../core/services/training-program.service';
 
 @Component({
+  standalone: false,
   selector: 'app-program-management',
-  templateUrl: './program-management.component.html'
+  templateUrl: './program-management.component.html',
+  styleUrls: ['./program-management.component.scss']
 })
-export class ProgramManagementComponent implements OnInit {
+export class ProgramManagementComponent implements OnInit, OnDestroy {
+  private readonly ownedModals = new Set<NzModalRef>();
+  private readonly modalTeardown$ = new Subject<void>();
   programs: TrainingProgram[] = [];
+
   query = '';
+
   isLoading = false;
+
   loadError = false;
-  isSaving = false;
+
   isDeleting = false;
-  isModalOpen = false;
-  editingProgram: TrainingProgram | null = null;
+
   deletingProgram: TrainingProgram | null = null;
-  form: TrainingProgramRequest = this.emptyForm();
+
   columns = [
     { key: 'code', label: 'Mã chương trình', width: '160px' },
     { key: 'name', label: 'Tên chương trình' },
@@ -25,8 +35,8 @@ export class ProgramManagementComponent implements OnInit {
     { key: 'in_use', label: 'Sử dụng', width: '130px' },
     { key: 'actions', label: 'Thao tác', width: '130px', align: 'center' }
   ];
-
-  constructor(private programService: TrainingProgramService, private toast: ToastService) {}
+  constructor(private programService: TrainingProgramService, private toast: ToastService,
+    private modalService: NzModalService, private viewContainerRef: ViewContainerRef) {}
 
   ngOnInit(): void {
     this.loadPrograms();
@@ -48,46 +58,13 @@ export class ProgramManagementComponent implements OnInit {
       }
     });
   }
-
-  openCreate(): void {
-    this.editingProgram = null;
-    this.form = this.emptyForm();
-    this.isModalOpen = true;
+  ngOnDestroy(): void {
+    this.closeOwnedModals();
+    this.modalTeardown$.complete();
   }
 
-  openEdit(program: TrainingProgram): void {
-    this.editingProgram = program;
-    this.form = { code: program.code, name: program.name, description: program.description || '', grading_type: program.grading_type };
-    this.isModalOpen = true;
-  }
-
-  closeModal(): void {
-    if (!this.isSaving) this.isModalOpen = false;
-  }
-
-  save(): void {
-    if (this.isSaving) return;
-    const request = { ...this.form, code: this.form.code.trim().toUpperCase(), name: this.form.name.trim(), description: this.form.description.trim() };
-    if (!/^[A-Z0-9][A-Z0-9_-]{0,49}$/.test(request.code)) {
-      this.toast.error('Mã chương trình tối đa 50 ký tự, chỉ gồm chữ không dấu, số, dấu gạch dưới hoặc gạch ngang.');
-      return;
-    }
-    if (!request.name || request.name.length > 255 || request.description.length > 1000) {
-      this.toast.error('Vui lòng nhập tên tối đa 255 ký tự và mô tả tối đa 1000 ký tự.');
-      return;
-    }
-    this.isSaving = true;
-    const action = this.editingProgram ? this.programService.update(this.editingProgram.id, request) : this.programService.create(request);
-    action.pipe(finalize(() => this.isSaving = false)).subscribe({
-      next: () => {
-        this.isModalOpen = false;
-        this.toast.success(this.editingProgram ? 'Cập nhật chương trình thành công.' : 'Thêm chương trình thành công.');
-        this.loadPrograms();
-      },
-      error: err => this.toast.error(err.message || 'Không thể lưu chương trình.')
-    });
-  }
-
+  openCreate(): void { this.openForm(null); }
+  openEdit(program: TrainingProgram): void { this.openForm(program); }
   closeDelete(): void {
     if (!this.isDeleting) this.deletingProgram = null;
   }
@@ -104,8 +81,30 @@ export class ProgramManagementComponent implements OnInit {
       error: err => this.toast.error(err.message || 'Không thể xóa chương trình.')
     });
   }
-
-  private emptyForm(): TrainingProgramRequest {
-    return { code: '', name: '', description: '', grading_type: 'STANDARD' };
+  private openForm(program: TrainingProgram | null): void {
+    const modal = this.modalService.create<ProgramManagementFormComponent, ProgramManagementFormData, ModalResult<TrainingProgram>>({
+      nzTitle: '',
+      nzViewContainerRef: this.viewContainerRef,
+      nzFooter: null,
+      nzClassName: 'w-modal-dialog',
+      nzCentered: true,
+      nzClosable: true,
+      nzKeyboard: false,
+      nzMaskClosable: false,
+      nzWidth: 672,
+      nzContent: ProgramManagementFormComponent,
+      nzData: { program },
+      nzOnCancel: instance => instance.isSaving ? false : undefined
+    });
+    this.ownedModals.add(modal);
+    modal.afterClose.pipe(
+      takeUntil(this.modalTeardown$), finalize(() => this.ownedModals.delete(modal))
+    ).subscribe(result => { if (result?.Success) this.loadPrograms(); });
+  }
+  private closeOwnedModals(): void {
+    const modals = [...this.ownedModals];
+    this.modalTeardown$.next();
+    modals.forEach(modal => modal.destroy());
+    this.ownedModals.clear();
   }
 }

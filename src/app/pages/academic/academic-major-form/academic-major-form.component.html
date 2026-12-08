@@ -1,0 +1,11 @@
+<div class="form-row major-form">
+      <label class="field">Mã ngành
+        <input [(ngModel)]="majorCode" placeholder="Ví dụ: CNPM">
+      </label>
+      <label class="field">Tên ngành
+        <input [(ngModel)]="majorName" placeholder="Nhập tên ngành đào tạo">
+      </label>
+      <button type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-primary" (click)="createMajor()" [disabled]="!departmentId || !majorName || !majorCode">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>Thêm ngành
+      </button>
+    </div>

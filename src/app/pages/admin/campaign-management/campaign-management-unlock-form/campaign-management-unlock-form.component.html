@@ -1,0 +1,67 @@
+<app-modal-content title="Mở khóa điểm đợt ĐATN" saveText="Xác nhận mở khóa" [busy]="isUnlocking" saveButtonClass="px-6 py-2 rounded bg-amber-600 hover:bg-amber-700 text-white" (close)="closeUnlockModal()" (save)="confirmUnlockGrade()">
+    <div class="space-y-4">
+        <!-- Campaign summary card -->
+        <div *ngIf="campaign" class="p-3.5 bg-amber-50/70 border border-amber-200 rounded-lg flex items-start gap-3">
+            <span class="material-symbols-outlined text-amber-600 text-[24px] mt-0.5">lock_open</span>
+            <div class="text-sm">
+                <p class="font-semibold text-slate-800">{{ campaign.name }}</p>
+                <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1">
+                    <span>Mã đợt: <b class="text-slate-700 font-mono">{{ campaign.code || '#' + campaign.id }}</b></span>
+                    <span>•</span>
+                    <span>Số lượng SV: <b class="text-slate-700">{{ campaign.student_count }} sinh viên</b></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Warning / Note -->
+        <div class="text-xs text-slate-500 bg-slate-50 p-3 rounded border border-slate-200 leading-relaxed">
+            <span class="font-semibold text-slate-700">Lưu ý:</span> Khi mở khóa, toàn bộ sinh viên trong đợt sẽ được mở khóa điểm theo mốc đã chọn để GVHD có thể nhập và cập nhật lại điểm. Cờ <b>Duyệt điểm tổng kết</b> sẽ được hoàn tác để đảm bảo điểm
+            số được tính toán lại chính xác nhất.
+        </div>
+
+        <!-- Stage selection (3 options) -->
+        <div class="flex flex-col gap-2">
+            <label class="font-label-md text-[13px] text-slate-700 font-medium">Chọn mốc cần mở khóa <span class="text-red-500">*</span></label>
+
+            <div class="space-y-2">
+                <!-- Option 1: M1 -->
+                <label class="flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all" [ngClass]="unlockStage === 'M1' ? 'border-amber-500 bg-amber-50/40 shadow-xs' : 'border-slate-200 hover:bg-slate-50'">
+          <input type="radio" name="unlockStage" value="M1" [(ngModel)]="unlockStage" class="mt-1 text-amber-600 focus:ring-amber-500"/>
+          <div>
+            <div class="text-sm font-semibold text-slate-800">Mốc M1 (đầu kỳ): Phiếu đánh giá mốc M1 (ĐATN-03)</div>
+            <div class="text-xs text-slate-500 mt-0.5">Mở khóa để GVHD có thể chỉnh sửa điểm đánh giá mốc M1 của sinh viên.</div>
+          </div>
+        </label>
+
+                <!-- Option 2: M2 -->
+                <label class="flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all" [ngClass]="unlockStage === 'M2' ? 'border-amber-500 bg-amber-50/40 shadow-xs' : 'border-slate-200 hover:bg-slate-50'">
+          <input type="radio" name="unlockStage" value="M2" [(ngModel)]="unlockStage" class="mt-1 text-amber-600 focus:ring-amber-500"/>
+          <div>
+            <div class="text-sm font-semibold text-slate-800">Mốc M2 (giữa kỳ): Phiếu đánh giá mốc M2 (ĐATN-04)</div>
+            <div class="text-xs text-slate-500 mt-0.5">Mở khóa để GVHD có thể chỉnh sửa điểm đánh giá mốc M2 của sinh viên.</div>
+          </div>
+        </label>
+
+                <!-- Option 3: ALL -->
+                <label class="flex gap-3 p-3 rounded-lg border cursor-pointer">
+                    <input type="radio" name="unlockStage" value="M3" [(ngModel)]="unlockStage" />
+                    <span>Mốc M3: Mở khóa phiếu chấm của hội đồng</span>
+                </label>
+                <label class="flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all" [ngClass]="unlockStage === 'ALL' ? 'border-amber-500 bg-amber-50/40 shadow-xs' : 'border-slate-200 hover:bg-slate-50'">
+          <input type="radio" name="unlockStage" value="ALL" [(ngModel)]="unlockStage" class="mt-1 text-amber-600 focus:ring-amber-500"/>
+          <div>
+            <div class="text-sm font-semibold text-slate-800">Cả 3 mốc: Toàn bộ quá trình đánh giá</div>
+            <div class="text-xs text-slate-500 mt-0.5">Mở khóa M1, M2 và M3 cho sinh viên thuộc đợt ĐATN này.</div>
+          </div>
+        </label>
+            </div>
+        </div>
+
+        <!-- Reason field -->
+        <div class="flex flex-col gap-1.5">
+            <label class="font-label-md text-[13px] text-slate-600">Lý do mở khóa <span class="text-slate-400 font-normal">(Tùy chọn)</span></label>
+            <textarea [(ngModel)]="unlockReason" class="w-full border border-slate-300 rounded px-3 py-2 text-[14px] focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 resize-y" placeholder="VD: Giảng viên hướng dẫn yêu cầu chỉnh sửa lại điểm CLO..."
+                rows="2"></textarea>
+        </div>
+    </div>
+</app-modal-content>

@@ -4,7 +4,7 @@ import { StudentCampaignService } from '../../../core/services/student-campaign.
 import { ToastService } from '../../../core/services/toast.service';
 import { LEGACY_QUESTIONS, SURVEY_RATINGS, surveyAnswers } from '../../../core/utils/survey-feedback';
 
-@Component({ selector: 'app-survey-student', templateUrl: './survey-student.component.html', styleUrls: ['./survey-student.component.scss'] })
+@Component({ standalone: false, selector: 'app-survey-student', templateUrl: './survey-student.component.html', styleUrls: ['./survey-student.component.scss'] })
 export class SurveyStudentComponent implements OnInit {
   isLoading = true; isSaving = false; loadError = false; isUnassigned = false;
   studentCampaignId: number | null = null;

@@ -1,0 +1,39 @@
+<!-- SUMMARY TAB -->
+<div>
+                    <div *ngIf="isSummaryLoading" class="py-10 text-center text-slate-500">Đang tải...</div>
+                    <div *ngIf="!isSummaryLoading" class="overflow-x-auto">
+                        <table class="w-full text-left border border-slate-200 text-[12px]">
+                            <thead>
+                                <tr class="bg-slate-100">
+                                    <th class="px-2 py-2 border border-slate-200">CLO</th>
+                                    <th class="px-2 py-2 border border-slate-200">Mô tả năng lực</th>
+                                    <th class="px-2 py-2 border border-slate-200 text-center">Trọng số αi</th>
+                                    <th class="px-2 py-2 border border-slate-200 text-center bg-blue-50">Điểm CLOi</th>
+                                    <th class="px-2 py-2 border border-slate-200 text-center bg-blue-50">Mức đạt</th>
+                                    <th class="px-2 py-2 border border-slate-200 text-center bg-blue-50">Đóng góp</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr *ngFor="let row of rows">
+                                    <td class="px-2 py-2 border border-slate-200 font-semibold">{{ row.criterion.id }}</td>
+                                    <td class="px-2 py-2 border border-slate-200">{{ row.criterion.description }}</td>
+                                    <td class="px-2 py-2 border border-slate-200 text-center">{{ row.criterion.alphaWeight }}%</td>
+                                    <td class="px-2 py-2 border border-slate-200 text-center">{{ formatSummaryScore(row.cloScore) }}</td>
+                                    <td class="px-2 py-2 border border-slate-200 text-center">{{ getScoreLevelName(row.cloScore) }}</td>
+                                    <td class="px-2 py-2 border border-slate-200 text-center">{{ formatSummaryContribution(row.contribution) }}</td>
+                                </tr>
+                                <tr *ngIf="rows.length === 0">
+                                    <td colspan="6" class="px-2 py-8 text-center text-slate-500">{{ emptyMessage }}</td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-slate-50 font-bold">
+                                    <td colspan="5" class="px-2 py-2 border border-slate-200 text-right">ĐIỂM HỌC PHẦN ĐATN (đủ M1, M2, M3)</td>
+                                    <td class="px-2 py-2 border border-slate-200 text-center text-[#00429D]">
+                                        {{ courseScore !== null ? (courseScore | number:'1.1-1') : '-' }}
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>

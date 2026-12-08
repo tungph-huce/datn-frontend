@@ -1,0 +1,9 @@
+<div *ngIf="row.can_review" class="space-y-3">
+          <label class="block text-sm font-medium text-slate-700" for="report-comment">Nhận xét của GVHD</label>
+          <textarea id="report-comment" aria-label="Nhận xét báo cáo" [(ngModel)]="comment" [disabled]="isProcessing" maxlength="2000" rows="4" class="w-full rounded-lg border p-3 text-sm" placeholder="Ghi rõ các nội dung cần sửa nếu yêu cầu sinh viên nộp lại."></textarea>
+          <div class="flex flex-wrap gap-3">
+            <button type="button" (click)="review('APPROVED')" [disabled]="isProcessing" class="rounded-lg bg-[#00429D] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Xác nhận báo cáo</button>
+            <button type="button" (click)="review('REVISION_REQUIRED')" [disabled]="isProcessing" class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 disabled:opacity-50">Yêu cầu chỉnh sửa</button>
+          </div>
+          <p class="text-xs text-slate-500">Xác nhận hồ sơ báo cáo được ghi riêng với điểm CLO tại các mốc đánh giá.</p>
+        </div>

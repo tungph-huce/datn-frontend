@@ -1,0 +1,15 @@
+<div class="form-panel mt-5 rounded-lg border border-slate-200 bg-slate-50 p-5 max-sm:p-4">
+      <h3 class="text-sm font-semibold text-slate-800">Phân công sinh viên &amp; cập nhật lịch</h3>
+      <p class="hint mt-1 text-xs font-normal leading-relaxed text-slate-500 mb-4">Chọn sinh viên tại bảng CLO phía trên, sau đó chọn hội đồng để phân công.</p>
+      <div class="form-grid md:grid-cols-2">
+        <label class="field">Hội đồng
+          <select [(ngModel)]="councilId"><option [ngValue]="null">Chọn hội đồng</option><option *ngFor="let c of councils" [ngValue]="c.id">{{c.name}}</option></select>
+        </label>
+        <button type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-secondary" (click)="assignCouncil()" [disabled]="!councilId">Gán hội đồng cho SV đã chọn</button>
+      </div>
+      <div class="form-grid md:grid-cols-2 xl:grid-cols-3 mt-4">
+        <label class="field">Đổi lịch bảo vệ<input type="datetime-local" [(ngModel)]="rescheduleDate"></label>
+        <label class="field">Phòng mới<input [(ngModel)]="rescheduleRoom" placeholder="Nhập phòng bảo vệ"></label>
+        <button type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-primary" (click)="reschedule()" [disabled]="!councilId || !rescheduleDate || !rescheduleRoom">Cập nhật lịch &amp; thông báo</button>
+      </div>
+    </div>

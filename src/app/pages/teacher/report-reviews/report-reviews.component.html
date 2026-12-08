@@ -24,33 +24,8 @@
         <p class="mt-1 text-xs font-medium text-[#00429D]">{{ statusLabel(row.submission.review_status) }}</p>
       </button>
     </section>
-    <section class="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-3" *ngIf="selected as row">
-      <div class="mb-4 border-b pb-4">
-        <h2 class="text-lg font-bold text-slate-900">{{ row.full_name }} — Lần nộp {{ row.submission.revision }}</h2>
-        <p class="mt-1 text-sm text-slate-500">{{ row.student_code }} · {{ row.class_name }} · {{ row.campaign_name }}</p>
-        <p class="mt-2 text-sm">{{ row.thesis_title }}</p>
-        <p class="mt-2 text-xs text-slate-500">Nộp lúc {{ row.submission.submitted_at | date:'dd/MM/yyyy HH:mm' }}</p>
-      </div>
-      <div class="mb-4 flex flex-wrap gap-2" *ngIf="history.length > 1"><button *ngFor="let version of history" (click)="select(version)" [disabled]="isProcessing" class="rounded border px-3 py-1 text-xs">Lần {{ version.submission.revision }} — {{ statusLabel(version.submission.review_status) }}</button></div>
-      <app-report-files [files]="row.submission.files"></app-report-files>
-      <div class="mt-5 space-y-3 rounded-lg bg-slate-50 p-4">
-        <p class="font-semibold text-slate-800">{{ statusLabel(row.submission.review_status) }}</p>
-        <ng-container *ngIf="row.can_review; else reviewed">
-          <label class="block text-sm font-medium text-slate-700" for="report-comment">Nhận xét của GVHD</label>
-          <textarea id="report-comment" aria-label="Nhận xét báo cáo" [(ngModel)]="comment" [disabled]="isProcessing" maxlength="2000" rows="4" class="w-full rounded-lg border p-3 text-sm" placeholder="Ghi rõ các nội dung cần sửa nếu yêu cầu sinh viên nộp lại."></textarea>
-          <div class="flex flex-wrap gap-3">
-            <button type="button" (click)="review('APPROVED')" [disabled]="isProcessing" class="rounded-lg bg-[#00429D] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Xác nhận báo cáo</button>
-            <button type="button" (click)="review('REVISION_REQUIRED')" [disabled]="isProcessing" class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 disabled:opacity-50">Yêu cầu chỉnh sửa</button>
-          </div>
-          <p class="text-xs text-slate-500">Xác nhận hồ sơ báo cáo được ghi riêng với điểm CLO tại các mốc đánh giá.</p>
-        </ng-container>
-        <ng-template #reviewed>
-          <p class="whitespace-pre-wrap text-sm text-slate-700">{{ row.submission.supervisor_comment || 'Chưa có nhận xét.' }}</p>
-          <p *ngIf="row.submission.reviewed_at" class="text-xs text-slate-500">{{ row.submission.reviewer_name }} · {{ row.submission.reviewed_at | date:'dd/MM/yyyy HH:mm' }}</p>
-          <a *ngIf="row.submission.review_status === 'APPROVED'" routerLink="/teacher/rubric-evaluation" class="inline-block text-sm font-medium text-[#00429D] underline">Mở đánh giá CLO theo lịch của đợt</a>
-          <p *ngIf="row.submission.review_status === 'PENDING'" class="text-sm text-slate-500">Hồ sơ hoặc đợt đã đóng, chỉ xem lại nội dung.</p>
-        </ng-template>
-      </div>
-    </section>
+    <app-report-reviews-view *ngIf="selected" class="lg:col-span-3 min-w-0" [row]="selected" [history]="history" [isProcessing]="isProcessing"
+      (select)="select($event)" (processingChange)="isProcessing=$event" (reviewed)="onReviewed($event)" (reload)="load()">
+    </app-report-reviews-view>
   </div>
 </div>

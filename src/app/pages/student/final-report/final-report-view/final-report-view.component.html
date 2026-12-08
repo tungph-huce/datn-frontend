@@ -1,0 +1,15 @@
+<section *ngIf="!isLoading && latestSubmission as submission" class="space-y-3 rounded-xl border border-blue-200 bg-blue-50 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-bold text-slate-900">Báo cáo lần {{ submission.revision }} — {{ reviewLabel(submission.review_status) }}</h3><button type="button" (click)="refresh.emit()" [disabled]="refreshDisabled" class="text-sm text-[#00429D] underline disabled:opacity-50">Cập nhật phản hồi</button></div>
+        <p class="text-xs text-slate-500">Nộp lúc {{ submission.submitted_at | date:'dd/MM/yyyy HH:mm' }}</p>
+        <p *ngIf="submission.supervisor_comment" class="whitespace-pre-wrap text-sm text-slate-800"><strong>Nhận xét của GVHD:</strong> {{ submission.supervisor_comment }}</p>
+        <p *ngIf="submission.reviewed_at" class="text-xs text-slate-500">{{ submission.reviewer_name }} · {{ submission.reviewed_at | date:'dd/MM/yyyy HH:mm' }}</p>
+        <p *ngIf="isReadOnly" class="text-sm text-slate-600">{{ submissionLockReason }}</p>
+        <p *ngIf="submission.review_status === 'REVISION_REQUIRED'" class="text-sm text-amber-900">Chỉnh sửa các nội dung GVHD yêu cầu, tải bản mới lên và chọn các tệp cần giữ lại rồi gửi lại báo cáo.</p>
+        <app-report-files *ngIf="!canAccess" [files]="submission.files"></app-report-files>
+    </section>
+    <details *ngFor="let old of submissions.slice(1)" class="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+        <summary class="cursor-pointer text-sm font-semibold text-slate-700">Lịch sử lần {{ old.revision }} — {{ reviewLabel(old.review_status) }}</summary>
+        <p class="my-3 whitespace-pre-wrap text-sm text-slate-700">{{ old.supervisor_comment || 'Chưa có nhận xét.' }}</p>
+        <p class="mb-3 text-xs text-slate-500">{{ old.reviewer_name }} {{ old.reviewed_at | date:'dd/MM/yyyy HH:mm' }}</p>
+        <app-report-files [files]="old.files"></app-report-files>
+    </details>

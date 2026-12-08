@@ -91,8 +91,8 @@
       <div class="flex items-center gap-3">
         <span class="section-number">02</span>
         <div>
-          <h3 id="weights-heading" class="font-semibold text-slate-900">Trọng số đánh giá chung</h3>
-          <p class="mt-1 text-xs text-slate-500">Trọng số mặc định được sử dụng khi tạo CLO mới.</p>
+          <h3 id="weights-heading" class="font-semibold text-slate-900">Trọng số đánh giá theo quy định</h3>
+          <p class="mt-1 text-xs text-slate-500">Cố định M1 20%, M2 30%, M3 50% theo Điều 27.2b.</p>
         </div>
       </div>
       <span class="status-pill" [ngClass]="isStageWeightValid ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'">
@@ -100,6 +100,9 @@
         Tổng {{ totalStageWeight }}%
       </span>
     </div>
+    <p *ngIf="hasNonStandardWeights" class="mx-5 mt-5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 sm:mx-6" role="status">
+      Bộ đang tham khảo có trọng số khác quy định. Khi lưu bộ mới, hệ thống áp dụng M1 20%, M2 30%, M3 50% cho tất cả CLO.
+    </p>
     <div class="grid gap-6 p-5 sm:p-6 xl:grid-cols-[1fr_260px]">
       <div>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -108,7 +111,7 @@
             <span class="mt-2 block text-sm font-semibold text-slate-800">M1</span>
             <span class="mt-3 flex items-center gap-2">
               <input #stageM1 class="control weight-input" type="number" min="0" max="100" step="0.01" aria-label="Trọng số M1 chung"
-                     [ngModel]="m1Weight" (ngModelChange)="onStageWeightChange(1, $event, stageM1)" [disabled]="isSaving">
+                     [ngModel]="m1Weight" (ngModelChange)="onStageWeightChange(1, $event, stageM1)" readonly [disabled]="isSaving">
               <span class="font-medium text-slate-400">%</span>
             </span>
           </label>
@@ -117,7 +120,7 @@
             <span class="mt-2 block text-sm font-semibold text-slate-800">M2</span>
             <span class="mt-3 flex items-center gap-2">
               <input #stageM2 class="control weight-input" type="number" min="0" max="100" step="0.01" aria-label="Trọng số M2 chung"
-                     [ngModel]="m2Weight" (ngModelChange)="onStageWeightChange(2, $event, stageM2)" [disabled]="isSaving">
+                     [ngModel]="m2Weight" (ngModelChange)="onStageWeightChange(2, $event, stageM2)" readonly [disabled]="isSaving">
               <span class="font-medium text-slate-400">%</span>
             </span>
           </label>
@@ -126,7 +129,7 @@
             <span class="mt-2 block text-sm font-semibold text-slate-800">M3</span>
             <span class="mt-3 flex items-center gap-2">
               <input #stageM3 class="control weight-input" type="number" min="0" max="100" step="0.01" aria-label="Trọng số M3 chung"
-                     [ngModel]="m3Weight" (ngModelChange)="onStageWeightChange(3, $event, stageM3)" [disabled]="isSaving">
+                     [ngModel]="m3Weight" (ngModelChange)="onStageWeightChange(3, $event, stageM3)" readonly [disabled]="isSaving">
               <span class="font-medium text-slate-400">%</span>
             </span>
           </label>
@@ -139,10 +142,10 @@
         </div>
       </div>
       <div class="rounded-xl bg-slate-50 p-4">
-        <span class="material-symbols-outlined text-[22px] text-[#00429d]" aria-hidden="true">balance</span>
-        <h4 class="mt-2 text-sm font-semibold text-slate-700">Tự động cân bằng</h4>
-        <p class="mt-2 text-xs leading-relaxed text-slate-500">Tổng M1 + M2 + M3 luôn bằng 100%. Khi thay đổi một mốc, các trọng số còn lại tự điều chỉnh.</p>
-        <p class="mt-3 text-xs text-slate-500">Bạn có thể điều chỉnh riêng cho từng CLO bên dưới.</p>
+        <span class="material-symbols-outlined text-[22px] text-[#00429d]" aria-hidden="true">lock</span>
+        <h4 class="mt-2 text-sm font-semibold text-slate-700">Tỷ lệ cố định</h4>
+        <p class="mt-2 text-xs leading-relaxed text-slate-500">M1 20%, M2 30%, M3 50% được áp dụng thống nhất cho tất cả CLO.</p>
+        <p class="mt-3 text-xs text-slate-500">Phải hoàn thành đánh giá và khóa M3 trước khi công nhận hoàn thành học phần.</p>
       </div>
     </div>
   </section>
@@ -260,15 +263,15 @@
             </div>
             <label class="field">M1 (%)
               <input #cloM1 type="number" min="0" max="100" step="0.01" [attr.aria-label]="'Trọng số M1 ' + clo.clo_code" class="control"
-                     [ngModel]="clo.m1_weight" (ngModelChange)="onStageWeightChange(1, $event, cloM1, clo)" [disabled]="isSaving">
+                     [ngModel]="clo.m1_weight" (ngModelChange)="onStageWeightChange(1, $event, cloM1, clo)" readonly [disabled]="isSaving">
             </label>
             <label class="field">M2 (%)
               <input #cloM2 type="number" min="0" max="100" step="0.01" [attr.aria-label]="'Trọng số M2 ' + clo.clo_code" class="control"
-                     [ngModel]="clo.m2_weight" (ngModelChange)="onStageWeightChange(2, $event, cloM2, clo)" [disabled]="isSaving">
+                     [ngModel]="clo.m2_weight" (ngModelChange)="onStageWeightChange(2, $event, cloM2, clo)" readonly [disabled]="isSaving">
             </label>
             <label class="field">M3 (%)
               <input #cloM3 type="number" min="0" max="100" step="0.01" [attr.aria-label]="'Trọng số M3 ' + clo.clo_code" class="control"
-                     [ngModel]="clo.m3_weight" (ngModelChange)="onStageWeightChange(3, $event, cloM3, clo)" [disabled]="isSaving">
+                     [ngModel]="clo.m3_weight" (ngModelChange)="onStageWeightChange(3, $event, cloM3, clo)" readonly [disabled]="isSaving">
             </label>
           </div>
           <p class="mt-3 text-xs text-slate-400">Alpha là tỷ trọng của CLO trong bộ chuẩn đầu ra. Tổng Alpha của tất cả CLO cần bằng 100%.</p>

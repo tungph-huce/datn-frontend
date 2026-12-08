@@ -5,6 +5,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { CampaignResponse } from '../../../core/models/base.model';
 
 @Component({
+  standalone: false,
   selector: 'app-general-dashboard',
   templateUrl: './general-dashboard.component.html',
   styleUrls: ['./general-dashboard.component.scss']

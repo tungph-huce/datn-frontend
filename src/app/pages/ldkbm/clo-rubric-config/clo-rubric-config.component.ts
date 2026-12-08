@@ -8,8 +8,10 @@ import { CampaignResponse, DepartmentResponse } from '../../../core/models/base.
 import { AuthService } from '../../../core/services/auth.service';
 import { DepartmentService } from '../../../core/services/department.service';
 import { TrainingProgram, TrainingProgramService } from '../../../core/services/training-program.service';
+import { MILESTONE_WEIGHTS, hasRequiredMilestoneWeights } from '../../../core/config/milestone-weights';
 
 @Component({
+  standalone: false,
   selector: 'app-clo-rubric-config',
   templateUrl: './clo-rubric-config.component.html',
   styleUrls: ['./clo-rubric-config.component.scss']
@@ -17,7 +19,8 @@ import { TrainingProgram, TrainingProgramService } from '../../../core/services/
 export class CloRubricConfigComponent implements OnInit {
   departments: DepartmentResponse[] = [];
   isLoadingDepartments = false;
-  majors:any[]=[]; majorId:number|null=null; cohort='68'; m3Weight=50;
+  majors:any[]=[]; majorId:number|null=null; cohort='68'; m3Weight: number = MILESTONE_WEIGHTS.m3;
+  hasNonStandardWeights = false;
   isLoading = false;
   isSaving = false;
       campaigns: CampaignResponse[] = [];
@@ -29,8 +32,8 @@ export class CloRubricConfigComponent implements OnInit {
   isLoadingPrograms = false;
   programLoadError = false;
   completionRule = '';
-  m1Weight: number = 20;
-  m2Weight: number = 30;
+  m1Weight: number = MILESTONE_WEIGHTS.m1;
+  m2Weight: number = MILESTONE_WEIGHTS.m2;
 
   cloSets: any[] = [];
   selectedCloSetId: number | null = null;
@@ -125,6 +128,7 @@ export class CloRubricConfigComponent implements OnInit {
     
     this.isLoading = true;
     this.programId = null;
+    this.hasNonStandardWeights = false;
     this.showConfig = false;
     this.hasDefinedCloCount = false;
     this.hasExistingConfig = false;
@@ -140,9 +144,10 @@ export class CloRubricConfigComponent implements OnInit {
         this.completionRule = res.completion_rule || '';
         this.currentCloSetId = res.clo_set_id || null;
 
-        if (res.m1_weight !== undefined) this.m1Weight = res.m1_weight;
-        if (res.m2_weight !== undefined) this.m2Weight = res.m2_weight;
-        this.m3Weight=res.m3_weight ?? 0;
+        this.hasNonStandardWeights = !hasRequiredMilestoneWeights(res.m1_weight, res.m2_weight, res.m3_weight);
+        this.m1Weight = MILESTONE_WEIGHTS.m1;
+        this.m2Weight = MILESTONE_WEIGHTS.m2;
+        this.m3Weight = MILESTONE_WEIGHTS.m3;
         if (this.departmentCampaignId) {
           this.loadCloSets();
           this.loadCloConfigs();
@@ -203,12 +208,9 @@ export class CloRubricConfigComponent implements OnInit {
         
         if (data.length > 0) {
           this.clos = data.map((clo: any) => {
-            clo.m1_weight = clo.m1_weight ?? this.m1Weight;
-            clo.m2_weight = clo.m2_weight ?? this.m2Weight;
-            if (clo.rubrics) {
-              clo.rubrics.sort((a: any, b: any) => a.score_level - b.score_level);
-            }
-            return clo;
+            this.hasNonStandardWeights ||= !hasRequiredMilestoneWeights(clo.m1_weight, clo.m2_weight, clo.m3_weight);
+            return { ...clo, m1_weight: MILESTONE_WEIGHTS.m1, m2_weight: MILESTONE_WEIGHTS.m2, m3_weight: MILESTONE_WEIGHTS.m3,
+              rubrics: [...(clo.rubrics || [])].sort((a: any, b: any) => a.score_level - b.score_level) };
           });
           this.selectedCloIndex = 0;
           this.showConfig = true; // Auto show if existing configs exist
@@ -221,12 +223,6 @@ export class CloRubricConfigComponent implements OnInit {
           this.hasExistingConfig = false;
         }
         
-        // Tự động phân bổ lại tổng điểm (nếu chưa lưu weight nào)
-        if (this.clos.length > 0 && this.m1Weight === 0 && this.m2Weight === 0 && this.m3Weight === 0) {
-          this.m1Weight = 50;
-          this.m2Weight = 50;
-        }
-
         this.isLoading = false;
       },
       error: (err) => {
@@ -238,7 +234,8 @@ export class CloRubricConfigComponent implements OnInit {
 
   startCreatingNew(): void {
     this.showConfig = true;
-    this.m1Weight=20;this.m2Weight=30;this.m3Weight=50;
+    this.m1Weight=MILESTONE_WEIGHTS.m1;this.m2Weight=MILESTONE_WEIGHTS.m2;this.m3Weight=MILESTONE_WEIGHTS.m3;
+    this.hasNonStandardWeights = false;
     this.hasDefinedCloCount = false;
     this.newCloSetName = '';
     this.clos = [];
@@ -280,9 +277,9 @@ export class CloRubricConfigComponent implements OnInit {
       required_for_completion: index === 1 || index === 2,
       description: '',
       alpha_weight: 0,
-      m1_weight: this.m1Weight,
-      m2_weight: this.m2Weight,
-      m3_weight: this.m3Weight,
+      m1_weight: MILESTONE_WEIGHTS.m1,
+      m2_weight: MILESTONE_WEIGHTS.m2,
+      m3_weight: MILESTONE_WEIGHTS.m3,
       gvhd_beta: 100,
       rubrics: [0,1,2,3,4].map(level=>({score_level:level,description:`Mức ${level}`}))
     };
@@ -323,7 +320,7 @@ export class CloRubricConfigComponent implements OnInit {
     if (this.isLoading) return 'Đang tải cấu hình của đợt ĐATN đã chọn.';
     if (this.clos.length === 0) return 'Tạo danh sách CLO để bắt đầu cấu hình.';
     if (!this.isAlphaWeightValid) return 'Điều chỉnh tổng Alpha về 100% hoặc chọn Chia đều Alpha.';
-    if (!this.isStageWeightValid || !this.areCloStageWeightsValid) return 'Kiểm tra tổng trọng số M1 + M2 + M3: cần bằng 100%.';
+    if (!this.isStageWeightValid || !this.areCloStageWeightsValid) return 'Trọng số M1 / M2 / M3 phải lần lượt là 20% / 30% / 50%.';
     if (!this.isProgramValid) return 'Chọn chương trình đào tạo để tiếp tục lưu.';
     return 'Trọng số hợp lệ. Kiểm tra thông tin trước khi lưu bộ CLO mới.';
   }
@@ -345,37 +342,13 @@ export class CloRubricConfigComponent implements OnInit {
   }
 
   onStageWeightChange(stage: 1 | 2 | 3, value: number | null, input: HTMLInputElement, clo?: CloItem): void {
-    const weights = clo
-      ? [clo.m1_weight, clo.m2_weight, clo.m3_weight ?? 0]
-      : [this.m1Weight, this.m2Weight, this.m3Weight];
-    // Work in hundredths of a percent to keep the total exact with decimal inputs.
-    const units = (weight: number | null): number => Number.isFinite(weight)
-      ? Math.round(Math.max(0, Math.min(100, weight!)) * 100) : 0;
-    const changed = stage - 1;
-    // Balance M3 when editing M1/M2, and balance M2 when editing M3.
-    const balanced = stage === 3 ? 1 : 2;
-    const preserved = 3 - changed - balanced;
-    const result = weights.map(units);
-    result[changed] = units(value);
-    result[preserved] = Math.min(result[preserved], 10000 - result[changed]);
-    result[balanced] = 10000 - result[changed] - result[preserved];
-    const [m1, m2, m3] = result.map(weight => weight / 100);
-    if (clo) {
-      clo.m1_weight = m1;
-      clo.m2_weight = m2;
-      clo.m3_weight = m3;
-    } else {
-      this.m1Weight = m1;
-      this.m2Weight = m2;
-      this.m3Weight = m3;
-    }
-    // Also correct the displayed input if clamping leaves the model unchanged.
-    if (value !== result[changed] / 100) input.value = String(result[changed] / 100);
+    // Read-only fields also restore their canonical value if an input event is dispatched programmatically.
+    const expected = [MILESTONE_WEIGHTS.m1, MILESTONE_WEIGHTS.m2, MILESTONE_WEIGHTS.m3][stage - 1];
+    input.value = String(expected);
   }
 
   private stageWeightsValid(weights: number[]): boolean {
-    return weights.every(weight => Number.isFinite(weight) && weight >= 0 && weight <= 100)
-      && Math.abs(weights.reduce((sum, weight) => sum + weight, 0) - 100) <= 0.00001;
+    return hasRequiredMilestoneWeights(weights[0], weights[1], weights[2]);
   }
 
   applyPreset(clo: CloItem, presetType: string): void {
@@ -432,7 +405,7 @@ export class CloRubricConfigComponent implements OnInit {
       totalAlpha += clo.alpha_weight || 0;
 
       if (!this.stageWeightsValid([clo.m1_weight, clo.m2_weight, clo.m3_weight ?? 0])) {
-        this.showError(`Tổng trọng số M1 + M2 + M3 của ${clo.clo_code} phải bằng 100%.`);
+        this.showError(`Trọng số M1 / M2 / M3 của ${clo.clo_code} phải lần lượt là 20% / 30% / 50%.`);
         return;
       }
 
@@ -462,7 +435,7 @@ export class CloRubricConfigComponent implements OnInit {
     }
 
     if (!this.isStageWeightValid) {
-      this.showError('Tổng trọng số mốc M1, M2 và M3 phải bằng 100%.');
+      this.showError('Trọng số M1 / M2 / M3 phải lần lượt là 20% / 30% / 50%.');
       return;
     }
 

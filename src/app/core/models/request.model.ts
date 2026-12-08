@@ -34,6 +34,7 @@ export interface ImportStudentRequest {
 }
 
 export interface AssignItem {
+  primary_gvhd_id?: number | null;
   student_campaign_id: number;
   gvhd_ids?: number[];
   committee_id?: number;

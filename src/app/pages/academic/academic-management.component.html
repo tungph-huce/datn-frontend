@@ -1,7 +1,7 @@
 <div class="academic-page mx-auto grid max-w-[1440px] gap-6 max-sm:gap-4">
   <header>
     <p class="text-xs font-semibold text-[#00429D] mb-2">QUẢN LÝ HỌC VỤ</p>
-    <h1 class="text-2xl font-bold text-slate-800">{{ isLdkbm ? 'CLO sinh viên & Hội đồng M3' : 'Ngành, CLO sinh viên & Hội đồng M3' }}</h1>
+    <h1 class="text-2xl font-bold text-slate-800">{{ isLdkbm ? 'CLO sinh viên, phản biện M2 & Hội đồng M3' : 'Ngành, CLO sinh viên, phản biện M2 & Hội đồng M3' }}</h1>
     <p class="text-sm text-slate-500 mt-2">{{ isLdkbm ? 'Quản lý chuẩn đầu ra (CLO) và hội đồng đánh giá theo từng đợt ĐATN.' : 'Quản lý ngành đào tạo, chuẩn đầu ra và hội đồng đánh giá theo từng đợt ĐATN.' }}</p>
   </header>
 
@@ -48,17 +48,7 @@
       <span class="material-symbols-outlined text-[18px]" aria-hidden="true">school</span>
       <p>{{departmentId ? 'Nhóm chuyên môn chưa có ngành đào tạo.' : 'Chọn nhóm chuyên môn để xem danh sách ngành.'}}</p>
     </div>
-    <div class="form-row major-form">
-      <label class="field">Mã ngành
-        <input [(ngModel)]="majorCode" placeholder="Ví dụ: CNPM">
-      </label>
-      <label class="field">Tên ngành
-        <input [(ngModel)]="majorName" placeholder="Nhập tên ngành đào tạo">
-      </label>
-      <button type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-primary" (click)="createMajor()" [disabled]="!departmentId || !majorName || !majorCode">
-        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>Thêm ngành
-      </button>
-    </div>
+    <app-academic-major-form [departmentId]="departmentId" (saved)="load()"></app-academic-major-form>
   </section>
 
   <section class="academic-card min-w-0 rounded-xl border border-slate-200 bg-white p-6 max-sm:p-4" aria-labelledby="academic-clo">
@@ -69,24 +59,7 @@
         <p class="hint mt-1 text-xs font-normal leading-relaxed text-slate-500">Khóa được lấy từ hai chữ số cuối MSSV. Tạo bộ CLO tại mục “Cấu hình CLO &amp; Rubric” trước khi gán.</p>
       </div>
     </div>
-    <div class="form-row clo-form">
-      <label class="field">Ngành
-        <select [(ngModel)]="majorId" (ngModelChange)="setId=null">
-          <option [ngValue]="null">Chọn ngành</option>
-          <option *ngFor="let m of majors" [ngValue]="m.id">{{m.name}}</option>
-        </select>
-      </label>
-      <label class="field">Khóa
-        <input [(ngModel)]="cohort" maxlength="2" (ngModelChange)="setId=null" placeholder="68">
-      </label>
-      <label class="field">Bộ CLO
-        <select [(ngModel)]="setId">
-          <option [ngValue]="null">Chọn bộ đúng ngành / khóa</option>
-          <option *ngFor="let s of matchingSets" [ngValue]="s.id">{{s.name}}</option>
-        </select>
-      </label>
-      <button type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-primary" (click)="bind()" [disabled]="!setId || !campaignId">Gán vào đợt</button>
-    </div>
+    <app-academic-clo-binding-form [campaignId]="campaignId" [majors]="majors" [sets]="sets" (saved)="load()"></app-academic-clo-binding-form>
     <div *ngIf="bindings.length" class="mt-4 flex flex-wrap gap-2">
       <span *ngFor="let b of bindings" class="rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-800">
         {{majorLabel(b.major_id)}} · K{{b.cohort}} → {{setName(b.clo_set_id)}}
@@ -106,7 +79,13 @@
             <td><div class="font-medium text-slate-800">{{s.full_name}}</div><div class="cell-subtitle mt-1 text-xs text-slate-400 [overflow-wrap:anywhere]">{{s.student_code}}</div></td>
             <td>{{s.major_name || 'Chưa cập nhật'}}<div class="cell-subtitle mt-1 text-xs text-slate-400 [overflow-wrap:anywhere]">Khóa {{s.cohort || '—'}}</div></td>
             <td>{{setName(s.clo_set_id)}}</td>
-            <td class="text-right"><button type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-secondary whitespace-nowrap" (click)="assignClo(s)">Gán CLO theo đợt / khóa</button></td>
+            <td class="text-right reviewer-assignment" [class.is-assigned]="!!s.m2_reviewer_id">
+              <div class="flex flex-wrap justify-end gap-2">
+                <button type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-secondary whitespace-nowrap" (click)="assignClo(s)">Gán CLO theo đợt / khóa</button>
+                <button type="button" class="btn reviewer-assignment-button whitespace-nowrap" (click)="editReviewer(s)">{{s.m2_reviewer_id ? 'Xem / đổi phản biện M2' : 'Phân công phản biện M2'}}</button>
+              </div>
+              <p class="mt-2 text-xs font-medium reviewer-assignment-label">{{s.m2_reviewer_id ? 'Đã phân công phản biện M2 · ' + (s.m2_gvhd_weight ?? 50) + '% / ' + (s.m2_reviewer_weight ?? 50) + '%' : 'Chưa phân công phản biện M2'}}</p>
+            </td>
           </tr>
           <tr *ngIf="!students.length"><td colspan="5"><div class="empty-state grid justify-items-center gap-2 px-4 py-7 text-center text-[13px] text-slate-400"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">groups</span><p>Chưa có sinh viên trong phạm vi đã chọn.</p></div></td></tr>
         </tbody>
@@ -142,27 +121,7 @@
       </table>
     </div>
 
-    <div class="form-panel mt-5 rounded-lg border border-slate-200 bg-slate-50 p-5 max-sm:p-4">
-      <h3 class="text-sm font-semibold text-slate-800">Thêm người hướng dẫn ngoài trường</h3>
-      <p class="hint mt-1 text-xs font-normal leading-relaxed text-slate-500 mb-4">Tạo tài khoản và mời người hướng dẫn từ đơn vị bên ngoài vào đợt đang chọn.</p>
-      <div class="form-grid md:grid-cols-2 xl:grid-cols-3">
-        <label class="field">Họ tên<input [(ngModel)]="external.full_name" placeholder="Nhập họ và tên"></label>
-        <label class="field">Email đăng nhập<input type="email" [(ngModel)]="external.email" placeholder="Nhập địa chỉ email"></label>
-        <label class="field">Đơn vị<input [(ngModel)]="external.organization" placeholder="Tên cơ quan / tổ chức"></label>
-        <label class="field">Chức danh<input [(ngModel)]="external.position" placeholder="Nhập chức danh"></label>
-        <label class="field">Chuyên môn<input [(ngModel)]="external.expertise" placeholder="Lĩnh vực chuyên môn"></label>
-        <label class="field">Điện thoại<input type="tel" [(ngModel)]="external.phone" placeholder="Số điện thoại liên hệ"></label>
-        <label class="field">Trình độ
-          <select [(ngModel)]="external.academic_degree"><option value="THAC_SI">Thạc sĩ (hướng dẫn độc lập)</option><option value="TIEN_SI">Tiến sĩ</option><option value="DAI_HOC">Đại học (chỉ ủy viên Hội đồng)</option></select>
-        </label>
-        <label class="field">Mật khẩu ban đầu<input type="password" autocomplete="new-password" [(ngModel)]="external.password" placeholder="Tối thiểu 10 ký tự"></label>
-      </div>
-      <div class="flex justify-end mt-4">
-        <button type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-primary" (click)="addExternal()" [disabled]="!departmentId || !campaignId || !external.full_name || !external.email || !external.organization || external.password.length < 10">
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>Tạo tài khoản người hướng dẫn
-        </button>
-      </div>
-    </div>
+    <app-academic-external-supervisor-form [departmentId]="departmentId" [campaignId]="campaignId" (saved)="search()"></app-academic-external-supervisor-form>
   </section>
 
   <section class="academic-card min-w-0 rounded-xl border border-slate-200 bg-white p-6 max-sm:p-4" aria-labelledby="academic-councils">
@@ -174,65 +133,10 @@
       </div>
       <span class="count-pill shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-500">{{councils.length}} hội đồng</span>
     </div>
-    <div class="rounded-lg border border-blue-100 bg-blue-50 p-4 mb-5">
-      <p class="text-xs leading-relaxed text-blue-900">Hội đồng có ít nhất 3 thành viên và bao gồm GVHD của sinh viên. Chủ tịch là GV cơ hữu có học vị tiến sĩ; Thư ký là GV cơ hữu từ thạc sĩ; ủy viên từ thạc sĩ hoặc chuyên gia từ đại học (Điều 15.3).</p>
-      <p class="text-xs leading-relaxed text-blue-900 mt-2">Trọng số γj để trống sẽ chia đều. Nếu nhập, cần nhập cho tất cả thành viên với tổng 100% (Điều 27.1). Lịch bảo vệ phải công bố trước tối thiểu 5 ngày (Điều 15.4).</p>
-    </div>
-    <div class="form-grid md:grid-cols-2 xl:grid-cols-3 mb-5">
-      <label class="field">Tên hội đồng<input [(ngModel)]="councilName" placeholder="Nhập tên hội đồng"></label>
-      <label class="field">Thời gian bảo vệ<input type="datetime-local" [(ngModel)]="councilDate"></label>
-      <label class="field">Phòng<input [(ngModel)]="councilRoom" placeholder="Ví dụ: P.301"></label>
-    </div>
-    <h3 class="text-sm font-semibold text-slate-700 mb-3">Thành viên hội đồng</h3>
-    <div class="grid gap-3">
-      <div *ngFor="let m of memberRows; let i = index" class="member-row">
-        <label class="field member-person">Thành viên {{i + 1}}
-          <select [(ngModel)]="m.user_id"><option [ngValue]="null">Chọn thành viên</option><option *ngFor="let t of teachers" [ngValue]="t.id">{{t.full_name}} · {{degreeLabel(t.academic_degree)}} — {{t.email}}</option></select>
-        </label>
-        <label class="field">Vai trò
-          <select [(ngModel)]="m.role"><option value="PRESIDENT">Chủ tịch</option><option value="SECRETARY">Thư ký</option><option value="MEMBER">Ủy viên</option></select>
-        </label>
-        <label class="field">γj (%)<input type="number" min="0" max="100" step="0.1" [(ngModel)]="m.weight" placeholder="Đều"></label>
-        <button *ngIf="memberRows.length > 3" type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-secondary btn-icon w-[42px] !p-0" (click)="memberRows.splice(i,1)" [attr.aria-label]="'Bỏ thành viên ' + (i + 1)"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span></button>
-      </div>
-    </div>
-    <p class="hint mt-1 text-xs font-normal leading-relaxed text-slate-500 mt-3" *ngIf="weightTotal() !== null">Tổng trọng số γj: <strong [class.text-red-600]="weightTotal() !== 100" [class.text-emerald-600]="weightTotal() === 100">{{weightTotal()}}%</strong> / 100%</p>
-    <div class="flex flex-wrap justify-between gap-3 mt-4">
-      <button type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-secondary" (click)="memberRows.push({user_id:null,role:'MEMBER',weight:null})"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>Thêm thành viên</button>
-      <button type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-primary" (click)="createCouncil()" [disabled]="!dcId || !councilName"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">groups</span>Tạo hội đồng</button>
-    </div>
+    <app-academic-council-form [dcId]="dcId" [teachers]="teachers" (saved)="load()"></app-academic-council-form>
 
-    <div class="border-t border-slate-100 mt-6 pt-5">
-      <h3 class="text-sm font-semibold text-slate-700 mb-3">Hội đồng trong đợt</h3>
-      <div class="academic-table-wrap max-w-full overflow-auto rounded-lg border border-slate-200">
-        <table [class.empty-table]="!councils.length">
-          <thead><tr><th scope="col">Hội đồng</th><th scope="col">Lịch bảo vệ</th><th scope="col">Thành viên</th></tr></thead>
-          <tbody>
-            <tr *ngFor="let c of councils">
-              <td class="font-medium text-slate-800">{{c.name}}</td>
-              <td>{{c.evaluation_date || 'Chưa xếp lịch'}}<div class="cell-subtitle mt-1 text-xs text-slate-400 [overflow-wrap:anywhere]">{{c.room || 'Chưa xếp phòng'}}</div></td>
-              <td><div *ngFor="let m of c.members" class="text-xs leading-relaxed">{{roleLabel(m.role)}}: {{m.full_name}} · {{degreeLabel(m.academic_degree)}}{{m.weight != null ? ' · ' + m.weight + '%' : ''}}</div></td>
-            </tr>
-            <tr *ngIf="!councils.length"><td colspan="3"><div class="empty-state grid justify-items-center gap-2 px-4 py-7 text-center text-[13px] text-slate-400"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">event_note</span><p>Chưa có hội đồng trong phạm vi đã chọn.</p></div></td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <app-academic-council-view [councils]="councils"></app-academic-council-view>
 
-    <div class="form-panel mt-5 rounded-lg border border-slate-200 bg-slate-50 p-5 max-sm:p-4">
-      <h3 class="text-sm font-semibold text-slate-800">Phân công sinh viên &amp; cập nhật lịch</h3>
-      <p class="hint mt-1 text-xs font-normal leading-relaxed text-slate-500 mb-4">Chọn sinh viên tại bảng CLO phía trên, sau đó chọn hội đồng để phân công.</p>
-      <div class="form-grid md:grid-cols-2">
-        <label class="field">Hội đồng
-          <select [(ngModel)]="councilId"><option [ngValue]="null">Chọn hội đồng</option><option *ngFor="let c of councils" [ngValue]="c.id">{{c.name}}</option></select>
-        </label>
-        <button type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-secondary" (click)="assignCouncil()" [disabled]="!councilId">Gán hội đồng cho SV đã chọn</button>
-      </div>
-      <div class="form-grid md:grid-cols-2 xl:grid-cols-3 mt-4">
-        <label class="field">Đổi lịch bảo vệ<input type="datetime-local" [(ngModel)]="rescheduleDate"></label>
-        <label class="field">Phòng mới<input [(ngModel)]="rescheduleRoom" placeholder="Nhập phòng bảo vệ"></label>
-        <button type="button" class="btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 btn-primary" (click)="reschedule()" [disabled]="!councilId || !rescheduleDate || !rescheduleRoom">Cập nhật lịch &amp; thông báo</button>
-      </div>
-    </div>
+    <app-academic-council-assignment-form [councils]="councils" [students]="students" (saved)="load()"></app-academic-council-assignment-form>
   </section>
 </div>

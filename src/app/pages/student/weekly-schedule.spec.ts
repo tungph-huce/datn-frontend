@@ -1,3 +1,6 @@
+import { By } from '@angular/platform-browser';
+import { WeeklyLogFormComponent } from './weekly-log/weekly-log-form/weekly-log-form.component';
+import { WeeklyLogViewComponent } from './weekly-log/weekly-log-view/weekly-log-view.component';
 import { CommonModule } from '@angular/common';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -15,6 +18,8 @@ import { WeeklyLogComponent } from './weekly-log/weekly-log.component';
 import { DatnPlanComponent } from './datn-plan/datn-plan.component';
 import { DatnReportComponent } from './datn-report/datn-report.component';
 import { FinalReportComponent } from './final-report/final-report.component';
+import { FinalReportFormComponent } from './final-report/final-report-form/final-report-form.component';
+import { FinalReportViewComponent } from './final-report/final-report-view/final-report-view.component';
 
 describe('Student campaign weekly schedule', () => {
   let students: jasmine.SpyObj<StudentCampaignService>;
@@ -47,14 +52,13 @@ describe('Student campaign weekly schedule', () => {
     weekly.createOrUpdate.and.returnValue(of({}));
     reports.getFinalReports.and.returnValue(of([]));
     TestBed.configureTestingModule({ imports: [CommonModule, FormsModule, RouterTestingModule],
-      declarations: [WeeklyLogComponent, DatnPlanComponent, DatnReportComponent, FinalReportComponent],
+      declarations: [WeeklyLogFormComponent, WeeklyLogViewComponent, WeeklyLogComponent, DatnPlanComponent, DatnReportComponent, FinalReportComponent, FinalReportFormComponent, FinalReportViewComponent],
       providers: [
         { provide: StudentCampaignService, useValue: students }, { provide: WeeklyLogService, useValue: weekly },
         { provide: FinalReportService, useValue: reports }, { provide: ToastService, useValue: toast },
         { provide: FileService, useValue: {} }, { provide: AuthService, useValue: {} }
       ], schemas: [NO_ERRORS_SCHEMA] });
     TestBed.overrideComponent(DatnReportComponent, { set: { template: '' } });
-    TestBed.overrideComponent(FinalReportComponent, { set: { template: '' } });
     await TestBed.compileComponents();
   });
 
@@ -73,8 +77,9 @@ describe('Student campaign weekly schedule', () => {
     const fixture = TestBed.createComponent(WeeklyLogComponent); fixture.detectChanges();
     const component = fixture.componentInstance;
     expect(component.activeWeekNumber).toBe(15);
-    component.activeLogTasks = 'Hoàn thành tuần cuối'; component.activeLogResults = 'Kết quả';
-    component.activeNextWork = 'Chuẩn bị báo cáo cuối'; component.submitLog();
+    const editor: WeeklyLogFormComponent = fixture.debugElement.query(By.directive(WeeklyLogFormComponent)).componentInstance;
+    editor.activeLogTasks = 'Hoàn thành tuần cuối'; editor.activeLogResults = 'Kết quả';
+    editor.activeNextWork = 'Chuẩn bị báo cáo cuối'; editor.submitLog();
     expect(weekly.createOrUpdate.calls.mostRecent().args[0].week_number).toBe(15);
   });
 
@@ -179,7 +184,8 @@ describe('Student campaign weekly schedule', () => {
     reports.getFinalReports.and.returnValue(of([{ ...file, id: 20 }]));
     const fixture = TestBed.createComponent(FinalReportComponent); fixture.detectChanges();
     const component = fixture.componentInstance;
-    component.attachedFiles = [file]; component.submitReport();
+    const form: FinalReportFormComponent = fixture.debugElement.query(By.directive(FinalReportFormComponent)).componentInstance;
+    form.attachedFiles = [file]; form.submitReport();
     expect(component.studentCampaign?.status).toBe('IN_PROGRESS');
     expect(component.hasSubmittedReport()).toBeTrue();
   });

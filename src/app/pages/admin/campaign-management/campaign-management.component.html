@@ -4,7 +4,7 @@
         <h2 class="font-headline-xl text-[24px] font-bold text-slate-800">Quản lý Đợt Đồ án tốt nghiệp</h2>
         <p class="font-body-md text-[14px] text-slate-500 mt-1">Quản lý và thiết lập các đợt đồ án tốt nghiệp cho sinh viên.</p>
     </div>
-    <button class="flex items-center gap-2 px-4 py-2 bg-[#00429D] text-white font-label-md text-[13px] rounded hover:bg-blue-800 transition-colors shadow-sm" (click)="openCreateModal()">
+    <button class="flex items-center gap-2 px-4 py-2 bg-[#00429D] text-white font-label-md text-[13px] rounded hover:bg-blue-800 transition-colors shadow-sm" (click)="onAddOrUpdate(null, true)">
     <span class="material-symbols-outlined text-[18px]">add</span>
     Thêm đợt mới
   </button>
@@ -54,7 +54,7 @@
         <span class="material-symbols-outlined text-[64px] text-slate-300 mb-4">inbox</span>
         <p class="text-slate-500 font-medium text-lg">Chưa có đợt ĐATN nào</p>
         <p class="text-slate-400 text-sm mt-1 mb-4">Nhấn "Thêm đợt mới" để tạo đợt ĐATN đầu tiên</p>
-        <button class="flex items-center gap-2 px-4 py-2 bg-[#00429D] text-white text-sm rounded hover:bg-blue-800 transition-colors" (click)="openCreateModal()">
+        <button class="flex items-center gap-2 px-4 py-2 bg-[#00429D] text-white text-sm rounded hover:bg-blue-800 transition-colors" (click)="onAddOrUpdate(null, true)">
       <span class="material-symbols-outlined text-[18px]">add</span>
       Thêm đợt mới
     </button>
@@ -109,7 +109,7 @@
                 <span class="material-symbols-outlined text-[18px]">lock_open</span>
               </button>
 
-                            <button class="p-1.5 text-slate-400 hover:text-[#00429D] hover:bg-blue-50 rounded transition-colors" title="Chỉnh sửa" (click)="openEditModal(campaign)">
+                            <button class="p-1.5 text-slate-400 hover:text-[#00429D] hover:bg-blue-50 rounded transition-colors" title="Chỉnh sửa" (click)="onAddOrUpdate(campaign.id, false)">
                 <span class="material-symbols-outlined text-[18px]">edit</span>
               </button>
 
@@ -134,216 +134,3 @@
     <!-- Pagination Component -->
     <app-pagination *ngIf="campaigns.length > 0" [currentPage]="currentPage" [totalItems]="totalItems" [pageSize]="pageSize" itemLabel="đợt" (pageChange)="onPageChange($event)"></app-pagination>
 </section>
-
-<!-- Modal Thêm/Sửa Đợt ĐATN -->
-<app-modal [isOpen]="isModalOpen" [title]="isEditMode ? 'Chỉnh sửa đợt ĐATN' : 'Thêm đợt ĐATN mới'" [saveText]="isEditMode ? 'Cập nhật' : 'Tạo đợt'" (close)="closeModal()" (save)="saveCampaign()">
-    <div class="campaign-form space-y-5">
-        <section aria-labelledby="campaign-info-heading" class="space-y-3.5">
-            <h4 id="campaign-info-heading" class="flex items-center gap-2 text-sm font-semibold text-slate-800">
-                <span class="flex h-6 w-6 items-center justify-center rounded-md bg-blue-50 text-xs text-[#00429D]">01</span>
-                Thông tin đợt ĐATN
-            </h4>
-            <div class="flex flex-col gap-1.5">
-                <label for="campaign-name" class="text-[13px] font-medium text-slate-600">Tên đợt ĐATN <span class="text-red-500">*</span></label>
-                <input id="campaign-name" [(ngModel)]="formName" placeholder="VD: Đồ án tốt nghiệp Khoa CNTT K64" type="text" required />
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div class="flex flex-col gap-1.5">
-                    <label for="campaign-year" class="text-[13px] font-medium text-slate-600">Năm học</label>
-                    <select id="campaign-year" [(ngModel)]="formAcademicYear">
-                        <option value="">— Chọn năm học —</option>
-                        <option *ngFor="let year of academicYears" [value]="year">{{ year }}</option>
-                    </select>
-                </div>
-                <div class="flex flex-col gap-1.5">
-                    <label for="campaign-semester" class="text-[13px] font-medium text-slate-600">Học kỳ</label>
-                    <select id="campaign-semester" [(ngModel)]="formSemester">
-                        <option [ngValue]="null">— Chọn học kỳ —</option>
-                        <option *ngFor="let s of semesters" [ngValue]="s.value">{{ s.label }}</option>
-                    </select>
-                </div>
-            </div>
-        </section>
-
-        <section aria-labelledby="campaign-schedule-heading" class="space-y-3.5 border-t border-slate-100 pt-4">
-            <h4 id="campaign-schedule-heading" class="flex items-center gap-2 text-sm font-semibold text-slate-800">
-                <span class="flex h-6 w-6 items-center justify-center rounded-md bg-blue-50 text-xs text-[#00429D]">02</span>
-                Hệ đào tạo & thời gian thực hiện
-            </h4>
-            <fieldset>
-                <legend class="mb-2 text-[13px] font-medium text-slate-600">Hệ đào tạo <span class="text-red-500">*</span></legend>
-                <div class="grid grid-cols-2 gap-3">
-                    <label class="cursor-pointer">
-                        <input type="radio" name="campaign-degree" [value]="10" [(ngModel)]="formWeekCount" (ngModelChange)="onCampaignDateChange()" class="peer sr-only" />
-                        <span class="flex items-center justify-between gap-2 rounded-lg border p-3 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-focus-visible:ring-offset-2" [ngClass]="formWeekCount === 10 ? 'border-blue-600 bg-blue-50/70 text-[#00429D]' : 'border-slate-200 text-slate-600 hover:border-blue-300'">
-                            <span><span class="block text-sm font-semibold">Cử nhân</span><span class="mt-0.5 block text-xs opacity-80">10 tuần · 70 ngày</span></span>
-                            <span aria-hidden="true" class="material-symbols-outlined text-[20px]">{{ formWeekCount === 10 ? 'radio_button_checked' : 'radio_button_unchecked' }}</span>
-                        </span>
-                    </label>
-                    <label class="cursor-pointer">
-                        <input type="radio" name="campaign-degree" [value]="15" [(ngModel)]="formWeekCount" (ngModelChange)="onCampaignDateChange()" class="peer sr-only" />
-                        <span class="flex items-center justify-between gap-2 rounded-lg border p-3 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-focus-visible:ring-offset-2" [ngClass]="formWeekCount === 15 ? 'border-blue-600 bg-blue-50/70 text-[#00429D]' : 'border-slate-200 text-slate-600 hover:border-blue-300'">
-                            <span><span class="block text-sm font-semibold">Kỹ sư</span><span class="mt-0.5 block text-xs opacity-80">15 tuần · 105 ngày</span></span>
-                            <span aria-hidden="true" class="material-symbols-outlined text-[20px]">{{ formWeekCount === 15 ? 'radio_button_checked' : 'radio_button_unchecked' }}</span>
-                        </span>
-                    </label>
-                </div>
-            </fieldset>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div class="flex flex-col gap-1.5">
-                    <label for="campaign-start" class="text-[13px] font-medium text-slate-600">Ngày bắt đầu <span class="text-red-500">*</span></label>
-                    <input id="campaign-start" [(ngModel)]="formStartDate" (ngModelChange)="onCampaignDateChange()" type="date" required />
-                </div>
-                <div class="flex flex-col gap-1.5">
-                    <label for="campaign-end" class="flex items-center justify-between gap-2 text-[13px] font-medium text-slate-600">
-                        Ngày kết thúc
-                        <span class="rounded bg-blue-50 px-1.5 text-[10px] leading-5 font-semibold text-[#00429D]">Tự động</span>
-                    </label>
-                    <input id="campaign-end" [ngModel]="formEndDate" type="date" readonly aria-describedby="campaign-duration-hint" />
-                </div>
-            </div>
-            <div id="campaign-duration-hint" aria-live="polite" class="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2.5 text-xs leading-5 text-slate-500">
-                <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-[#00429D]">event_available</span>
-                <span *ngIf="!formEndDate">Chọn ngày bắt đầu để tự tính ngày kết thúc theo hệ đào tạo.</span>
-                <span *ngIf="formEndDate"><strong class="font-semibold text-slate-700">{{ formatDate(formStartDate) }} – {{ formatDate(formEndDate) }}</strong> · {{ formWeekCount }} tuần, tính cả ngày bắt đầu.</span>
-            </div>
-        </section>
-
-        <section class="overflow-hidden rounded-lg border border-slate-200">
-            <button type="button" class="flex w-full items-center gap-3 bg-slate-50/70 p-3.5 text-left hover:bg-slate-100 transition-colors focus-visible:outline-blue-600" (click)="isTimelineExpanded = !isTimelineExpanded" [attr.aria-expanded]="isTimelineExpanded" aria-controls="campaign-milestones">
-                <span aria-hidden="true" class="material-symbols-outlined text-[21px] text-[#00429D]">account_tree</span>
-                <span class="min-w-0 flex-1">
-                    <span class="block text-[13px] font-semibold text-slate-700">Các mốc đánh giá M1, M2, M3</span>
-                    <span class="mt-0.5 block text-xs text-slate-500">{{ formAutoGenerateTimeline ? 'Tự động theo lịch đợt · Có thể tùy chỉnh' : 'Đang sử dụng lịch đánh giá tùy chỉnh' }}</span>
-                </span>
-                <span aria-hidden="true" class="material-symbols-outlined text-slate-400">{{ isTimelineExpanded ? 'expand_less' : 'expand_more' }}</span>
-            </button>
-            <div *ngIf="isTimelineExpanded" id="campaign-milestones" class="space-y-3 border-t border-slate-200 p-3.5">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
-                        <input type="checkbox" [(ngModel)]="formAutoGenerateTimeline" (ngModelChange)="onAutoGenerateTimelineChange()" class="h-4 w-4 accent-[#00429D]" />
-                        Tự cập nhật mốc theo lịch đợt
-                    </label>
-                    <button type="button" class="inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-[#00429D] hover:bg-blue-100 disabled:opacity-50" [disabled]="isTimelinePreviewLoading || !formStartDate || !formEndDate" (click)="fillTimelineFromDates(true)">
-                        <span aria-hidden="true" class="material-symbols-outlined text-[16px]">{{ isTimelinePreviewLoading ? 'hourglass_empty' : 'auto_fix_high' }}</span>
-                        {{ isTimelinePreviewLoading ? 'Đang tính...' : 'Điền lại mốc' }}
-                    </button>
-                </div>
-                <p class="text-xs leading-5 text-slate-500">Để trống để dùng lịch mặc định. Khi chỉnh một mốc, lịch tùy chỉnh sẽ được giữ lại.</p>
-                <div class="rounded-lg border border-slate-200 p-3">
-                    <h5 class="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-700"><span class="rounded bg-blue-50 px-2 py-1 text-[#00429D]">M1</span>Đánh giá tiến độ & nhiệm vụ đầu kỳ</h5>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div class="flex flex-col gap-1.5">
-                            <label for="campaign-m1-start" class="text-xs text-slate-500">Ngày mở đánh giá</label>
-                            <input id="campaign-m1-start" [(ngModel)]="formM1StartDate" (ngModelChange)="markTimelineEdited()" type="date" />
-                        </div>
-                        <div class="flex flex-col gap-1.5">
-                            <label for="campaign-m1-end" class="text-xs text-slate-500">Hạn chót đánh giá</label>
-                            <input id="campaign-m1-end" [(ngModel)]="formM1Deadline" (ngModelChange)="markTimelineEdited()" type="date" />
-                        </div>
-                    </div>
-                </div>
-                <div class="rounded-lg border border-slate-200 p-3">
-                    <h5 class="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-700"><span class="rounded bg-blue-50 px-2 py-1 text-[#00429D]">M2</span>Đánh giá tiến độ & sản phẩm giữa kỳ</h5>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div class="flex flex-col gap-1.5">
-                            <label for="campaign-m2-start" class="text-xs text-slate-500">Ngày mở đánh giá</label>
-                            <input id="campaign-m2-start" [(ngModel)]="formM2StartDate" (ngModelChange)="markTimelineEdited()" type="date" />
-                        </div>
-                        <div class="flex flex-col gap-1.5">
-                            <label for="campaign-m2-end" class="text-xs text-slate-500">Hạn chót đánh giá</label>
-                            <input id="campaign-m2-end" [(ngModel)]="formM2Deadline" (ngModelChange)="markTimelineEdited()" type="date" />
-                        </div>
-                    </div>
-                </div>
-                <div class="rounded-lg border border-slate-200 p-3">
-                    <h5 class="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-700"><span class="rounded bg-blue-50 px-2 py-1 text-[#00429D]">M3</span>Hội đồng đánh giá cuối kỳ</h5>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div class="flex flex-col gap-1.5">
-                            <label for="campaign-m3-start" class="text-xs text-slate-500">Ngày mở đánh giá</label>
-                            <input id="campaign-m3-start" [(ngModel)]="formM3StartDate" (ngModelChange)="markTimelineEdited()" type="date" />
-                        </div>
-                        <div class="flex flex-col gap-1.5">
-                            <label for="campaign-m3-end" class="text-xs text-slate-500">Hạn chót đánh giá</label>
-                            <input id="campaign-m3-end" [(ngModel)]="formM3Deadline" (ngModelChange)="markTimelineEdited()" type="date" />
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <div class="flex flex-col gap-1.5">
-            <label for="campaign-description" class="text-[13px] font-medium text-slate-600">Ghi chú <span class="font-normal text-slate-400">(tùy chọn)</span></label>
-            <textarea id="campaign-description" [(ngModel)]="formDescription" placeholder="Thêm mô tả hoặc lưu ý cho đợt ĐATN..." rows="2"></textarea>
-        </div>
-    </div>
-</app-modal>
-
-<!-- Modal Mở Khóa Điểm Đợt ĐATN -->
-<app-modal [isOpen]="isUnlockModalOpen" title="Mở khóa điểm đợt ĐATN" saveText="Xác nhận mở khóa" saveButtonClass="bg-amber-600 hover:bg-amber-700 text-white" (close)="closeUnlockModal()" (save)="confirmUnlockGrade()">
-    <div class="space-y-4">
-        <!-- Campaign summary card -->
-        <div *ngIf="selectedCampaignForUnlock" class="p-3.5 bg-amber-50/70 border border-amber-200 rounded-lg flex items-start gap-3">
-            <span class="material-symbols-outlined text-amber-600 text-[24px] mt-0.5">lock_open</span>
-            <div class="text-sm">
-                <p class="font-semibold text-slate-800">{{ selectedCampaignForUnlock.name }}</p>
-                <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1">
-                    <span>Mã đợt: <b class="text-slate-700 font-mono">{{ selectedCampaignForUnlock.code || '#' + selectedCampaignForUnlock.id }}</b></span>
-                    <span>•</span>
-                    <span>Số lượng SV: <b class="text-slate-700">{{ selectedCampaignForUnlock.student_count }} sinh viên</b></span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Warning / Note -->
-        <div class="text-xs text-slate-500 bg-slate-50 p-3 rounded border border-slate-200 leading-relaxed">
-            <span class="font-semibold text-slate-700">Lưu ý:</span> Khi mở khóa, toàn bộ sinh viên trong đợt sẽ được mở khóa điểm theo mốc đã chọn để GVHD có thể nhập và cập nhật lại điểm. Cờ <b>Duyệt điểm tổng kết</b> sẽ được hoàn tác để đảm bảo điểm
-            số được tính toán lại chính xác nhất.
-        </div>
-
-        <!-- Stage selection (3 options) -->
-        <div class="flex flex-col gap-2">
-            <label class="font-label-md text-[13px] text-slate-700 font-medium">Chọn mốc cần mở khóa <span class="text-red-500">*</span></label>
-
-            <div class="space-y-2">
-                <!-- Option 1: M1 -->
-                <label class="flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all" [ngClass]="unlockStage === 'M1' ? 'border-amber-500 bg-amber-50/40 shadow-xs' : 'border-slate-200 hover:bg-slate-50'">
-          <input type="radio" name="unlockStage" value="M1" [(ngModel)]="unlockStage" class="mt-1 text-amber-600 focus:ring-amber-500"/>
-          <div>
-            <div class="text-sm font-semibold text-slate-800">Mốc M1 (đầu kỳ): Phiếu đánh giá mốc M1 (ĐATN-03)</div>
-            <div class="text-xs text-slate-500 mt-0.5">Mở khóa để GVHD có thể chỉnh sửa điểm đánh giá mốc M1 của sinh viên.</div>
-          </div>
-        </label>
-
-                <!-- Option 2: M2 -->
-                <label class="flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all" [ngClass]="unlockStage === 'M2' ? 'border-amber-500 bg-amber-50/40 shadow-xs' : 'border-slate-200 hover:bg-slate-50'">
-          <input type="radio" name="unlockStage" value="M2" [(ngModel)]="unlockStage" class="mt-1 text-amber-600 focus:ring-amber-500"/>
-          <div>
-            <div class="text-sm font-semibold text-slate-800">Mốc M2 (giữa kỳ): Phiếu đánh giá mốc M2 (ĐATN-04)</div>
-            <div class="text-xs text-slate-500 mt-0.5">Mở khóa để GVHD có thể chỉnh sửa điểm đánh giá mốc M2 của sinh viên.</div>
-          </div>
-        </label>
-
-                <!-- Option 3: ALL -->
-                <label class="flex gap-3 p-3 rounded-lg border cursor-pointer">
-                    <input type="radio" name="unlockStage" value="M3" [(ngModel)]="unlockStage" />
-                    <span>Mốc M3: Mở khóa phiếu chấm của hội đồng</span>
-                </label>
-                <label class="flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all" [ngClass]="unlockStage === 'ALL' ? 'border-amber-500 bg-amber-50/40 shadow-xs' : 'border-slate-200 hover:bg-slate-50'">
-          <input type="radio" name="unlockStage" value="ALL" [(ngModel)]="unlockStage" class="mt-1 text-amber-600 focus:ring-amber-500"/>
-          <div>
-            <div class="text-sm font-semibold text-slate-800">Cả 3 mốc: Toàn bộ quá trình đánh giá</div>
-            <div class="text-xs text-slate-500 mt-0.5">Mở khóa M1, M2 và M3 cho sinh viên thuộc đợt ĐATN này.</div>
-          </div>
-        </label>
-            </div>
-        </div>
-
-        <!-- Reason field -->
-        <div class="flex flex-col gap-1.5">
-            <label class="font-label-md text-[13px] text-slate-600">Lý do mở khóa <span class="text-slate-400 font-normal">(Tùy chọn)</span></label>
-            <textarea [(ngModel)]="unlockReason" class="w-full border border-slate-300 rounded px-3 py-2 text-[14px] focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 resize-y" placeholder="VD: Giảng viên hướng dẫn yêu cầu chỉnh sửa lại điểm CLO..."
-                rows="2"></textarea>
-        </div>
-    </div>
-</app-modal>

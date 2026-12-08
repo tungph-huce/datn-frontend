@@ -7,6 +7,7 @@ import { forkJoin } from 'rxjs';
 import { FinalReportService } from '../../../core/services/final-report.service';
 
 @Component({
+  standalone: false,
   selector: 'app-teacher-dashboard',
   templateUrl: './teacher-dashboard.component.html',
   styleUrls: ['./teacher-dashboard.component.scss']

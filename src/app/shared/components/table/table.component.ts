@@ -2,6 +2,7 @@ import { Component, Input, ContentChildren, QueryList, TemplateRef, AfterContent
 import { TableCellDirective } from './table-cell.directive';
 
 @Component({
+  standalone: false,
   selector: 'app-table',
   templateUrl: './table.component.html',
   styleUrls: ['./table.component.scss']

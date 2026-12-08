@@ -39,31 +39,6 @@
   </app-table>
 </div>
 
-<app-modal [isOpen]="isModalOpen" [title]="editingProgram ? 'Chỉnh sửa chương trình' : 'Thêm chương trình'" [showFooter]="false" (close)="closeModal()">
-  <form #programForm="ngForm" (ngSubmit)="save()" class="space-y-4">
-    <label class="block text-sm font-medium text-slate-700">Mã chương trình <span class="text-red-600">*</span>
-      <input name="code" required maxlength="50" pattern="[a-zA-Z0-9][a-zA-Z0-9_-]*" [(ngModel)]="form.code" [disabled]="isSaving || !!editingProgram?.in_use" placeholder="VD: CLC" class="block w-full border rounded p-2 mt-1 disabled:bg-slate-100">
-    </label>
-    <label class="block text-sm font-medium text-slate-700">Tên chương trình <span class="text-red-600">*</span>
-      <input name="name" required maxlength="255" [(ngModel)]="form.name" [disabled]="isSaving" placeholder="VD: Chương trình chất lượng cao" class="block w-full border rounded p-2 mt-1">
-    </label>
-    <label class="block text-sm font-medium text-slate-700">Ngưỡng đánh giá CLO <span class="text-red-600">*</span>
-      <select name="gradingType" required [(ngModel)]="form.grading_type" [disabled]="isSaving || !!editingProgram?.in_use" class="block w-full border rounded p-2 mt-1 disabled:bg-slate-100">
-        <option value="STANDARD">Chuẩn</option>
-        <option value="STEM">Tài năng / STEM</option>
-      </select>
-    </label>
-    <p class="text-xs text-slate-500">Ngưỡng này kết hợp với chính sách hoàn thành trong cấu hình CLO & Rubric để xét kết quả.</p>
-    <p *ngIf="editingProgram?.in_use" class="text-sm text-amber-700 bg-amber-50 p-3 rounded">Chương trình đang được sử dụng. Bạn có thể sửa tên và mô tả; mã và ngưỡng đánh giá được giữ cố định.</p>
-    <label class="block text-sm font-medium text-slate-700">Mô tả
-      <textarea name="description" maxlength="1000" rows="3" [(ngModel)]="form.description" [disabled]="isSaving" class="block w-full border rounded p-2 mt-1"></textarea>
-    </label>
-    <div class="flex justify-end gap-3 pt-3 border-t">
-      <button type="button" (click)="closeModal()" [disabled]="isSaving" class="px-4 py-2 border rounded disabled:opacity-40">Hủy bỏ</button>
-      <button type="submit" [disabled]="isSaving || programForm.invalid" class="px-5 py-2 bg-[#00429D] text-white rounded disabled:opacity-40">{{ isSaving ? 'Đang lưu...' : 'Lưu chương trình' }}</button>
-    </div>
-  </form>
-</app-modal>
 
 <app-modal [isOpen]="!!deletingProgram" title="Xóa chương trình" [showFooter]="false" (close)="closeDelete()">
   <p>Bạn muốn xóa chương trình <strong>{{ deletingProgram?.name }}</strong> ({{ deletingProgram?.code }})?</p>

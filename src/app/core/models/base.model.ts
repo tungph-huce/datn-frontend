@@ -223,6 +223,9 @@ export interface WeeklyLogApprovalResponse {
 }
 
 export interface StudentCampaignResponse {
+    primary_gvhd_id?: number | null; primary_gvhd_name?: string;
+    supervisors?: Array<{id:number;full_name:string;primary:boolean}>;
+    m2_reviewer_id?: number; m2_gvhd_weight?: number; m2_reviewer_weight?: number;
   major_id?: number; major_name?: string; cohort?: string; clo_set_id?: number;
   id: number;
   student_code: string;
