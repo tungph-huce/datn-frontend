@@ -6,6 +6,7 @@ export interface MenuItem {
 }
 
 export const adminMenu: MenuItem[] = [
+  { title: 'Vai trò & quyền', icon: 'admin_panel_settings', route: '/admin/roles' },
   { title: 'Ngành & Hội đồng', icon: 'school', route: '/admin/academic' },
   { title: 'Bảng điều khiển', icon: 'dashboard', route: '/admin/dashboard', exact: true },
   { title: 'Quản lý đợt ĐATN', icon: 'assignment_ind', route: '/admin/campaigns' },

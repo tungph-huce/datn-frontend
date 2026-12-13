@@ -30,6 +30,8 @@ export interface PaginationRequest {
  * Khớp với backend LoginResponse.java
  */
 export interface LoginResponse {
+  roles?: string[];
+  permissions?: string[];
   password_change_required?: boolean;
   token: string;
   user_id: number;
@@ -43,6 +45,8 @@ export interface LoginResponse {
  * Thông tin user đang đăng nhập (lưu trong localStorage)
  */
 export interface UserInfo {
+  roles?: string[];
+  permissions?: string[];
   passwordChangeRequired?: boolean;
   userId: number;
   email: string;

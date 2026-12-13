@@ -1,4 +1,5 @@
 import { NgModule } from '@angular/core';
+import { RoleManagementComponent } from './pages/admin/role-management/role-management.component';
 import { WeeklyLogDetailsComponent } from './shared/components/weekly-log-details/weekly-log-details.component';
 import { WeeklyLogHistoryComponent } from './shared/components/weekly-log-history/weekly-log-history.component';
 import { FirstLoginPasswordComponent } from './shared/components/first-login-password/first-login-password.component';
@@ -92,6 +93,7 @@ import { FinalReportViewComponent } from './pages/student/final-report/final-rep
 
 @NgModule({
   declarations: [
+    RoleManagementComponent,
     ModalContentComponent,
     FinalReportFormComponent,
     FinalReportViewComponent,

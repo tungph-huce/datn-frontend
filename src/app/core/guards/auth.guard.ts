@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
-import { CanActivate, Router, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
+import { CanActivate, CanActivateChild, Router, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { routePermission } from '../config/route-permissions';
 
 /**
  * AuthGuard: Bảo vệ route yêu cầu đăng nhập và phân quyền.
@@ -10,8 +11,12 @@ import { AuthService } from '../services/auth.service';
 @Injectable({
   providedIn: 'root'
 })
-export class AuthGuard implements CanActivate {
+export class AuthGuard implements CanActivate, CanActivateChild {
   constructor(private authService: AuthService, private router: Router) {}
+
+  canActivateChild(route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean {
+    return this.canActivate(route, state);
+  }
 
   canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean {
     if (this.authService.isLoggedIn()) {
@@ -22,7 +27,7 @@ export class AuthGuard implements CanActivate {
         this.router.navigate([this.authService.getRoleDashboardRoute()]);
         return false;
       }
-      if (url.startsWith('/ldkbm') && role !== 'LDKBM') {
+      if (url.startsWith('/ldkbm') && role !== 'LDKBM' && !this.authService.hasPermission('scope.department')) {
         this.router.navigate([this.authService.getRoleDashboardRoute()]);
         return false;
       }
@@ -31,6 +36,12 @@ export class AuthGuard implements CanActivate {
         return false;
       }
       if (url.startsWith('/student') && role !== 'STUDENT') {
+        this.router.navigate([this.authService.getRoleDashboardRoute()]);
+        return false;
+      }
+
+      const permission = routePermission(url);
+      if (permission && !this.authService.hasPermission(permission)) {
         this.router.navigate([this.authService.getRoleDashboardRoute()]);
         return false;
       }

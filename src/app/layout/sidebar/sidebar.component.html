@@ -18,7 +18,7 @@
 </div>
 <!-- Navigation Links -->
 <nav class="flex-1 overflow-y-auto px-3 space-y-1 font-['Public_Sans'] text-sm antialiased">
-<a *ngFor="let item of menuItems" 
+<a *ngFor="let item of visibleMenuItems"
    [routerLink]="item.route" 
    [routerLinkActive]="'text-[#00429D] dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 font-bold border-r-4 border-[#00429D] opacity-90'" 
    [routerLinkActiveOptions]="{exact: item.exact || false}"

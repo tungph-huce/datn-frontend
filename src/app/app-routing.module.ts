@@ -1,4 +1,5 @@
 import { AcademicManagementComponent } from './pages/academic/academic-management.component';
+import { RoleManagementComponent } from './pages/admin/role-management/role-management.component';
 import { ProgramManagementComponent } from './pages/admin/program-management/program-management.component';
 import { CouncilScoringComponent } from './pages/academic/council-scoring.component';
 import { NgModule } from '@angular/core';
@@ -48,8 +49,10 @@ const routes: Routes = [
     path: 'admin',
     component: AdminLayoutComponent,
     canActivate: [AuthGuard],
+    canActivateChild: [AuthGuard],
     children: [
       { path: 'dashboard', component: AdminDashboardComponent },
+      { path: 'roles', component: RoleManagementComponent },
       { path: 'campaigns', component: CampaignManagementComponent },
       { path: 'departments', component: DepartmentManagementComponent },
       { path: 'programs', component: ProgramManagementComponent },
@@ -67,6 +70,7 @@ const routes: Routes = [
     path: 'ldkbm',
     component: LdkbmLayoutComponent,
     canActivate: [AuthGuard],
+    canActivateChild: [AuthGuard],
     children: [
       { path: 'general-dashboard', component: GeneralDashboardComponent },
       { path: 'clo-config', component: CloRubricConfigComponent },
@@ -82,6 +86,7 @@ const routes: Routes = [
     path: 'student',
     component: StudentLayoutComponent,
     canActivate: [AuthGuard],
+    canActivateChild: [AuthGuard],
     children: [
       { path: 'dashboard', component: StudentDashboardComponent },
       { path: 'datn-declaration', component: DatnDeclarationComponent },
@@ -94,6 +99,7 @@ const routes: Routes = [
     path: 'teacher',
     component: TeacherLayoutComponent,
     canActivate: [AuthGuard],
+    canActivateChild: [AuthGuard],
     children: [
       { path: 'dashboard', component: TeacherDashboardComponent },
       { path: 'students', component: ManageStudentsComponent },

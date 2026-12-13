@@ -1,0 +1,37 @@
+<main class="p-6 space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div><h1 class="text-2xl font-bold text-[#002d70]">Vai trò & quyền cán bộ</h1><p class="mt-1 text-sm text-slate-500">Cấu hình quyền truy cập cho các vai trò cán bộ.</p></div>
+    <button class="primary" [disabled]="loading || loadError || saving" (click)="openRole(null)">+ Tạo vai trò</button>
+  </div>
+  <p *ngIf="loading" role="status">Đang tải danh sách quyền...</p>
+  <div *ngIf="loadError" role="alert" class="notice">Không thể tải cấu hình phân quyền. <button (click)="load()">Thử lại</button></div>
+
+  <ng-container *ngIf="!loading && !loadError">
+    <section class="panel overflow-x-auto">
+      <table><thead><tr><th>Vai trò</th><th>Loại</th><th>Số quyền</th><th class="text-right">Thao tác</th></tr></thead>
+        <tbody><tr *ngFor="let role of roles"><td><strong>{{ role.name }}</strong><div class="text-xs text-slate-500 mt-1">{{ role.code }} · {{ role.description }}</div></td>
+          <td><span class="badge">{{ role.builtIn ? 'Mặc định' : 'Tùy chỉnh' }}</span></td><td>{{ role.permissions.length }}</td>
+          <td class="text-right whitespace-nowrap"><button [disabled]="saving" (click)="openRole(role)">Chỉnh sửa</button>
+            <button *ngIf="!role.builtIn" class="danger ml-2" [disabled]="saving" (click)="deleting = role">Xóa</button></td></tr></tbody>
+      </table>
+      <p class="p-4 text-sm text-slate-500">Admin có thể cấu hình toàn bộ quyền trong danh mục cho từng vai trò cán bộ và tạo thêm vai trò tùy chỉnh.</p>
+    </section>
+  </ng-container>
+</main>
+
+<app-modal [isOpen]="editorOpen" [title]="editing ? 'Chỉnh sửa vai trò' : 'Tạo vai trò'" [showFooter]="false" (close)="!saving && (editorOpen = false)">
+  <form (ngSubmit)="saveRole()" class="space-y-4">
+    <label class="field">Mã vai trò<input name="code" [(ngModel)]="code" [disabled]="!!editing || saving" maxlength="60" placeholder="VD: XEM_BAO_CAO" required></label>
+    <label class="field">Tên vai trò<input name="name" [(ngModel)]="name" [disabled]="saving" maxlength="120" required></label>
+    <label class="field">Mô tả<textarea name="description" [(ngModel)]="description" [disabled]="saving" maxlength="500" rows="2"></textarea></label>
+    <p class="text-sm text-slate-500">Đã chọn {{ selectedPermissions.size }} quyền. Các ô đã tích là quyền hiện tại của vai trò; bạn có thể tích thêm hoặc bỏ tích rồi lưu.</p>
+    <fieldset *ngFor="let group of permissionGroups" class="border rounded-lg p-3"><legend class="px-2 text-sm font-semibold text-[#002d70]">{{ group.name }}</legend>
+      <label *ngFor="let permission of group.items" class="choice"><input type="checkbox" [checked]="selectedPermissions.has(permission.code)" [disabled]="saving" (change)="togglePermission(permission.code, $any($event.target).checked)"><span>{{ permission.name }}<small>{{ permission.code }}</small></span></label>
+    </fieldset>
+    <div class="flex justify-end gap-3 pt-3"><button type="button" [disabled]="saving" (click)="editorOpen = false">Đóng</button><button class="primary" [disabled]="saving" type="submit">{{ saving ? 'Đang lưu...' : 'Lưu vai trò' }}</button></div>
+  </form>
+</app-modal>
+<app-modal [isOpen]="!!deleting" title="Xóa vai trò" [showFooter]="false" (close)="!saving && (deleting = null)">
+  <p>Bạn muốn xóa vai trò <strong>{{ deleting?.name }}</strong>? Chỉ có thể xóa vai trò chưa được sử dụng.</p>
+  <div class="flex justify-end gap-3 mt-5"><button [disabled]="saving" (click)="deleting = null">Hủy</button><button class="danger" [disabled]="saving" (click)="deleteRole()">{{ saving ? 'Đang xóa...' : 'Xóa vai trò' }}</button></div>
+</app-modal>
