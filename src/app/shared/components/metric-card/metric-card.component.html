@@ -1,20 +1,25 @@
-<div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm relative overflow-hidden transition-all duration-200"
-     [class.cursor-pointer]="routerLink"
-     [class.hover:bg-slate-50]="routerLink"
-     [class.hover:shadow]="!routerLink && icon"
-     [ngClass]="borderLeftClass || ''"
-     [routerLink]="routerLink ? routerLink : null">
-  
+<div
+  class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm relative overflow-hidden transition-all duration-200"
+  [class.cursor-pointer]="routerLink"
+  [class.hover:bg-slate-50]="routerLink"
+  [class.hover:shadow]="!routerLink && icon"
+  [ngClass]="borderLeftClass || ''"
+  [routerLink]="routerLink ? routerLink : null"
+>
   <!-- Absolute left accent line if specified -->
-  <div *ngIf="sideAccentColor" 
-       class="absolute w-1 h-full top-0 left-0"
-       [style.backgroundColor]="sideAccentColor">
+  <div
+    *ngIf="sideAccentColor"
+    class="absolute w-1 h-full top-0 left-0"
+    [style.backgroundColor]="sideAccentColor"
+  >
   </div>
 
   <!-- Layout with Icon (Side-by-side) -->
   <div *ngIf="icon" class="flex items-center gap-4">
-    <div class="w-12 h-12 rounded-full flex justify-center items-center shrink-0"
-         [ngClass]="iconBgClass">
+    <div
+      class="w-12 h-12 rounded-full flex justify-center items-center shrink-0"
+      [ngClass]="iconBgClass"
+    >
       <span class="material-symbols-outlined text-2xl">{{ icon }}</span>
     </div>
     <div>

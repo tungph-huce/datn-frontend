@@ -17,7 +17,7 @@ export interface CampaignRequest {
   academic_year?: string;
   semester?: number | null;
   description?: string;
-  start_date: string;  // ISO: "yyyy-MM-ddTHH:mm:ss"
+  start_date: string; // ISO: "yyyy-MM-ddTHH:mm:ss"
   end_date: string;
   m1_start_date?: string;
   m1_deadline?: string;
@@ -46,7 +46,7 @@ export interface CampaignTimelinePreviewResponse {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class CampaignService {
   constructor(private apiService: ApiService) {}
@@ -54,7 +54,11 @@ export class CampaignService {
   /**
    * GET /base/campaigns?page=1&limit=20
    */
-  getCampaigns(pageRequest: PaginationRequest, status?: string, academicYear?: string): Observable<BasePagination<CampaignResponse>> {
+  getCampaigns(
+    pageRequest: PaginationRequest,
+    status?: string,
+    academicYear?: string
+  ): Observable<BasePagination<CampaignResponse>> {
     let params = new HttpParams()
       .set('page', pageRequest.page.toString())
       .set('limit', pageRequest.limit.toString());
@@ -89,8 +93,13 @@ export class CampaignService {
     return this.apiService.post<CampaignResponse>('/base/campaigns', request);
   }
 
-  previewTimeline(request: CampaignTimelinePreviewRequest): Observable<CampaignTimelinePreviewResponse> {
-    return this.apiService.post<CampaignTimelinePreviewResponse>('/base/campaigns/timeline-preview', request);
+  previewTimeline(
+    request: CampaignTimelinePreviewRequest
+  ): Observable<CampaignTimelinePreviewResponse> {
+    return this.apiService.post<CampaignTimelinePreviewResponse>(
+      '/base/campaigns/timeline-preview',
+      request
+    );
   }
 
   /**

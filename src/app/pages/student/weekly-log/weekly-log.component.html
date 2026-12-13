@@ -1,17 +1,94 @@
 <p *ngIf="isLoading" class="p-10 text-center text-slate-500">Đang tải dữ liệu nhật ký...</p>
-<div *ngIf="!isLoading && !canAccess && !loadError" class="rounded-xl border bg-white p-8 text-center"><h2 class="font-bold">Chưa thể truy cập ĐATN-02</h2><p class="mt-2 text-sm text-slate-500">Bạn cần có Kế hoạch ĐATN được GVHD phê duyệt đầy đủ trước khi ghi nhật ký.</p></div>
-<div *ngIf="!isLoading && loadError" role="alert" class="rounded-lg border border-red-200 bg-red-50 p-5 text-red-800">Không thể tải lịch và nhật ký ĐATN. <button type="button" (click)="campaign ? loadLogs() : loadCampaign()" class="underline">Tải lại nhật ký</button></div>
+<div
+  *ngIf="!isLoading && !canAccess && !loadError"
+  class="rounded-xl border bg-white p-8 text-center"
+  ><h2 class="font-bold">Chưa thể truy cập ĐATN-02</h2
+  ><p class="mt-2 text-sm text-slate-500"
+    >Bạn cần có Kế hoạch ĐATN được GVHD phê duyệt đầy đủ trước khi ghi nhật ký.</p
+  ></div
+>
+<div
+  *ngIf="!isLoading && loadError"
+  role="alert"
+  class="rounded-lg border border-red-200 bg-red-50 p-5 text-red-800"
+  >Không thể tải lịch và nhật ký ĐATN.
+  <button type="button" (click)="campaign ? loadLogs() : loadCampaign()" class="underline"
+    >Tải lại nhật ký</button
+  ></div
+>
 <div *ngIf="!isLoading && canAccess && !loadError" class="mx-auto max-w-5xl space-y-5">
-  <div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="text-xl font-bold text-slate-900">Sổ Nhật Ký &amp; Tiến Độ ĐATN (ĐATN-02)</h2><p class="mt-1 text-sm text-slate-500">Đợt ĐATN {{availableWeeks.length}} tuần. Ghi nhận công việc, minh chứng và xác nhận của GVHD.</p></div><button type="button" (click)="exportDocx()" [disabled]="isExporting || isFormBusy" class="rounded-lg border px-4 py-2 text-sm text-blue-800 disabled:opacity-50">{{isExporting ? 'Đang xuất...' : 'Xuất Mẫu ĐATN-02'}}</button></div>
-  <div class="flex flex-wrap items-center gap-3 rounded-lg border bg-white p-4"><label for="log-week" class="text-sm font-semibold">Tuần nhật ký</label><select id="log-week" [(ngModel)]="activeWeekNumber" (ngModelChange)="onWeekChange()" [disabled]="isFormBusy" class="rounded border p-2"><option *ngFor="let week of availableWeeks" [ngValue]="week">Tuần {{week}}</option></select><span *ngIf="activeLog?.startDate" class="text-xs text-slate-500">Theo lịch đợt: {{activeLog?.startDate}} – {{activeLog?.endDate}}</span></div>
+  <div class="flex flex-wrap items-center justify-between gap-3"
+    ><div
+      ><h2 class="text-xl font-bold text-slate-900">Sổ Nhật Ký &amp; Tiến Độ ĐATN (ĐATN-02)</h2
+      ><p class="mt-1 text-sm text-slate-500"
+        >Đợt ĐATN {{availableWeeks.length}} tuần. Ghi nhận công việc, minh chứng và xác nhận của
+        GVHD.</p
+      ></div
+    ><button
+      type="button"
+      (click)="exportDocx()"
+      [disabled]="isExporting || isFormBusy"
+      class="rounded-lg border px-4 py-2 text-sm text-blue-800 disabled:opacity-50"
+      >{{isExporting ? 'Đang xuất...' : 'Xuất Mẫu ĐATN-02'}}</button
+    ></div
+  >
+  <div class="flex flex-wrap items-center gap-3 rounded-lg border bg-white p-4"
+    ><label for="log-week" class="text-sm font-semibold">Tuần nhật ký</label
+    ><select
+      id="log-week"
+      [(ngModel)]="activeWeekNumber"
+      (ngModelChange)="onWeekChange()"
+      [disabled]="isFormBusy"
+      class="rounded border p-2"
+      ><option *ngFor="let week of availableWeeks" [ngValue]="week">Tuần {{week}}</option></select
+    ><span *ngIf="activeLog?.startDate" class="text-xs text-slate-500"
+      >Theo lịch đợt: {{activeLog?.startDate}} – {{activeLog?.endDate}}</span
+    ></div
+  >
   <section class="overflow-hidden rounded-xl border border-blue-200 bg-white">
-    <header class="flex flex-wrap items-center justify-between gap-3 border-b bg-blue-50 p-5"><h3 class="font-bold text-blue-900">Tuần {{activeWeekNumber}}</h3><span class="rounded-full border bg-white px-3 py-1 text-xs">{{activeLog?.status === 'confirmed' ? 'Đã xác nhận' : hasSubmittedActiveLog ? 'Chờ xác nhận' : 'Bản nháp'}}<ng-container *ngIf="activeLog?.record?.revision != null"> · Bản {{activeLog?.record?.revision}}</ng-container></span></header>
-    <app-weekly-log-view *ngIf="isReadOnly; else editing" [entry]="activeLog?.record || null"></app-weekly-log-view>
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b bg-blue-50 p-5"
+      ><h3 class="font-bold text-blue-900">Tuần {{activeWeekNumber}}</h3
+      ><span class="rounded-full border bg-white px-3 py-1 text-xs"
+        >{{activeLog?.status === 'confirmed' ? 'Đã xác nhận' : hasSubmittedActiveLog ? 'Chờ xác nhận' : 'Bản nháp'
+        }}<ng-container *ngIf="activeLog?.record?.revision != null">
+          · Bản {{activeLog?.record?.revision}}</ng-container
+        ></span
+      ></header
+    >
+    <app-weekly-log-view
+      *ngIf="isReadOnly; else editing"
+      [entry]="activeLog?.record || null"
+    ></app-weekly-log-view>
     <ng-template #editing>
-      <app-weekly-log-form *ngIf="campaign && activeLog" [campaign]="campaign" [activeLog]="activeLog" [canAccess]="canAccess"
-        (busyChange)="isFormBusy = $event" (saved)="loadLogs($event)"></app-weekly-log-form>
+      <app-weekly-log-form
+        *ngIf="campaign && activeLog"
+        [campaign]="campaign"
+        [activeLog]="activeLog"
+        [canAccess]="canAccess"
+        (busyChange)="isFormBusy = $event"
+        (saved)="loadLogs($event)"
+      ></app-weekly-log-form>
     </ng-template>
-    <div *ngIf="activeLog?.id" class="px-5 pb-5"><app-weekly-log-history [logId]="activeLog?.id || null" [revision]="activeLog?.record?.revision"></app-weekly-log-history></div>
+    <div *ngIf="activeLog?.id" class="px-5 pb-5"
+      ><app-weekly-log-history
+        [logId]="activeLog?.id || null"
+        [revision]="activeLog?.record?.revision"
+      ></app-weekly-log-history
+    ></div>
   </section>
-  <section class="rounded-xl border bg-white p-5"><h3 class="mb-3 font-bold">Các tuần trong đợt</h3><div class="flex flex-wrap gap-2"><button *ngFor="let log of logs" type="button" (click)="selectWeek(log.weekNumber)" [disabled]="isFormBusy" class="rounded border px-3 py-2 text-xs" [ngClass]="log.weekNumber === activeWeekNumber ? 'border-blue-600 bg-blue-50 text-blue-900' : log.status === 'confirmed' ? 'border-green-200 bg-green-50 text-green-800' : 'border-slate-200 text-slate-600'">Tuần {{log.weekNumber}} · {{log.status === 'confirmed' ? 'Đã xác nhận' : log.submittedAt ? 'Chờ xác nhận' : log.id ? 'Nháp' : 'Chưa ghi'}}</button></div></section>
+  <section class="rounded-xl border bg-white p-5"
+    ><h3 class="mb-3 font-bold">Các tuần trong đợt</h3
+    ><div class="flex flex-wrap gap-2"
+      ><button
+        *ngFor="let log of logs"
+        type="button"
+        (click)="selectWeek(log.weekNumber)"
+        [disabled]="isFormBusy"
+        class="rounded border px-3 py-2 text-xs"
+        [ngClass]="log.weekNumber === activeWeekNumber ? 'border-blue-600 bg-blue-50 text-blue-900' : log.status === 'confirmed' ? 'border-green-200 bg-green-50 text-green-800' : 'border-slate-200 text-slate-600'"
+        >Tuần {{log.weekNumber}} ·
+        {{log.status === 'confirmed' ? 'Đã xác nhận' : log.submittedAt ? 'Chờ xác nhận' : log.id ? 'Nháp' : 'Chưa ghi'}}</button
+      ></div
+    ></section
+  >
 </div>

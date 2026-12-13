@@ -8,7 +8,10 @@ import { RouterTestingModule } from '@angular/router/testing';
 
 import { StudentAssignmentComponent } from './student-assignment.component';
 import { StudentAssignmentFormComponent } from './student-assignment-form/student-assignment-form.component';
-import { StudentAssignmentTeacherFormComponent, StudentAssignmentTeacherFormData } from './student-assignment-teacher-form/student-assignment-teacher-form.component';
+import {
+  StudentAssignmentTeacherFormComponent,
+  StudentAssignmentTeacherFormData,
+} from './student-assignment-teacher-form/student-assignment-teacher-form.component';
 import { StudentAssignmentStatsViewComponent } from './student-assignment-stats-view/student-assignment-stats-view.component';
 import { ModalResult } from '../../../core/models/modal-result.model';
 
@@ -18,21 +21,28 @@ describe('StudentAssignmentComponent', () => {
   let modalService: jasmine.SpyObj<NzModalService>;
   let afterClose: Subject<ModalResult | undefined>;
   let unassignRequested: EventEmitter<any[]>;
-  let modal: { afterClose: Subject<ModalResult | undefined>; destroy: jasmine.Spy; getContentComponent: () => any };
+  let modal: {
+    afterClose: Subject<ModalResult | undefined>;
+    destroy: jasmine.Spy;
+    getContentComponent: () => any;
+  };
 
   beforeEach(async () => {
     modalService = jasmine.createSpyObj<NzModalService>('NzModalService', ['create']);
     afterClose = new Subject<ModalResult | undefined>();
     unassignRequested = new EventEmitter<any[]>();
-    modal = { afterClose, destroy: jasmine.createSpy('destroy'), getContentComponent: () => ({ unassignRequested }) };
+    modal = {
+      afterClose,
+      destroy: jasmine.createSpy('destroy'),
+      getContentComponent: () => ({ unassignRequested }),
+    };
     modalService.create.and.returnValue(modal as any);
     await TestBed.configureTestingModule({
       imports: [FormsModule, HttpClientTestingModule, RouterTestingModule],
-      declarations: [ StudentAssignmentComponent ],
+      declarations: [StudentAssignmentComponent],
       providers: [{ provide: NzModalService, useValue: modalService }],
-      schemas: [CUSTOM_ELEMENTS_SCHEMA]
-    })
-    .compileComponents();
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(StudentAssignmentComponent);
     component = fixture.componentInstance;
@@ -49,11 +59,15 @@ describe('StudentAssignmentComponent', () => {
     component.selectedMajorId = 3;
     const reload = spyOn(component, 'loadStudents');
     component.openManualModal();
-    expect(modalService.create).toHaveBeenCalledWith(jasmine.objectContaining({
-      nzContent: StudentAssignmentFormComponent,
-      nzData: { selectedCampaignId: 7, departmentId: 2, selectedMajorId: 3 },
-      nzFooter: null, nzMaskClosable: false, nzKeyboard: false
-    }));
+    expect(modalService.create).toHaveBeenCalledWith(
+      jasmine.objectContaining({
+        nzContent: StudentAssignmentFormComponent,
+        nzData: { selectedCampaignId: 7, departmentId: 2, selectedMajorId: 3 },
+        nzFooter: null,
+        nzMaskClosable: false,
+        nzKeyboard: false,
+      })
+    );
     afterClose.next(undefined);
     expect(reload).not.toHaveBeenCalled();
     afterClose.next({ Success: true });
@@ -95,10 +109,13 @@ describe('StudentAssignmentComponent', () => {
     component.selectedCampaignId = 7;
     component.departmentId = 2;
     component.openAssignmentStats();
-    expect(modalService.create).toHaveBeenCalledWith(jasmine.objectContaining({
-      nzContent: StudentAssignmentStatsViewComponent,
-      nzData: { selectedCampaignId: 7, departmentId: 2 }, nzFooter: null
-    }));
+    expect(modalService.create).toHaveBeenCalledWith(
+      jasmine.objectContaining({
+        nzContent: StudentAssignmentStatsViewComponent,
+        nzData: { selectedCampaignId: 7, departmentId: 2 },
+        nzFooter: null,
+      })
+    );
   });
 
   it('closes its dialogs and ignores their callbacks after the page is destroyed', () => {

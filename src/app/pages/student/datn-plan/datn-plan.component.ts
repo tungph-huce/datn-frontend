@@ -16,25 +16,28 @@ interface WeekPlan {
   standalone: false,
   selector: 'app-datn-plan',
   templateUrl: './datn-plan.component.html',
-  styleUrls: ['./datn-plan.component.scss']
+  styleUrls: ['./datn-plan.component.scss'],
 })
 export class DatnPlanComponent implements OnInit {
   isLoading = true;
   isSaving = false;
-      campaign: StudentCampaignResponse | null = null;
+  campaign: StudentCampaignResponse | null = null;
   isLocked = false;
   canAccess = false;
 
   status = {
     label: 'Chưa có kế hoạch',
-    message: 'Bạn chưa nộp kế hoạch ĐATN'
+    message: 'Bạn chưa nộp kế hoạch ĐATN',
   };
 
   weekCount = 0;
   weeks: WeekPlan[] = [];
 
-  constructor(private toastService: ToastService, private studentCampaignService: StudentCampaignService,
-    private weeklyLogService: WeeklyLogService) {}
+  constructor(
+    private toastService: ToastService,
+    private studentCampaignService: StudentCampaignService,
+    private weeklyLogService: WeeklyLogService
+  ) {}
 
   ngOnInit(): void {
     this.loadCampaign();
@@ -43,25 +46,33 @@ export class DatnPlanComponent implements OnInit {
   loadCampaign() {
     this.studentCampaignService.getMyCampaigns().subscribe({
       next: (res) => {
-        const campaigns = Array.isArray(res) ? res : (res.data || res.payload || []);
+        const campaigns = Array.isArray(res) ? res : res.data || res.payload || [];
         if (campaigns.length > 0) {
           this.campaign = campaigns[0];
           this.weeklyLogService.getSchedule(this.campaign!.id).subscribe({
-            next: schedule => {
+            next: (schedule) => {
               this.weekCount = schedule.week_count;
               const plans = this.campaign!.datn_plans || [];
-              const weeks = plans.length > 0
-                ? plans.map(plan => plan.week).sort((a, b) => a - b)
-                : Array.from({ length: this.weekCount }, (_, i) => i + 1);
-              this.weeks = weeks.map(weekNumber => ({ weekNumber, tasks: '', expectedResults: '', evidences: '' }));
+              const weeks =
+                plans.length > 0
+                  ? plans.map((plan) => plan.week).sort((a, b) => a - b)
+                  : Array.from({ length: this.weekCount }, (_, i) => i + 1);
+              this.weeks = weeks.map((weekNumber) => ({
+                weekNumber,
+                tasks: '',
+                expectedResults: '',
+                evidences: '',
+              }));
               this.populatePlans();
               this.updateStatus();
               this.isLoading = false;
             },
             error: () => {
-              this.toastService.error('Không thể tải lịch kế hoạch của đợt ĐATN. Vui lòng tải lại.');
+              this.toastService.error(
+                'Không thể tải lịch kế hoạch của đợt ĐATN. Vui lòng tải lại.'
+              );
               this.isLoading = false;
-            }
+            },
           });
           return;
         }
@@ -70,7 +81,7 @@ export class DatnPlanComponent implements OnInit {
       error: () => {
         this.toastService.error('Lỗi tải dữ liệu');
         this.isLoading = false;
-      }
+      },
     });
   }
 
@@ -79,9 +90,7 @@ export class DatnPlanComponent implements OnInit {
 
     const plans = this.campaign.datn_plans || [];
     const hasPlans = plans.length > 0;
-    const allApproved = hasPlans && plans.every((plan: any) =>
-      plan.gvhd_status === 'APPROVED'
-    );
+    const allApproved = hasPlans && plans.every((plan: any) => plan.gvhd_status === 'APPROVED');
 
     if (allApproved) {
       this.status.label = 'Đã duyệt';
@@ -109,7 +118,7 @@ export class DatnPlanComponent implements OnInit {
   populatePlans() {
     if (this.campaign?.datn_plans && this.campaign.datn_plans.length > 0) {
       this.campaign.datn_plans.forEach((plan: any) => {
-        const weekObj = this.weeks.find(w => w.weekNumber === plan.week);
+        const weekObj = this.weeks.find((w) => w.weekNumber === plan.week);
         if (weekObj) {
           weekObj.tasks = plan.task || '';
           weekObj.expectedResults = plan.expected_result || '';
@@ -123,21 +132,23 @@ export class DatnPlanComponent implements OnInit {
     if (!this.campaign || this.isLocked) return;
 
     // Validate
-    const hasEmptyTask = this.weeks.some(w => !w.tasks || w.tasks.trim() === '');
+    const hasEmptyTask = this.weeks.some((w) => !w.tasks || w.tasks.trim() === '');
     if (hasEmptyTask) {
-      this.toastService.error(`Vui lòng nhập đầy đủ nội dung công việc cho cả ${this.weeks.length} tuần trong kế hoạch.`);
+      this.toastService.error(
+        `Vui lòng nhập đầy đủ nội dung công việc cho cả ${this.weeks.length} tuần trong kế hoạch.`
+      );
       return;
     }
 
     const payload: DatnPlanRequest = {
       student_campaign_id: this.campaign.id,
-      plans: this.weeks.map(w => ({
+      plans: this.weeks.map((w) => ({
         week: w.weekNumber,
         task: w.tasks,
         expected_result: w.expectedResults || '',
         evidence_form: w.evidences || '',
-        clo_mapped: ''
-      }))
+        clo_mapped: '',
+      })),
     };
 
     this.isSaving = true;
@@ -152,7 +163,7 @@ export class DatnPlanComponent implements OnInit {
       error: (err: any) => {
         this.toastService.error(err.error?.message || 'Có lỗi xảy ra khi nộp kế hoạch.');
         this.isSaving = false;
-      }
+      },
     });
   }
 }

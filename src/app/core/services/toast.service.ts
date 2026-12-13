@@ -9,7 +9,7 @@ export interface Toast {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class ToastService {
   private toasts$ = new BehaviorSubject<Toast[]>([]);
@@ -49,7 +49,7 @@ export class ToastService {
   }
 
   remove(id: number) {
-    const currentToasts = this.toasts$.value.filter(t => t.id !== id);
+    const currentToasts = this.toasts$.value.filter((t) => t.id !== id);
     this.toasts$.next(currentToasts);
   }
 }

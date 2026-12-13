@@ -3,7 +3,7 @@ import { ApiService } from './api.service';
 import { Observable } from 'rxjs';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class NotificationService {
   constructor(private apiService: ApiService) {}
@@ -28,7 +28,7 @@ export class NotificationService {
     return this.apiService.post<any>('/base/notifications/send', {
       title,
       message,
-      target_role: targetRole
+      target_role: targetRole,
     });
   }
 }

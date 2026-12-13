@@ -1,5 +1,11 @@
 import { Injectable } from '@angular/core';
-import { CanActivate, CanActivateChild, Router, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
+import {
+  CanActivate,
+  CanActivateChild,
+  Router,
+  ActivatedRouteSnapshot,
+  RouterStateSnapshot,
+} from '@angular/router';
 import { AuthService } from '../services/auth.service';
 import { routePermission } from '../config/route-permissions';
 
@@ -9,10 +15,13 @@ import { routePermission } from '../config/route-permissions';
  * Nếu sai phân quyền → redirect về dashboard thích hợp
  */
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class AuthGuard implements CanActivate, CanActivateChild {
-  constructor(private authService: AuthService, private router: Router) {}
+  constructor(
+    private authService: AuthService,
+    private router: Router
+  ) {}
 
   canActivateChild(route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean {
     return this.canActivate(route, state);
@@ -27,7 +36,11 @@ export class AuthGuard implements CanActivate, CanActivateChild {
         this.router.navigate([this.authService.getRoleDashboardRoute()]);
         return false;
       }
-      if (url.startsWith('/ldkbm') && role !== 'LDKBM' && !this.authService.hasPermission('scope.department')) {
+      if (
+        url.startsWith('/ldkbm') &&
+        role !== 'LDKBM' &&
+        !this.authService.hasPermission('scope.department')
+      ) {
         this.router.navigate([this.authService.getRoleDashboardRoute()]);
         return false;
       }
@@ -58,10 +71,13 @@ export class AuthGuard implements CanActivate, CanActivateChild {
  * Nếu đã login → redirect về dashboard theo role
  */
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class LoginGuard implements CanActivate {
-  constructor(private authService: AuthService, private router: Router) {}
+  constructor(
+    private authService: AuthService,
+    private router: Router
+  ) {}
 
   canActivate(): boolean {
     if (this.authService.isLoggedIn()) {

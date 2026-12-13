@@ -1,12 +1,31 @@
 @use './academic-controls';
 @use './academic-tables';
 
-.reviewer-assignment-button { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
-.reviewer-assignment-button:hover:enabled { background: #fee2e2; }
-.reviewer-assignment-label { color: #b91c1c; }
-.is-assigned {
-  .reviewer-assignment-button { border-color: #bbf7d0; background: #f0fdf4; color: #15803d; }
-  .reviewer-assignment-button:hover:enabled { background: #dcfce7; }
-  .reviewer-assignment-label { color: #15803d; }
+.reviewer-assignment-button {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
 }
-.reviewer-assignment-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.reviewer-assignment-button:hover:enabled {
+  background: #fee2e2;
+}
+.reviewer-assignment-label {
+  color: #b91c1c;
+}
+.is-assigned {
+  .reviewer-assignment-button {
+    border-color: #bbf7d0;
+    background: #f0fdf4;
+    color: #15803d;
+  }
+  .reviewer-assignment-button:hover:enabled {
+    background: #dcfce7;
+  }
+  .reviewer-assignment-label {
+    color: #15803d;
+  }
+}
+.reviewer-assignment-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

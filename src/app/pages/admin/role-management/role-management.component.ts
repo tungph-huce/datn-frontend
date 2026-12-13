@@ -1,11 +1,7 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { forkJoin, Subject } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
-import {
-  AccessPermission,
-  AccessRole,
-  RbacService,
-} from '../../../core/services/rbac.service';
+import { AccessPermission, AccessRole, RbacService } from '../../../core/services/rbac.service';
 import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
@@ -31,22 +27,22 @@ export class RoleManagementComponent implements OnInit, OnDestroy {
 
   constructor(
     private rbac: RbacService,
-    private toast: ToastService,
+    private toast: ToastService
   ) {}
   ngOnInit(): void {
     this.load();
   }
+
   ngOnDestroy(): void {
     this.destroyed.next();
     this.destroyed.complete();
   }
+
   get permissionGroups(): { name: string; items: AccessPermission[] }[] {
-    return [...new Set(this.permissions.map((p) => p.category))].map(
-      (name) => ({
-        name,
-        items: this.permissions.filter((p) => p.category === name),
-      }),
-    );
+    return [...new Set(this.permissions.map((p) => p.category))].map((name) => ({
+      name,
+      items: this.permissions.filter((p) => p.category === name),
+    }));
   }
 
   load(): void {
@@ -55,7 +51,7 @@ export class RoleManagementComponent implements OnInit, OnDestroy {
     forkJoin({ roles: this.rbac.roles(), permissions: this.rbac.permissions() })
       .pipe(
         takeUntil(this.destroyed),
-        finalize(() => (this.loading = false)),
+        finalize(() => (this.loading = false))
       )
       .subscribe({
         next: (result) => {
@@ -68,6 +64,7 @@ export class RoleManagementComponent implements OnInit, OnDestroy {
         },
       });
   }
+
   openRole(role: AccessRole | null): void {
     if (this.saving || role?.code === 'STUDENT') return;
     this.editing = role;
@@ -77,12 +74,12 @@ export class RoleManagementComponent implements OnInit, OnDestroy {
     this.selectedPermissions = new Set(role?.permissions || []);
     this.editorOpen = true;
   }
+
   togglePermission(code: string, checked: boolean): void {
     if (this.saving) return;
-    checked
-      ? this.selectedPermissions.add(code)
-      : this.selectedPermissions.delete(code);
+    checked ? this.selectedPermissions.add(code) : this.selectedPermissions.delete(code);
   }
+
   saveRole(): void {
     if (this.saving) return;
     const code = this.code.trim().toUpperCase(),
@@ -93,9 +90,7 @@ export class RoleManagementComponent implements OnInit, OnDestroy {
       name.length > 120 ||
       this.description.length > 500
     ) {
-      this.toast.error(
-        'Nhập tên vai trò và mã từ 3–60 ký tự: chữ in hoa, số hoặc dấu gạch dưới.',
-      );
+      this.toast.error('Nhập tên vai trò và mã từ 3–60 ký tự: chữ in hoa, số hoặc dấu gạch dưới.');
       return;
     }
     const input = {
@@ -111,7 +106,7 @@ export class RoleManagementComponent implements OnInit, OnDestroy {
     request
       .pipe(
         takeUntil(this.destroyed),
-        finalize(() => (this.saving = false)),
+        finalize(() => (this.saving = false))
       )
       .subscribe({
         next: () => {
@@ -119,10 +114,10 @@ export class RoleManagementComponent implements OnInit, OnDestroy {
           this.toast.success('Đã lưu vai trò và quyền.');
           this.load();
         },
-        error: (error) =>
-          this.toast.error(error.message || 'Không thể lưu vai trò.'),
+        error: (error) => this.toast.error(error.message || 'Không thể lưu vai trò.'),
       });
   }
+
   deleteRole(): void {
     if (!this.deleting || this.saving || this.deleting.builtIn) return;
     this.saving = true;
@@ -130,7 +125,7 @@ export class RoleManagementComponent implements OnInit, OnDestroy {
       .delete(this.deleting.id)
       .pipe(
         takeUntil(this.destroyed),
-        finalize(() => (this.saving = false)),
+        finalize(() => (this.saving = false))
       )
       .subscribe({
         next: () => {
@@ -138,8 +133,7 @@ export class RoleManagementComponent implements OnInit, OnDestroy {
           this.toast.success('Đã xóa vai trò.');
           this.load();
         },
-        error: (error) =>
-          this.toast.error(error.message || 'Không thể xóa vai trò.'),
+        error: (error) => this.toast.error(error.message || 'Không thể xóa vai trò.'),
       });
   }
 }

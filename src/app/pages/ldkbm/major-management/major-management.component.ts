@@ -7,7 +7,10 @@ import { DepartmentService } from '../../../core/services/department.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { DepartmentResponse } from '../../../core/models/base.model';
 import { ModalResult } from '../../../core/models/modal-result.model';
-import { MajorManagementFormComponent, MajorManagementFormData } from './major-management-form/major-management-form.component';
+import {
+  MajorManagementFormComponent,
+  MajorManagementFormData,
+} from './major-management-form/major-management-form.component';
 
 export interface MajorRow {
   id: number;
@@ -20,7 +23,7 @@ export interface MajorRow {
   standalone: false,
   selector: 'app-major-management',
   templateUrl: './major-management.component.html',
-  styleUrls: ['./major-management.component.scss']
+  styleUrls: ['./major-management.component.scss'],
 })
 export class MajorManagementComponent implements OnInit, OnDestroy {
   private readonly destroyed = new Subject<void>();
@@ -50,7 +53,11 @@ export class MajorManagementComponent implements OnInit, OnDestroy {
 
   private openForm(major: MajorRow | null): void {
     if (!this.selectedDepartment) return;
-    const modal = this.modalService.create<MajorManagementFormComponent, MajorManagementFormData, ModalResult>({
+    const modal = this.modalService.create<
+      MajorManagementFormComponent,
+      MajorManagementFormData,
+      ModalResult
+    >({
       nzViewContainerRef: this.viewContainerRef,
       nzContent: MajorManagementFormComponent,
       nzData: { selectedDepartment: this.selectedDepartment, major },
@@ -62,10 +69,10 @@ export class MajorManagementComponent implements OnInit, OnDestroy {
       nzMaskClosable: false,
       nzClassName: 'w-modal-dialog',
       nzWidth: 672,
-      nzOnCancel: component => component.isSaving ? false : undefined
+      nzOnCancel: (component) => (component.isSaving ? false : undefined),
     });
     this.ownedModals.add(modal);
-    modal.afterClose.pipe(takeUntil(this.destroyed)).subscribe(result => {
+    modal.afterClose.pipe(takeUntil(this.destroyed)).subscribe((result) => {
       this.ownedModals.delete(modal);
       if (result?.Success) this.loadMajors();
     });
@@ -95,20 +102,20 @@ export class MajorManagementComponent implements OnInit, OnDestroy {
             this.departments.push(...(Array.isArray(children) ? children : []));
             this.finishInit();
           },
-          error: () => this.finishInit()
+          error: () => this.finishInit(),
         });
       },
       error: (err) => {
         this.toast.error(err?.message || 'Không thể tải danh sách bộ môn.');
         this.isLoading = false;
-      }
+      },
     });
   }
 
   ngOnDestroy(): void {
     this.destroyed.next();
     this.destroyed.complete();
-    this.ownedModals.forEach(modal => modal.destroy());
+    this.ownedModals.forEach((modal) => modal.destroy());
     this.ownedModals.clear();
   }
 
@@ -131,16 +138,18 @@ export class MajorManagementComponent implements OnInit, OnDestroy {
   loadMajors(): void {
     if (!this.selectedDepartment) return;
     this.isLoadingMajors = true;
-    this.api.get<MajorRow[]>(`/base/academic/majors?department_id=${this.selectedDepartment.id}`).subscribe({
-      next: (rows) => {
-        this.majors = Array.isArray(rows) ? rows : [];
-        this.isLoadingMajors = false;
-      },
-      error: (err) => {
-        this.majors = [];
-        this.isLoadingMajors = false;
-        this.toast.error(err?.message || 'Không tải được danh sách ngành.');
-      }
-    });
+    this.api
+      .get<MajorRow[]>(`/base/academic/majors?department_id=${this.selectedDepartment.id}`)
+      .subscribe({
+        next: (rows) => {
+          this.majors = Array.isArray(rows) ? rows : [];
+          this.isLoadingMajors = false;
+        },
+        error: (err) => {
+          this.majors = [];
+          this.isLoadingMajors = false;
+          this.toast.error(err?.message || 'Không tải được danh sách ngành.');
+        },
+      });
   }
 }

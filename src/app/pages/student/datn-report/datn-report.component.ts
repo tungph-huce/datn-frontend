@@ -11,7 +11,7 @@ import { WeeklyLogScheduleResponse } from '../../../core/models/base.model';
   standalone: false,
   selector: 'app-datn-report',
   templateUrl: './datn-report.component.html',
-  styleUrls: ['./datn-report.component.scss']
+  styleUrls: ['./datn-report.component.scss'],
 })
 export class DatnReportComponent implements OnInit {
   isLoading = true;
@@ -21,7 +21,7 @@ export class DatnReportComponent implements OnInit {
   weeklySchedule: WeeklyLogScheduleResponse | null = null;
   isRefreshing = false;
   workflowLoadError = false;
-  
+
   // Các bước có thể: 'ĐATN-01', 'KE_HOACH', 'ĐATN-02', 'BAO_CAO'
   currentStep: string = 'ĐATN-01';
   maxUnlockedStep: string = 'ĐATN-01';
@@ -35,7 +35,7 @@ export class DatnReportComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.route.queryParams.subscribe(params => {
+    this.route.queryParams.subscribe((params) => {
       this.requestedStep = params['step'] || null;
       this.applyRequestedStep();
     });
@@ -49,7 +49,7 @@ export class DatnReportComponent implements OnInit {
     if (!background) this.isLoading = true;
     this.campaignService.getMyCampaigns().subscribe({
       next: (res) => {
-        const campaigns = Array.isArray(res) ? res : (res.data || res.payload || []);
+        const campaigns = Array.isArray(res) ? res : res.data || res.payload || [];
         if (campaigns.length > 0) {
           this.campaign = campaigns[0];
           this.loadWorkflowArtifacts(background);
@@ -62,7 +62,7 @@ export class DatnReportComponent implements OnInit {
         this.workflowLoadError = true;
         this.isRefreshing = false;
         this.isLoading = false;
-      }
+      },
     });
   }
 
@@ -71,8 +71,12 @@ export class DatnReportComponent implements OnInit {
     const previousStep = this.currentStep;
     forkJoin({
       schedule: this.weeklyLogService.getSchedule(this.campaign.id),
-      weeklyLogs: this.weeklyLogService.findByStudentCampaign(this.campaign.id).pipe(catchError(() => of([]))),
-      finalReports: this.finalReportService.getFinalReports(this.campaign.id).pipe(catchError(() => of([])))
+      weeklyLogs: this.weeklyLogService
+        .findByStudentCampaign(this.campaign.id)
+        .pipe(catchError(() => of([]))),
+      finalReports: this.finalReportService
+        .getFinalReports(this.campaign.id)
+        .pipe(catchError(() => of([]))),
     }).subscribe({
       next: ({ schedule, weeklyLogs, finalReports }) => {
         this.weeklySchedule = schedule;
@@ -94,7 +98,7 @@ export class DatnReportComponent implements OnInit {
         }
         this.isRefreshing = false;
         this.isLoading = false;
-      }
+      },
     });
   }
 
@@ -108,10 +112,14 @@ export class DatnReportComponent implements OnInit {
   }
 
   get reportLockReason(): string {
-    if (this.workflowLoadError) return 'Không thể kiểm tra điều kiện nộp báo cáo. Vui lòng cập nhật lại trạng thái.';
+    if (this.workflowLoadError)
+      return 'Không thể kiểm tra điều kiện nộp báo cáo. Vui lòng cập nhật lại trạng thái.';
     if (!this.isDatn01Approved()) return 'Bạn cần được duyệt Nhiệm vụ ĐATN trước khi nộp báo cáo.';
     if (!this.isDatn02Approved()) return 'Bạn cần có kế hoạch ĐATN được GVHD phê duyệt đầy đủ.';
-    return this.weeklySchedule?.report_block_reason || 'Cần GVHD xác nhận đủ các nhật ký theo kế hoạch trước khi nộp báo cáo.';
+    return (
+      this.weeklySchedule?.report_block_reason ||
+      'Cần GVHD xác nhận đủ các nhật ký theo kế hoạch trước khi nộp báo cáo.'
+    );
   }
 
   determineUnlock() {
@@ -135,7 +143,7 @@ export class DatnReportComponent implements OnInit {
     const steps = ['ĐATN-01', 'KE_HOACH', 'ĐATN-02', 'BAO_CAO'];
     const reqIdx = steps.indexOf(step);
     const maxIdx = steps.indexOf(this.maxUnlockedStep);
-    
+
     if (reqIdx <= maxIdx) {
       this.currentStep = step;
     }
@@ -167,7 +175,8 @@ export class DatnReportComponent implements OnInit {
   getDatn03Status(): string {
     if (!this.campaign) return '';
     if (this.isDatn03Approved()) return 'Đủ nhật ký đến hạn';
-    if (this.weeklyLogs.some(log => log.submitted_at && log.supervisor_status === 'PENDING')) return 'Chờ xác nhận';
+    if (this.weeklyLogs.some((log) => log.submitted_at && log.supervisor_status === 'PENDING'))
+      return 'Chờ xác nhận';
     if (this.weeklyLogs.length > 0) return 'Đang ghi nhận';
     return 'Chưa nhập';
   }
@@ -187,8 +196,9 @@ export class DatnReportComponent implements OnInit {
   }
 
   private isDatn02Approved(): boolean {
-    return this.hasDatn02Plan() && this.campaign.datn_plans.every((plan: any) =>
-      plan.gvhd_status === 'APPROVED'
+    return (
+      this.hasDatn02Plan() &&
+      this.campaign.datn_plans.every((plan: any) => plan.gvhd_status === 'APPROVED')
     );
   }
 
@@ -197,6 +207,6 @@ export class DatnReportComponent implements OnInit {
   }
 
   private unwrapList(value: any): any[] {
-    return Array.isArray(value) ? value : (value?.data || value?.payload || []);
+    return Array.isArray(value) ? value : value?.data || value?.payload || [];
   }
 }

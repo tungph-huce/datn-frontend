@@ -13,7 +13,7 @@ export interface DepartmentTeacherFormData {
   standalone: false,
   selector: 'app-department-teacher-form',
   templateUrl: './department-teacher-form.component.html',
-  styleUrls: ['./department-teacher-form.component.scss']
+  styleUrls: ['./department-teacher-form.component.scss'],
 })
 export class DepartmentTeacherFormComponent {
   teacherSubDept: DepartmentResponse;
@@ -25,12 +25,17 @@ export class DepartmentTeacherFormComponent {
   teacherPassword = '';
 
   teacherPhone = '';
-  constructor(private toastService: ToastService, private userService: UserService,
+  constructor(
+    private toastService: ToastService,
+    private userService: UserService,
     @Inject(NZ_MODAL_DATA) data: DepartmentTeacherFormData,
-    private modalRef: NzModalRef<DepartmentTeacherFormComponent, ModalResult<UserResponse>>) {
+    private modalRef: NzModalRef<DepartmentTeacherFormComponent, ModalResult<UserResponse>>
+  ) {
     this.teacherSubDept = data.department;
   }
-  closeTeacherModal(): void { if (!this.isLoading) this.modalRef.destroy(); }
+  closeTeacherModal(): void {
+    if (!this.isLoading) this.modalRef.destroy();
+  }
   saveTeacher(): void {
     if (this.isLoading || !this.teacherSubDept) return;
     if (!this.teacherFullName.trim()) {
@@ -49,7 +54,7 @@ export class DepartmentTeacherFormComponent {
       full_name: this.teacherFullName.trim(),
       role: 'GVHD',
       department_id: this.teacherSubDept!.id,
-      phone: this.teacherPhone.trim()
+      phone: this.teacherPhone.trim(),
     };
 
     this.isLoading = true;
@@ -62,7 +67,7 @@ export class DepartmentTeacherFormComponent {
       error: (err) => {
         this.toastService.error(err?.message || 'Thêm giảng viên thất bại');
         this.isLoading = false;
-      }
+      },
     });
   }
 }

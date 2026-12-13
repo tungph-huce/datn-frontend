@@ -5,10 +5,14 @@ import { RubricCriterion } from '../rubric-evaluation.models';
   standalone: false,
   selector: 'app-rubric-evaluation-view',
   templateUrl: './rubric-evaluation-view.component.html',
-  styleUrls: ['./rubric-evaluation-view.component.scss']
+  styleUrls: ['./rubric-evaluation-view.component.scss'],
 })
 export class RubricEvaluationViewComponent {
-  @Input() rows: { criterion: RubricCriterion; cloScore: number | null; contribution: number | null }[] = [];
+  @Input() rows: {
+    criterion: RubricCriterion;
+    cloScore: number | null;
+    contribution: number | null;
+  }[] = [];
   @Input() isSummaryLoading = false;
   @Input() courseScore: number | null = null;
   @Input() emptyMessage = '';
@@ -19,7 +23,9 @@ export class RubricEvaluationViewComponent {
     return rounded % 1 === 0 ? String(rounded) : String(Math.round(rounded * 10) / 10);
   }
 
-  formatSummaryContribution(value: number | null | undefined): string { return this.formatSummaryScore(value); }
+  formatSummaryContribution(value: number | null | undefined): string {
+    return this.formatSummaryScore(value);
+  }
 
   getScoreLevelName(score: number | null | undefined): string {
     if (score === null || score === undefined) return '—';

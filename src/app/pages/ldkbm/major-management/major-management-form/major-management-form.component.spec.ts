@@ -5,7 +5,10 @@ import { Subject } from 'rxjs';
 import { ApiService } from '../../../../core/services/api.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { ModalContentComponent } from '../../../../shared/components/modal-content/modal-content.component';
-import { MajorManagementFormComponent, MajorManagementFormData } from './major-management-form.component';
+import {
+  MajorManagementFormComponent,
+  MajorManagementFormData,
+} from './major-management-form.component';
 
 describe('MajorManagementFormComponent modal lifecycle', () => {
   let api: jasmine.SpyObj<ApiService>;
@@ -17,7 +20,7 @@ describe('MajorManagementFormComponent modal lifecycle', () => {
     modal = jasmine.createSpyObj<NzModalRef>('NzModalRef', ['destroy']);
     data = {
       selectedDepartment: { id: 3, name: 'Bộ môn' } as any,
-      major: { id: 4, department_id: 3, code: 'CNPM', name: 'Công nghệ phần mềm' }
+      major: { id: 4, department_id: 3, code: 'CNPM', name: 'Công nghệ phần mềm' },
     };
     await TestBed.configureTestingModule({
       imports: [FormsModule],
@@ -26,8 +29,11 @@ describe('MajorManagementFormComponent modal lifecycle', () => {
         { provide: NZ_MODAL_DATA, useValue: data },
         { provide: NzModalRef, useValue: modal },
         { provide: ApiService, useValue: api },
-        { provide: ToastService, useValue: jasmine.createSpyObj('ToastService', ['success', 'error']) }
-      ]
+        {
+          provide: ToastService,
+          useValue: jasmine.createSpyObj('ToastService', ['success', 'error']),
+        },
+      ],
     }).compileComponents();
   });
 

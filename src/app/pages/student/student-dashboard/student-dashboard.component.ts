@@ -3,7 +3,10 @@ import { Router } from '@angular/router';
 import { WeeklyLogService } from '../../../core/services/weekly-log.service';
 import { StudentCampaignService } from '../../../core/services/student-campaign.service';
 import { CampaignService } from '../../../core/services/campaign.service';
-import { FinalResultService, FinalResultResponse } from '../../../core/services/final-result.service';
+import {
+  FinalResultService,
+  FinalResultResponse,
+} from '../../../core/services/final-result.service';
 import { DepartmentCampaignService } from '../../../core/services/department-campaign.service';
 import { EvaluationService } from '../../../core/services/evaluation.service';
 import { SurveyService } from '../../../core/services/survey.service';
@@ -14,7 +17,7 @@ import { forkJoin } from 'rxjs';
   standalone: false,
   selector: 'app-student-dashboard',
   templateUrl: './student-dashboard.component.html',
-  styleUrls: ['./student-dashboard.component.scss']
+  styleUrls: ['./student-dashboard.component.scss'],
 })
 export class StudentDashboardComponent implements OnInit {
   studentCampaign: any = null;
@@ -22,19 +25,19 @@ export class StudentDashboardComponent implements OnInit {
   hasCurrentCampaign = true;
   studentName = '';
   studentId = '';
-  
+
   // Tab hiện tại ('roadmap' hoặc 'grades')
   activeTab: 'roadmap' | 'grades' = 'roadmap';
-  
+
   // Thu gọn/Mở rộng Lộ trình chi tiết
   isRoadmapExpanded = false;
-  
+
   // Trạng thái các luồng (ĐATN)
   workflowStatus = {
     datn01: { status: 'NOT_STARTED', label: 'Nhiệm vụ ĐATN', icon: 'assignment' },
     datn02: { status: 'NOT_STARTED', label: 'Kế hoạch', icon: 'edit_document' },
     datn03: { status: 'NOT_STARTED', label: 'Nhật ký', icon: 'menu_book' },
-    datn08: { status: 'NOT_STARTED', label: 'Báo cáo', icon: 'description' }
+    datn08: { status: 'NOT_STARTED', label: 'Báo cáo', icon: 'description' },
   };
 
   // 5 mốc tiến độ thực tế (timeline động)
@@ -58,7 +61,7 @@ export class StudentDashboardComponent implements OnInit {
   // Thông tin liên hệ
   contacts = {
     teacher: { name: 'Chưa phân công', phone: '-', email: '-' },
-    thesis: { name: 'Chưa khai báo', phone: '-', email: '-' }
+    thesis: { name: 'Chưa khai báo', phone: '-', email: '-' },
   };
 
   // Điểm số học phần
@@ -88,7 +91,7 @@ export class StudentDashboardComponent implements OnInit {
   loadData() {
     this.studentCampaignService.getMyCampaigns().subscribe({
       next: (res) => {
-        const campaigns = Array.isArray(res) ? res : (res.data || res.payload || []);
+        const campaigns = Array.isArray(res) ? res : res.data || res.payload || [];
         if (campaigns.length > 0) {
           this.hasCurrentCampaign = true;
           const campaign = campaigns[0];
@@ -111,22 +114,22 @@ export class StudentDashboardComponent implements OnInit {
             },
             error: () => {
               this.hasFinalResult = false;
-            }
+            },
           });
 
           if (campaign.gvhd_name) {
             this.contacts.teacher = {
               name: campaign.gvhd_name,
               phone: '-',
-              email: '-'
+              email: '-',
             };
           }
 
           if (campaign.datn_info) {
             this.contacts.thesis = {
-              name: (campaign.datn_info.thesis_title || 'Chưa có'),
+              name: campaign.datn_info.thesis_title || 'Chưa có',
               phone: '-',
-              email: '-' 
+              email: '-',
             };
           }
 
@@ -139,7 +142,7 @@ export class StudentDashboardComponent implements OnInit {
             error: () => {
               this.isSurveySubmitted = false;
               this.generateUpcomingTasks(campaign, this.logs);
-            }
+            },
           });
 
           // Fetch campaign details to calculate calendar-based time progress and timeline milestones
@@ -155,8 +158,12 @@ export class StudentDashboardComponent implements OnInit {
               const activeSource = gConfig ? gConfig : camp;
 
               if (activeSource.start_date && activeSource.end_date) {
-                const normalizedStart = activeSource.start_date.includes(' ') ? activeSource.start_date.replace(' ', 'T') : activeSource.start_date;
-                const normalizedEnd = activeSource.end_date.includes(' ') ? activeSource.end_date.replace(' ', 'T') : activeSource.end_date;
+                const normalizedStart = activeSource.start_date.includes(' ')
+                  ? activeSource.start_date.replace(' ', 'T')
+                  : activeSource.start_date;
+                const normalizedEnd = activeSource.end_date.includes(' ')
+                  ? activeSource.end_date.replace(' ', 'T')
+                  : activeSource.end_date;
                 this.startDate = new Date(normalizedStart);
                 this.endDate = new Date(normalizedEnd);
                 start = this.startDate;
@@ -164,7 +171,9 @@ export class StudentDashboardComponent implements OnInit {
               } else {
                 // Đợt cũ thiếu ngày: dùng thời lượng đã cấu hình của đợt.
                 const createdStr = campaign.created_at || new Date().toISOString();
-                const normalizedCreated = createdStr.includes(' ') ? createdStr.replace(' ', 'T') : createdStr;
+                const normalizedCreated = createdStr.includes(' ')
+                  ? createdStr.replace(' ', 'T')
+                  : createdStr;
                 start = new Date(normalizedCreated);
                 end = new Date(start.getTime() + this.totalWeeks * 7 * 24 * 60 * 60 * 1000);
                 this.startDate = start;
@@ -190,7 +199,9 @@ export class StudentDashboardComponent implements OnInit {
             error: () => {
               // Fallback if API fails
               const createdStr = campaign.created_at || new Date().toISOString();
-              const normalizedCreated = createdStr.includes(' ') ? createdStr.replace(' ', 'T') : createdStr;
+              const normalizedCreated = createdStr.includes(' ')
+                ? createdStr.replace(' ', 'T')
+                : createdStr;
               const start = new Date(normalizedCreated);
               const end = new Date(start.getTime() + this.totalWeeks * 7 * 24 * 60 * 60 * 1000);
               this.startDate = start;
@@ -210,18 +221,18 @@ export class StudentDashboardComponent implements OnInit {
                 const msInWeek = 7 * 24 * 60 * 60 * 1000;
                 this.currentWeek = Math.min(this.totalWeeks, Math.floor(elapsedMs / msInWeek) + 1);
               }
-            }
+            },
           });
 
           // Fetch weekly logs to calculate upcoming tasks
           forkJoin({
             entries: this.weeklyLogService.findByStudentCampaign(campaign.id),
-            schedule: this.weeklyLogService.getSchedule(campaign.id)
+            schedule: this.weeklyLogService.getSchedule(campaign.id),
           }).subscribe({
             next: ({ entries: logRes, schedule }) => {
               this.weeklySchedule = schedule;
               this.totalWeeks = schedule.week_count;
-              this.logs = Array.isArray(logRes) ? logRes : (logRes.data || logRes.payload || []);
+              this.logs = Array.isArray(logRes) ? logRes : logRes.data || logRes.payload || [];
               this.updateWorkflowStatus(campaign.status, campaign, this.logs);
               this.generateUpcomingTasks(campaign, this.logs);
               this.isLoading = false;
@@ -231,7 +242,7 @@ export class StudentDashboardComponent implements OnInit {
               this.updateWorkflowStatus(campaign.status, campaign, []);
               this.generateUpcomingTasks(campaign, []);
               this.isLoading = false;
-            }
+            },
           });
         } else {
           this.hasCurrentCampaign = false;
@@ -241,7 +252,7 @@ export class StudentDashboardComponent implements OnInit {
       error: () => {
         this.hasCurrentCampaign = false;
         this.isLoading = false;
-      }
+      },
     });
   }
 
@@ -249,7 +260,9 @@ export class StudentDashboardComponent implements OnInit {
     // ĐATN-01: Kê khai Nhiệm vụ ĐATN
     const datn01Approved = campaign
       ? campaign.datn_info?.datn_status === 'APPROVED'
-      : ['DATN_APPROVED', 'IN_PROGRESS', 'M1_EVALUATED', 'M2_EVALUATED', 'COMPLETED'].includes(status);
+      : ['DATN_APPROVED', 'IN_PROGRESS', 'M1_EVALUATED', 'M2_EVALUATED', 'COMPLETED'].includes(
+          status
+        );
     if (datn01Approved) {
       this.workflowStatus.datn01 = { status: 'APPROVED', label: 'Đã duyệt', icon: 'check_circle' };
     } else if (status === 'DATN_DECLARED') {
@@ -261,15 +274,17 @@ export class StudentDashboardComponent implements OnInit {
     // Kế hoạch thực hiện ĐATN
     const plans = campaign?.datn_plans || [];
     const hasPlan = plans.length > 0;
-    const planApproved = hasPlan && plans.every((plan: any) =>
-      plan.gvhd_status === 'APPROVED'
-    );
+    const planApproved = hasPlan && plans.every((plan: any) => plan.gvhd_status === 'APPROVED');
     if (planApproved) {
       this.workflowStatus.datn02 = { status: 'APPROVED', label: 'Đã duyệt', icon: 'check_circle' };
     } else if (hasPlan) {
       this.workflowStatus.datn02 = { status: 'PENDING', label: 'Chờ duyệt', icon: 'hourglass_top' };
     } else if (datn01Approved) {
-      this.workflowStatus.datn02 = { status: 'NOT_STARTED', label: 'Cần nộp', icon: 'edit_document' };
+      this.workflowStatus.datn02 = {
+        status: 'NOT_STARTED',
+        label: 'Cần nộp',
+        icon: 'edit_document',
+      };
     } else {
       this.workflowStatus.datn02 = { status: 'LOCKED', label: 'Chưa mở', icon: 'lock' };
     }
@@ -277,9 +292,17 @@ export class StudentDashboardComponent implements OnInit {
     // ĐATN-02: Nhật ký thực hiện
     const logsApproved = this.weeklySchedule?.required_logs_approved === true;
     if (logsApproved) {
-      this.workflowStatus.datn03 = { status: 'APPROVED', label: 'Đủ nhật ký đến hạn', icon: 'check_circle' };
+      this.workflowStatus.datn03 = {
+        status: 'APPROVED',
+        label: 'Đủ nhật ký đến hạn',
+        icon: 'check_circle',
+      };
     } else if (planApproved) {
-      this.workflowStatus.datn03 = { status: 'PENDING', label: logs.length > 0 ? 'Chờ xác nhận' : 'Đang ghi', icon: 'menu_book' };
+      this.workflowStatus.datn03 = {
+        status: 'PENDING',
+        label: logs.length > 0 ? 'Chờ xác nhận' : 'Đang ghi',
+        icon: 'menu_book',
+      };
     } else {
       this.workflowStatus.datn03 = { status: 'LOCKED', label: 'Chưa mở', icon: 'lock' };
     }
@@ -296,12 +319,17 @@ export class StudentDashboardComponent implements OnInit {
   }
 
   getStatusClass(status: string): string {
-    switch(status) {
-      case 'APPROVED': return 'bg-green-100 text-green-700 border-green-200';
-      case 'PENDING': return 'bg-yellow-100 text-yellow-700 border-yellow-200';
-      case 'NOT_STARTED': return 'bg-slate-100 text-slate-500 border-slate-200';
-      case 'LOCKED': return 'bg-slate-50 text-slate-400 border-slate-200 opacity-50';
-      default: return 'bg-slate-100 text-slate-500 border-slate-200';
+    switch (status) {
+      case 'APPROVED':
+        return 'bg-green-100 text-green-700 border-green-200';
+      case 'PENDING':
+        return 'bg-yellow-100 text-yellow-700 border-yellow-200';
+      case 'NOT_STARTED':
+        return 'bg-slate-100 text-slate-500 border-slate-200';
+      case 'LOCKED':
+        return 'bg-slate-50 text-slate-400 border-slate-200 opacity-50';
+      default:
+        return 'bg-slate-100 text-slate-500 border-slate-200';
     }
   }
 
@@ -311,10 +339,10 @@ export class StudentDashboardComponent implements OnInit {
     const datn01Approved = campaign.datn_info?.datn_status === 'APPROVED';
     const plans = campaign.datn_plans || [];
     const hasPlan = plans.length > 0;
-    const planApproved = hasPlan && plans.every((plan: any) =>
-      plan.gvhd_status === 'APPROVED'
-    );
-    const logsApproved = logs.length >= this.totalWeeks && logs.every((log: any) => log.supervisor_status === 'APPROVED');
+    const planApproved = hasPlan && plans.every((plan: any) => plan.gvhd_status === 'APPROVED');
+    const logsApproved =
+      logs.length >= this.totalWeeks &&
+      logs.every((log: any) => log.supervisor_status === 'APPROVED');
 
     // 1. ĐATN-01: Nhiệm vụ ĐATN
     if (!datn01Approved && status !== 'DATN_DECLARED') {
@@ -322,13 +350,13 @@ export class StudentDashboardComponent implements OnInit {
         title: 'Kê khai Nhiệm vụ ĐATN (ĐATN-01)',
         deadline: 'Đầu kỳ',
         type: 'warning',
-        route: '/student/datn-declaration'
+        route: '/student/datn-declaration',
       });
     } else if (status === 'DATN_DECLARED') {
       this.upcomingTasks.push({
         title: 'Đợi GVHD phê duyệt Nhiệm vụ ĐATN (ĐATN-01)',
         deadline: 'Chờ duyệt',
-        type: 'info'
+        type: 'info',
       });
     }
 
@@ -339,20 +367,22 @@ export class StudentDashboardComponent implements OnInit {
           title: 'Nộp kế hoạch thực hiện ĐATN',
           deadline: 'Tuần 2',
           type: 'warning',
-          route: '/student/datn-report'
+          route: '/student/datn-report',
         });
       } else if (hasPlan) {
         this.upcomingTasks.push({
           title: 'Đợi GVHD phê duyệt kế hoạch thực hiện ĐATN',
           deadline: 'Chờ duyệt',
-          type: 'info'
+          type: 'info',
         });
       }
     }
 
     // 3. ĐATN-02: Nhật ký
     if (planApproved && !logsApproved) {
-      const currentWeekLog = logs.find((l: any) => (l.weekNumber ?? l.week_number) === this.currentWeek);
+      const currentWeekLog = logs.find(
+        (l: any) => (l.weekNumber ?? l.week_number) === this.currentWeek
+      );
       const isLogDone = currentWeekLog && currentWeekLog.supervisor_status === 'APPROVED';
 
       if (!isLogDone && this.currentWeek <= this.totalWeeks) {
@@ -360,13 +390,13 @@ export class StudentDashboardComponent implements OnInit {
           title: `Nộp nhật ký thực hiện ĐATN Tuần ${this.currentWeek} (ĐATN-02)`,
           deadline: 'Cuối tuần',
           type: 'warning',
-          route: '/student/datn-report'
+          route: '/student/datn-report',
         });
       } else {
         this.upcomingTasks.push({
           title: `Đã nộp nhật ký Tuần ${this.currentWeek}. Hãy chuẩn bị nhật ký tuần tới!`,
           deadline: 'Tuần tới',
-          type: 'info'
+          type: 'info',
         });
       }
     }
@@ -377,13 +407,13 @@ export class StudentDashboardComponent implements OnInit {
         title: 'Khảo sát sau học phần ĐATN (ĐATN-10)',
         deadline: 'Hạn cuối đợt',
         type: 'warning',
-        route: '/student/survey'
+        route: '/student/survey',
       });
     } else {
       this.upcomingTasks.push({
         title: 'Đã hoàn thành Khảo sát sau học phần (ĐATN-10)',
         deadline: 'Hoàn thành',
-        type: 'info'
+        type: 'info',
       });
     }
 
@@ -395,7 +425,7 @@ export class StudentDashboardComponent implements OnInit {
           title: 'Nộp báo cáo tổng kết ĐATN',
           deadline: 'Cuối kỳ',
           type: 'warning',
-          route: '/student/datn-report'
+          route: '/student/datn-report',
         });
       }
     } else {
@@ -403,7 +433,7 @@ export class StudentDashboardComponent implements OnInit {
         this.upcomingTasks.push({
           title: 'Đợi Khoa tổng hợp điểm & duyệt kết quả ĐATN (ĐATN-08)',
           deadline: 'Chờ duyệt',
-          type: 'info'
+          type: 'info',
         });
       }
     }
@@ -412,7 +442,7 @@ export class StudentDashboardComponent implements OnInit {
       this.upcomingTasks.push({
         title: 'Chúc mừng! Bạn đã hoàn thành các công việc ĐATN.',
         deadline: 'Hoàn thành',
-        type: 'info'
+        type: 'info',
       });
     }
   }
@@ -446,10 +476,16 @@ export class StudentDashboardComponent implements OnInit {
         description: 'Kê khai đề tài, mục tiêu, phạm vi và sản phẩm ĐATN; xin GVHD xác nhận.',
         startDate: parseDate(activeSource.m1_start_date),
         deadline: parseDate(activeSource.m1_deadline),
-        isCompleted: ['DATN_APPROVED', 'IN_PROGRESS', 'M1_EVALUATED', 'M2_EVALUATED', 'COMPLETED'].includes(status),
+        isCompleted: [
+          'DATN_APPROVED',
+          'IN_PROGRESS',
+          'M1_EVALUATED',
+          'M2_EVALUATED',
+          'COMPLETED',
+        ].includes(status),
         isPending: status === 'DATN_DECLARED',
         icon: 'assignment',
-        stepCode: 'ĐATN-01'
+        stepCode: 'ĐATN-01',
       },
       {
         key: 'm1',
@@ -461,7 +497,7 @@ export class StudentDashboardComponent implements OnInit {
         isCompleted: ['M1_EVALUATED', 'M2_EVALUATED', 'M3_EVALUATED', 'COMPLETED'].includes(status),
         isPending: status === 'IN_PROGRESS' || status === 'DATN_APPROVED',
         icon: 'rate_review',
-        stepCode: 'M1'
+        stepCode: 'M1',
       },
       {
         key: 'm2',
@@ -473,7 +509,7 @@ export class StudentDashboardComponent implements OnInit {
         isCompleted: ['M2_EVALUATED', 'M3_EVALUATED', 'COMPLETED'].includes(status),
         isPending: status === 'M1_EVALUATED',
         icon: 'rate_review',
-        stepCode: 'M2'
+        stepCode: 'M2',
       },
       {
         key: 'm3',
@@ -485,24 +521,29 @@ export class StudentDashboardComponent implements OnInit {
         isCompleted: status === 'COMPLETED',
         isPending: status === 'M3_EVALUATED',
         icon: 'groups',
-        stepCode: 'M3'
+        stepCode: 'M3',
       },
       {
         key: 'final',
         title: 'Báo cáo & Tổng hợp điểm',
         code: 'ĐATN-08',
         description: 'Nộp báo cáo tổng kết; Khoa tổng hợp điểm CLO và duyệt kết quả.',
-        startDate: parseDate(activeSource.m3_start_date || camp.m3_start_date || activeSource.m2_deadline),
-        deadline: parseDate(activeSource.grade_deadline || camp.grade_deadline || activeSource.end_date),
+        startDate: parseDate(
+          activeSource.m3_start_date || camp.m3_start_date || activeSource.m2_deadline
+        ),
+        deadline: parseDate(
+          activeSource.grade_deadline || camp.grade_deadline || activeSource.end_date
+        ),
         isCompleted: ['COMPLETED'].includes(status),
         isPending: status === 'M3_EVALUATED',
         icon: 'description',
-        stepCode: 'BAO_CAO'
-      }
+        stepCode: 'BAO_CAO',
+      },
     ];
 
-    this.milestones = mConfigs.map(m => {
-      let state: 'LOCKED' | 'UPCOMING' | 'IN_PROGRESS' | 'OVERDUE' | 'PENDING' | 'COMPLETED' = 'LOCKED';
+    this.milestones = mConfigs.map((m) => {
+      let state: 'LOCKED' | 'UPCOMING' | 'IN_PROGRESS' | 'OVERDUE' | 'PENDING' | 'COMPLETED' =
+        'LOCKED';
       let stateLabel = 'Chưa mở';
       let warningMessage = '';
 
@@ -522,7 +563,7 @@ export class StudentDashboardComponent implements OnInit {
         } else if (start && deadline && now >= start && now <= deadline) {
           state = 'IN_PROGRESS';
           stateLabel = 'Đang diễn ra';
-          
+
           const diffMs = deadline.getTime() - now.getTime();
           const diffDays = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
           if (diffDays <= 3 && diffDays >= 0) {
@@ -540,7 +581,7 @@ export class StudentDashboardComponent implements OnInit {
         dateLabel: formatDateRange(m.startDate, m.deadline),
         state,
         stateLabel,
-        warningMessage
+        warningMessage,
       };
     });
   }
@@ -561,15 +602,28 @@ export class StudentDashboardComponent implements OnInit {
 
   loadDetailedScores(studentCampaignId: number, campaignId: number, departmentId: number) {
     this.cloDetails = (this.finalResult?.clo_outcomes || []).map((o: any) => ({
-      clo_code: o.code, description: o.description,
-      s1_gvhd: o.m1, s1_tb: o.m1,
-      s2_gvhd: this.finalResult?.m2_evaluations?.find(e=>e.evaluator_type==='GVHD')?.scores?.find((s:any)=>s.clo_code===o.code)?.score_level ?? null,
-      s2_reviewer: this.finalResult?.m2_evaluations?.find(e=>e.evaluator_type==='REVIEWER')?.scores?.find((s:any)=>s.clo_code===o.code)?.score_level ?? null,
+      clo_code: o.code,
+      description: o.description,
+      s1_gvhd: o.m1,
+      s1_tb: o.m1,
+      s2_gvhd:
+        this.finalResult?.m2_evaluations
+          ?.find((e) => e.evaluator_type === 'GVHD')
+          ?.scores?.find((s: any) => s.clo_code === o.code)?.score_level ?? null,
+      s2_reviewer:
+        this.finalResult?.m2_evaluations
+          ?.find((e) => e.evaluator_type === 'REVIEWER')
+          ?.scores?.find((s: any) => s.clo_code === o.code)?.score_level ?? null,
       s2_tb: o.m2,
-      clo_final: o.score, alpha_weight: o.alphaWeight,
-      m1_weight: o.m1Weight, m2_weight: o.m2Weight, m3_weight: o.m3Weight, s3: o.m3,
-      clo_converted: o.rawScore == null ? null : o.rawScore * o.alphaWeight / 100,
-      achieved: o.achieved, required: o.required
+      clo_final: o.score,
+      alpha_weight: o.alphaWeight,
+      m1_weight: o.m1Weight,
+      m2_weight: o.m2Weight,
+      m3_weight: o.m3Weight,
+      s3: o.m3,
+      clo_converted: o.rawScore == null ? null : (o.rawScore * o.alphaWeight) / 100,
+      achieved: o.achieved,
+      required: o.required,
     }));
   }
 

@@ -10,27 +10,31 @@ import {
   AutoAssignRequest,
   DatnInfoRequest,
   ImportStudentRequest,
-  DatnPlanRequest
+  DatnPlanRequest,
 } from '../models/request.model';
 import { HttpParams } from '@angular/common/http';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class StudentCampaignService {
   constructor(private apiService: ApiService) {}
 
-  findByCampaignAndDepartment(campaignId: number, departmentId: number, pageRequest: PaginationRequest): Observable<BasePagination<any>> {
+  findByCampaignAndDepartment(
+    campaignId: number,
+    departmentId: number,
+    pageRequest: PaginationRequest
+  ): Observable<BasePagination<any>> {
     let params = new HttpParams()
       .set('campaign_id', campaignId.toString())
       .set('department_id', departmentId.toString())
       .set('page', pageRequest.page.toString())
       .set('limit', pageRequest.limit.toString());
-      
+
     if (pageRequest.searchText) {
       params = params.set('searchText', pageRequest.searchText);
     }
-      
+
     return this.apiService.get<BasePagination<any>>('/base/student-campaigns', params);
   }
 
@@ -58,38 +62,69 @@ export class StudentCampaignService {
     return this.apiService.post<any>('/base/student-campaigns/assign', request);
   }
 
-  getAssignmentStats(campaignId: number, departmentId: number): Observable<AssignmentStatsResponse[]> {
+  getAssignmentStats(
+    campaignId: number,
+    departmentId: number
+  ): Observable<AssignmentStatsResponse[]> {
     const params = new HttpParams()
       .set('campaign_id', campaignId.toString())
       .set('department_id', departmentId.toString());
 
-    return this.apiService.get<AssignmentStatsResponse[]>('/base/student-campaigns/assignment-stats', params);
+    return this.apiService.get<AssignmentStatsResponse[]>(
+      '/base/student-campaigns/assignment-stats',
+      params
+    );
   }
 
-  getEligibleTeachers(campaignId: number, departmentId: number): Observable<EligibleTeacherResponse[]> {
+  getEligibleTeachers(
+    campaignId: number,
+    departmentId: number
+  ): Observable<EligibleTeacherResponse[]> {
     const params = new HttpParams()
       .set('campaign_id', campaignId.toString())
       .set('department_id', departmentId.toString());
 
-    return this.apiService.get<EligibleTeacherResponse[]>('/base/student-campaigns/eligible-teachers', params);
+    return this.apiService.get<EligibleTeacherResponse[]>(
+      '/base/student-campaigns/eligible-teachers',
+      params
+    );
   }
 
-  inviteTeacher(campaignId: number, departmentId: number, teacherId: number): Observable<EligibleTeacherResponse> {
+  inviteTeacher(
+    campaignId: number,
+    departmentId: number,
+    teacherId: number
+  ): Observable<EligibleTeacherResponse> {
     const query = `?campaign_id=${campaignId}&department_id=${departmentId}`;
-    return this.apiService.post<EligibleTeacherResponse>(`/base/student-campaigns/eligible-teachers/${teacherId}${query}`, {});
+    return this.apiService.post<EligibleTeacherResponse>(
+      `/base/student-campaigns/eligible-teachers/${teacherId}${query}`,
+      {}
+    );
   }
 
-  removeInvitedTeacher(campaignId: number, departmentId: number, teacherId: number): Observable<any> {
+  removeInvitedTeacher(
+    campaignId: number,
+    departmentId: number,
+    teacherId: number
+  ): Observable<any> {
     const query = `?campaign_id=${campaignId}&department_id=${departmentId}`;
-    return this.apiService.delete<any>(`/base/student-campaigns/eligible-teachers/${teacherId}${query}`);
+    return this.apiService.delete<any>(
+      `/base/student-campaigns/eligible-teachers/${teacherId}${query}`
+    );
   }
 
   previewAutoAssign(request: AutoAssignRequest): Observable<AutoAssignPreviewResponse> {
-    return this.apiService.post<AutoAssignPreviewResponse>('/base/student-campaigns/auto-assign/preview', request);
+    return this.apiService.post<AutoAssignPreviewResponse>(
+      '/base/student-campaigns/auto-assign/preview',
+      request
+    );
   }
 
   applyAutoAssign(request: AutoAssignRequest): Observable<AutoAssignPreviewResponse> {
-    return this.apiService.post<AutoAssignPreviewResponse>('/base/student-campaigns/auto-assign/apply', request);
+    return this.apiService.post<AutoAssignPreviewResponse>(
+      '/base/student-campaigns/auto-assign/apply',
+      request
+    );
   }
 
   submitDatnInfo(id: number, request: DatnInfoRequest): Observable<any> {

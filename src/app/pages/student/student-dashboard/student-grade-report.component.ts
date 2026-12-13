@@ -5,7 +5,7 @@ import { MILESTONE_WEIGHTS } from '../../../core/config/milestone-weights';
   standalone: false,
   selector: 'app-student-grade-report',
   templateUrl: './student-grade-report.component.html',
-  styleUrls: ['./student-grade-report.component.scss']
+  styleUrls: ['./student-grade-report.component.scss'],
 })
 export class StudentGradeReportComponent implements OnInit, OnChanges {
   @Input() finalResult: any = null;

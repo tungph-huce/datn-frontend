@@ -7,7 +7,7 @@ import { CampaignResponse, PaginationRequest } from '../../../core/models/base.m
   standalone: false,
   selector: 'app-admin-dashboard',
   templateUrl: './admin-dashboard.component.html',
-  styleUrls: ['./admin-dashboard.component.scss']
+  styleUrls: ['./admin-dashboard.component.scss'],
 })
 export class AdminDashboardComponent implements OnInit {
   adminName = '';
@@ -41,15 +41,15 @@ export class AdminDashboardComponent implements OnInit {
       next: (pagination) => {
         const campaigns = pagination.data || [];
         this.totalCampaigns = pagination.total || 0;
-        this.activeCampaigns = campaigns.filter(c => c.status === 'ACTIVE').length;
-        this.inactiveCampaigns = campaigns.filter(c => c.status === 'INACTIVE').length;
+        this.activeCampaigns = campaigns.filter((c) => c.status === 'ACTIVE').length;
+        this.inactiveCampaigns = campaigns.filter((c) => c.status === 'INACTIVE').length;
         this.totalStudents = campaigns.reduce((sum, c) => sum + (c.student_count || 0), 0);
         this.recentCampaigns = campaigns.slice(0, 5);
         this.isLoading = false;
       },
       error: () => {
         this.isLoading = false;
-      }
+      },
     });
   }
 

@@ -1,49 +1,77 @@
 <div class="max-w-7xl mx-auto space-y-6">
-    <!-- Header Welcome -->
-    <app-welcome-header title="Cấu hình & Phát thông báo hệ thống" subtitle="Phát tin tức, yêu cầu học vụ hoặc thông báo khẩn cấp tới toàn bộ người dùng hoặc các vai trò cụ thể">
-    </app-welcome-header>
+  <!-- Header Welcome -->
+  <app-welcome-header
+    title="Cấu hình & Phát thông báo hệ thống"
+    subtitle="Phát tin tức, yêu cầu học vụ hoặc thông báo khẩn cấp tới toàn bộ người dùng hoặc các vai trò cụ thể"
+  >
+  </app-welcome-header>
 
-    <app-notification-management-form (saved)="onNotificationSent()">
-            <!-- Khung lịch sử thông báo -->
-            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
-                    <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                        <span class="material-symbols-outlined text-[#00429D]">history</span> Thông báo gần đây đã nhận
-                    </h3>
-                    <button (click)="loadHistory()" class="p-1 rounded hover:bg-slate-200 text-slate-500 transition-colors" title="Tải lại">
-            <span class="material-symbols-outlined text-lg block">refresh</span>
-          </button>
-                </div>
+  <app-notification-management-form (saved)="onNotificationSent()">
+    <!-- Khung lịch sử thông báo -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div
+        class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center"
+      >
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <span class="material-symbols-outlined text-[#00429D]">history</span> Thông báo gần đây đã
+          nhận
+        </h3>
+        <button
+          (click)="loadHistory()"
+          class="p-1 rounded hover:bg-slate-200 text-slate-500 transition-colors"
+          title="Tải lại"
+        >
+          <span class="material-symbols-outlined text-lg block">refresh</span>
+        </button>
+      </div>
 
-                <div *ngIf="isLoadingHistory" class="p-10 text-center">
-                    <div class="inline-block w-8 h-8 rounded-full border-4 border-blue-500 border-t-transparent animate-spin"></div>
-                    <p class="text-slate-500 text-sm mt-3">Đang tải lịch sử thông báo...</p>
-                </div>
+      <div *ngIf="isLoadingHistory" class="p-10 text-center">
+        <div
+          class="inline-block w-8 h-8 rounded-full border-4 border-blue-500 border-t-transparent animate-spin"
+        ></div>
+        <p class="text-slate-500 text-sm mt-3">Đang tải lịch sử thông báo...</p>
+      </div>
 
-                <div *ngIf="!isLoadingHistory && historyNotifications.length === 0" class="p-10 text-center">
-                    <span class="material-symbols-outlined text-[48px] text-slate-300">notifications_off</span>
-                    <p class="text-slate-500 mt-2 font-medium">Chưa nhận được thông báo nào</p>
-                    <p class="text-slate-400 text-sm mt-1">Thông báo bạn đã nhận được hoặc gửi tới nhóm của bạn sẽ xuất hiện tại đây.</p>
-                </div>
+      <div *ngIf="!isLoadingHistory && historyNotifications.length === 0" class="p-10 text-center">
+        <span class="material-symbols-outlined text-[48px] text-slate-300">notifications_off</span>
+        <p class="text-slate-500 mt-2 font-medium">Chưa nhận được thông báo nào</p>
+        <p class="text-slate-400 text-sm mt-1"
+          >Thông báo bạn đã nhận được hoặc gửi tới nhóm của bạn sẽ xuất hiện tại đây.</p
+        >
+      </div>
 
-                <div *ngIf="!isLoadingHistory && historyNotifications.length > 0" class="divide-y divide-slate-100">
-                    <div *ngFor="let notif of historyNotifications" class="p-5 hover:bg-slate-50 transition-colors">
-                        <div class="flex justify-between items-start gap-4">
-                            <div class="space-y-1.5 flex-1">
-                                <div class="flex items-center flex-wrap gap-2">
-                                    <h4 class="font-bold text-slate-800 text-sm">{{ notif.title }}</h4>
-                                    <span *ngIf="!notif.is_read" class="px-2 py-0.5 rounded bg-blue-100 text-[#00429D] font-bold text-[10px] uppercase">Mới</span>
-                                </div>
-                                <p class="text-slate-600 text-sm whitespace-pre-line leading-relaxed">{{ notif.message }}</p>
-                                <div class="flex items-center gap-3 text-xs text-slate-400">
-                                    <span class="flex items-center gap-1">
-                    <span class="material-symbols-outlined text-xs">schedule</span> {{ formatDate(notif.created_at || notif.createdAt) }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+      <div
+        *ngIf="!isLoadingHistory && historyNotifications.length > 0"
+        class="divide-y divide-slate-100"
+      >
+        <div
+          *ngFor="let notif of historyNotifications"
+          class="p-5 hover:bg-slate-50 transition-colors"
+        >
+          <div class="flex justify-between items-start gap-4">
+            <div class="space-y-1.5 flex-1">
+              <div class="flex items-center flex-wrap gap-2">
+                <h4 class="font-bold text-slate-800 text-sm">{{ notif.title }}</h4>
+                <span
+                  *ngIf="!notif.is_read"
+                  class="px-2 py-0.5 rounded bg-blue-100 text-[#00429D] font-bold text-[10px] uppercase"
+                  >Mới</span
+                >
+              </div>
+              <p
+                class="text-slate-600 text-sm whitespace-pre-line leading-relaxed"
+                >{{ notif.message }}</p
+              >
+              <div class="flex items-center gap-3 text-xs text-slate-400">
+                <span class="flex items-center gap-1">
+                  <span class="material-symbols-outlined text-xs">schedule</span>
+                  {{ formatDate(notif.created_at || notif.createdAt) }}
+                </span>
+              </div>
             </div>
-    </app-notification-management-form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </app-notification-management-form>
 </div>

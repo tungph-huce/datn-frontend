@@ -15,7 +15,7 @@ export interface DepartmentManagementFormData {
   standalone: false,
   selector: 'app-department-management-form',
   templateUrl: './department-management-form.component.html',
-  styleUrls: ['./department-management-form.component.scss']
+  styleUrls: ['./department-management-form.component.scss'],
 })
 export class DepartmentManagementFormComponent implements OnInit {
   department: DepartmentResponse | null;
@@ -29,10 +29,15 @@ export class DepartmentManagementFormComponent implements OnInit {
   formCode = '';
 
   formName = '';
-  constructor(private toastService: ToastService, private departmentService: DepartmentService,
+  constructor(
+    private toastService: ToastService,
+    private departmentService: DepartmentService,
     @Inject(NZ_MODAL_DATA) data: DepartmentManagementFormData,
-    private modalRef: NzModalRef<DepartmentManagementFormComponent, ModalResult<DepartmentResponse>>) {
-    this.department = data.department; this.selectedFaculty = data.selectedFaculty; this.modalType = data.modalType;
+    private modalRef: NzModalRef<DepartmentManagementFormComponent, ModalResult<DepartmentResponse>>
+  ) {
+    this.department = data.department;
+    this.selectedFaculty = data.selectedFaculty;
+    this.modalType = data.modalType;
   }
   ngOnInit(): void {
     this.isEditMode = !!this.department;
@@ -40,8 +45,12 @@ export class DepartmentManagementFormComponent implements OnInit {
     this.formCode = this.department?.code || '';
     this.formName = this.department?.name || '';
   }
-  closeModal(): void { if (!this.isLoading) this.modalRef.destroy(); }
-  showSuccess(message: string): void { this.toastService.success(message); }
+  closeModal(): void {
+    if (!this.isLoading) this.modalRef.destroy();
+  }
+  showSuccess(message: string): void {
+    this.toastService.success(message);
+  }
   getModalTitle(): string {
     if (this.isEditMode) {
       return this.modalType === 'faculty' ? 'Chỉnh sửa Khoa' : 'Chỉnh sửa Bộ môn';
@@ -63,7 +72,7 @@ export class DepartmentManagementFormComponent implements OnInit {
     const request: DepartmentRequest = {
       parent_id: this.modalType === 'sub' ? this.selectedFaculty!.id : null,
       code: this.formCode.trim(),
-      name: this.formName.trim()
+      name: this.formName.trim(),
     };
 
     this.isLoading = true;
@@ -78,19 +87,21 @@ export class DepartmentManagementFormComponent implements OnInit {
         error: (err) => {
           this.toastService.error(err?.message || 'Cập nhật thất bại');
           this.isLoading = false;
-        }
+        },
       });
     } else {
       this.departmentService.create(request).subscribe({
         next: (department) => {
           this.isLoading = false;
-          this.showSuccess(this.modalType === 'faculty' ? 'Tạo Khoa thành công.' : 'Tạo Bộ môn thành công.');
+          this.showSuccess(
+            this.modalType === 'faculty' ? 'Tạo Khoa thành công.' : 'Tạo Bộ môn thành công.'
+          );
           this.modalRef.destroy({ Success: true, data: department });
         },
         error: (err) => {
           this.toastService.error(err?.message || 'Tạo mới thất bại');
           this.isLoading = false;
-        }
+        },
       });
     }
   }

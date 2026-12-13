@@ -15,7 +15,7 @@ export interface StudentAssignmentFormData {
   standalone: false,
   selector: 'app-student-assignment-form',
   templateUrl: './student-assignment-form.component.html',
-  styleUrls: ['./student-assignment-form.component.scss']
+  styleUrls: ['./student-assignment-form.component.scss'],
 })
 export class StudentAssignmentFormComponent {
   readonly selectedCampaignId: number;
@@ -54,14 +54,14 @@ export class StudentAssignmentFormComponent {
       student_code: this.formStudentCode,
       full_name: this.formFullName,
       class_name: this.formClassName,
-      email: this.formEmail
+      email: this.formEmail,
     };
 
     const req: ImportStudentRequest = {
       campaign_id: this.selectedCampaignId!,
       department_id: this.departmentId!,
       major_id: this.selectedMajorId || undefined,
-      students: [item]
+      students: [item],
     };
 
     this.isLoading = true;
@@ -74,7 +74,7 @@ export class StudentAssignmentFormComponent {
       error: (err) => {
         this.showError(err.error?.message || err.message || 'Lỗi khi thêm sinh viên');
         this.isLoading = false;
-      }
+      },
     });
   }
 

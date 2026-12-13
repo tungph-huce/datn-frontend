@@ -2,7 +2,7 @@ import { Directive, Input, TemplateRef } from '@angular/core';
 
 @Directive({
   standalone: false,
-  selector: '[appTableCell]'
+  selector: '[appTableCell]',
 })
 export class TableCellDirective {
   @Input('appTableCell') colKey!: string;

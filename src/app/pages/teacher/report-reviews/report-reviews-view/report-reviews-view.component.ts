@@ -7,7 +7,7 @@ import { ReportReviewSaved } from '../report-review-saved';
   standalone: false,
   selector: 'app-report-reviews-view',
   templateUrl: './report-reviews-view.component.html',
-  styleUrls: ['./report-reviews-view.component.scss']
+  styleUrls: ['./report-reviews-view.component.scss'],
 })
 export class ReportReviewsViewComponent {
   @Input() row!: ReportReviewRow;

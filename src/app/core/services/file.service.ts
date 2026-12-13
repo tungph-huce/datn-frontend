@@ -12,17 +12,24 @@ export interface FileResponse {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class FileService {
-  constructor(private apiService: ApiService, private http: HttpClient) {}
+  constructor(
+    private apiService: ApiService,
+    private http: HttpClient
+  ) {}
 
   downloadFile(path: string): Observable<Blob> {
     return this.http.get(`${environment.apiUrl}${path}`, { responseType: 'blob' });
   }
 
   /** Lưu vào kho số của hồ sơ; backend đặt tên theo quy cách Điều 9.4. */
-  uploadFile(file: File, studentCampaignId: number, documentType: string = 'Baocao'): Observable<FileResponse> {
+  uploadFile(
+    file: File,
+    studentCampaignId: number,
+    documentType: string = 'Baocao'
+  ): Observable<FileResponse> {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('student_campaign_id', String(studentCampaignId));

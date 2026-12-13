@@ -66,7 +66,6 @@ import { ReportFilesComponent } from './shared/components/report-files/report-fi
 import { ReportReviewsComponent } from './pages/teacher/report-reviews/report-reviews.component';
 import { MajorManagementComponent } from './pages/ldkbm/major-management/major-management.component';
 
-
 import { DepartmentManagementFormComponent } from './pages/admin/department-management/department-management-form/department-management-form.component';
 import { DepartmentTeacherFormComponent } from './pages/admin/department-management/department-teacher-form/department-teacher-form.component';
 import { DepartmentTeacherViewComponent } from './pages/admin/department-management/department-teacher-view/department-teacher-view.component';
@@ -116,7 +115,8 @@ import { FinalReportViewComponent } from './pages/student/final-report/final-rep
     ManageStudentsViewComponent,
     ReportReviewsFormComponent,
     ReportReviewsViewComponent,
-    WeeklyLogDetailsComponent, WeeklyLogHistoryComponent,
+    WeeklyLogDetailsComponent,
+    WeeklyLogHistoryComponent,
     ReportFilesComponent,
     ReportReviewsComponent,
     FirstLoginPasswordComponent,
@@ -168,8 +168,7 @@ import { FinalReportViewComponent } from './pages/student/final-report/final-rep
     WelcomeHeaderComponent,
     MetricCardComponent,
     DashboardLoadingComponent,
-    ToastComponent
-    
+    ToastComponent,
   ],
   imports: [
     BrowserModule,
@@ -179,11 +178,9 @@ import { FinalReportViewComponent } from './pages/student/final-report/final-rep
     AppRoutingModule,
     FormsModule,
     ReactiveFormsModule,
-    HttpClientModule
+    HttpClientModule,
   ],
-  providers: [
-    { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true }
-  ],
-  bootstrap: [AppComponent]
+  providers: [{ provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true }],
+  bootstrap: [AppComponent],
 })
-export class AppModule { }
+export class AppModule {}

@@ -9,7 +9,7 @@ import { ToastService } from '../../../../core/services/toast.service';
   standalone: false,
   selector: 'app-campaign-management-unlock-form',
   templateUrl: './campaign-management-unlock-form.component.html',
-  styleUrls: ['./campaign-management-unlock-form.component.scss']
+  styleUrls: ['./campaign-management-unlock-form.component.scss'],
 })
 export class CampaignManagementUnlockFormComponent {
   unlockStage: 'M1' | 'M2' | 'M3' | 'ALL' = 'M1';
@@ -33,19 +33,21 @@ export class CampaignManagementUnlockFormComponent {
       return;
     }
     this.isUnlocking = true;
-    this.evaluationService.unlockCampaignGrade(this.campaign.id, {
-      stage: this.unlockStage,
-      reason: this.unlockReason.trim() || undefined
-    }).subscribe({
-      next: (res) => {
-        this.isUnlocking = false;
-        this.toastService.success(res?.message || 'Mở khóa điểm thành công');
-        this.modalRef.destroy({ Success: true });
-      },
-      error: (err) => {
-        this.isUnlocking = false;
-        this.toastService.error(err?.message || 'Mở khóa điểm thất bại');
-      }
-    });
+    this.evaluationService
+      .unlockCampaignGrade(this.campaign.id, {
+        stage: this.unlockStage,
+        reason: this.unlockReason.trim() || undefined,
+      })
+      .subscribe({
+        next: (res) => {
+          this.isUnlocking = false;
+          this.toastService.success(res?.message || 'Mở khóa điểm thành công');
+          this.modalRef.destroy({ Success: true });
+        },
+        error: (err) => {
+          this.isUnlocking = false;
+          this.toastService.error(err?.message || 'Mở khóa điểm thất bại');
+        },
+      });
   }
 }

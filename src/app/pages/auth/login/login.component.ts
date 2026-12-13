@@ -7,7 +7,7 @@ import { AuthService } from '../../../core/services/auth.service';
   standalone: false,
   selector: 'app-login',
   templateUrl: './login.component.html',
-  styleUrls: ['./login.component.scss']
+  styleUrls: ['./login.component.scss'],
 })
 export class LoginComponent {
   email = '';
@@ -15,7 +15,11 @@ export class LoginComponent {
   accountType: 'STUDENT' | 'STAFF' = 'STUDENT';
   showPassword = false;
   isLoading = false;
-    constructor(private toastService: ToastService, private authService: AuthService, private router: Router) {}
+  constructor(
+    private toastService: ToastService,
+    private authService: AuthService,
+    private router: Router
+  ) {}
 
   onSubmit() {
     if (!this.email || !this.password) {
@@ -24,24 +28,28 @@ export class LoginComponent {
     }
 
     this.isLoading = true;
-    this.authService.login({
-      email: this.accountType === 'STAFF' ? this.email : '',
-      code: this.accountType === 'STUDENT' ? this.getStudentLoginCode() : undefined,
-      account_type: this.accountType,
-      password: this.password,
-    }).subscribe({
-      next: () => {
-        this.isLoading = false;
-        // Điều hướng về dashboard tương ứng với role
-        const dashboardRoute = this.authService.getRoleDashboardRoute();
-        this.router.navigate([dashboardRoute]);
-      },
-      error: (err: any) => {
-        this.isLoading = false;
-        // Backend trả { status: 0, message: "..." } — ApiService formatErrors trả error.error
-        this.toastService.error(err?.message || err?.error?.message || 'Tài khoản hoặc mật khẩu không chính xác.');
-      }
-    });
+    this.authService
+      .login({
+        email: this.accountType === 'STAFF' ? this.email : '',
+        code: this.accountType === 'STUDENT' ? this.getStudentLoginCode() : undefined,
+        account_type: this.accountType,
+        password: this.password,
+      })
+      .subscribe({
+        next: () => {
+          this.isLoading = false;
+          // Điều hướng về dashboard tương ứng với role
+          const dashboardRoute = this.authService.getRoleDashboardRoute();
+          this.router.navigate([dashboardRoute]);
+        },
+        error: (err: any) => {
+          this.isLoading = false;
+          // Backend trả { status: 0, message: "..." } — ApiService formatErrors trả error.error
+          this.toastService.error(
+            err?.message || err?.error?.message || 'Tài khoản hoặc mật khẩu không chính xác.'
+          );
+        },
+      });
   }
 
   private getStudentLoginCode(): string {

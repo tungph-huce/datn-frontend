@@ -11,7 +11,7 @@ export interface DepartmentRequest {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class DepartmentService {
   constructor(private apiService: ApiService) {}

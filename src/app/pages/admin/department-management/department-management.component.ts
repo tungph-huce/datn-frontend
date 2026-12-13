@@ -1,20 +1,33 @@
 import { Component, OnDestroy, OnInit, ViewContainerRef } from '@angular/core';
 import { NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
 import { ModalResult } from '../../../core/models/modal-result.model';
-import { DepartmentManagementFormComponent, DepartmentManagementFormData } from './department-management-form/department-management-form.component';
-import { DepartmentTeacherFormComponent, DepartmentTeacherFormData } from './department-teacher-form/department-teacher-form.component';
-import { DepartmentTeacherViewComponent, DepartmentTeacherViewData } from './department-teacher-view/department-teacher-view.component';
+import {
+  DepartmentManagementFormComponent,
+  DepartmentManagementFormData,
+} from './department-management-form/department-management-form.component';
+import {
+  DepartmentTeacherFormComponent,
+  DepartmentTeacherFormData,
+} from './department-teacher-form/department-teacher-form.component';
+import {
+  DepartmentTeacherViewComponent,
+  DepartmentTeacherViewData,
+} from './department-teacher-view/department-teacher-view.component';
 import { Subject, Subscription } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
 import { ToastService } from '../../../core/services/toast.service';
 import { DepartmentService } from '../../../core/services/department.service';
-import { DepartmentResponse, PaginationRequest, UserResponse } from '../../../core/models/base.model';
+import {
+  DepartmentResponse,
+  PaginationRequest,
+  UserResponse,
+} from '../../../core/models/base.model';
 
 @Component({
   standalone: false,
   selector: 'app-department-management',
   templateUrl: './department-management.component.html',
-  styleUrls: ['./department-management.component.scss']
+  styleUrls: ['./department-management.component.scss'],
 })
 export class DepartmentManagementComponent implements OnInit, OnDestroy {
   private readonly ownedModals = new Set<NzModalRef>();
@@ -48,8 +61,12 @@ export class DepartmentManagementComponent implements OnInit, OnDestroy {
   get deletingDepartmentLabel(): string {
     return this.deletingDepartment?.parent_id == null ? 'Khoa' : 'Bộ môn';
   }
-  constructor(private toastService: ToastService, private departmentService: DepartmentService,
-    private modalService: NzModalService, private viewContainerRef: ViewContainerRef) {}
+  constructor(
+    private toastService: ToastService,
+    private departmentService: DepartmentService,
+    private modalService: NzModalService,
+    private viewContainerRef: ViewContainerRef
+  ) {}
   ngOnInit(): void {
     this.loadFaculties();
   }
@@ -75,8 +92,9 @@ export class DepartmentManagementComponent implements OnInit, OnDestroy {
         this.isLoading = false;
 
         if (this.selectedFaculty) {
-          this.selectedFaculty = this.faculties.find(faculty => faculty.id === this.selectedFaculty!.id)
-            || this.selectedFaculty;
+          this.selectedFaculty =
+            this.faculties.find((faculty) => faculty.id === this.selectedFaculty!.id) ||
+            this.selectedFaculty;
         }
 
         // Auto-select first faculty if none selected
@@ -87,7 +105,7 @@ export class DepartmentManagementComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.toastService.error(err?.message || 'Không thể tải danh sách khoa');
         this.isLoading = false;
-      }
+      },
     });
   }
 
@@ -112,15 +130,22 @@ export class DepartmentManagementComponent implements OnInit, OnDestroy {
       error: () => {
         this.subDepartments = [];
         this.isLoadingSubs = false;
-      }
+      },
     });
   }
-  openCreateFacultyModal(): void { this.openDepartmentForm(null, 'faculty'); }
+  openCreateFacultyModal(): void {
+    this.openDepartmentForm(null, 'faculty');
+  }
   openCreateSubModal(): void {
-    if (!this.selectedFaculty) { this.showError('Vui lòng chọn Khoa trước khi thêm Bộ môn.'); return; }
+    if (!this.selectedFaculty) {
+      this.showError('Vui lòng chọn Khoa trước khi thêm Bộ môn.');
+      return;
+    }
     this.openDepartmentForm(null, 'sub');
   }
-  openEditModal(department: DepartmentResponse, type: 'faculty' | 'sub'): void { this.openDepartmentForm(department, type); }
+  openEditModal(department: DepartmentResponse, type: 'faculty' | 'sub'): void {
+    this.openDepartmentForm(department, type);
+  }
   refreshAfterSave(): void {
     this.loadFaculties();
     if (this.selectedFaculty) {
@@ -154,7 +179,11 @@ export class DepartmentManagementComponent implements OnInit, OnDestroy {
             this.subDepartments = [];
             this.isLoadingSubs = false;
           }
-          if (this.faculties.length === 1 && this.faculties[0].id === department.id && this.currentPage > 1) {
+          if (
+            this.faculties.length === 1 &&
+            this.faculties[0].id === department.id &&
+            this.currentPage > 1
+          ) {
             this.currentPage--;
           }
         } else if (this.selectedFaculty?.id === department.parent_id) {
@@ -162,10 +191,10 @@ export class DepartmentManagementComponent implements OnInit, OnDestroy {
         }
         this.loadFaculties();
       },
-      error: err => {
+      error: (err) => {
         this.isDeleting = false;
         this.showError(err?.message || `Không thể xóa ${label}. Vui lòng thử lại.`);
-      }
+      },
     });
   }
 
@@ -175,7 +204,7 @@ export class DepartmentManagementComponent implements OnInit, OnDestroy {
         this.showSuccess('Đã cập nhật trạng thái.');
         this.loadFaculties();
       },
-      error: (err) => this.showError(err?.message || 'Đổi trạng thái thất bại')
+      error: (err) => this.showError(err?.message || 'Đổi trạng thái thất bại'),
     });
   }
 
@@ -187,11 +216,15 @@ export class DepartmentManagementComponent implements OnInit, OnDestroy {
           this.loadSubDepartments(this.selectedFaculty.id);
         }
       },
-      error: (err) => this.showError(err?.message || 'Đổi trạng thái thất bại')
+      error: (err) => this.showError(err?.message || 'Đổi trạng thái thất bại'),
     });
   }
   openAddTeacherModal(department: DepartmentResponse): void {
-    const modal = this.modalService.create<DepartmentTeacherFormComponent, DepartmentTeacherFormData, ModalResult<UserResponse>>({
+    const modal = this.modalService.create<
+      DepartmentTeacherFormComponent,
+      DepartmentTeacherFormData,
+      ModalResult<UserResponse>
+    >({
       nzTitle: '',
       nzViewContainerRef: this.viewContainerRef,
       nzFooter: null,
@@ -203,15 +236,23 @@ export class DepartmentManagementComponent implements OnInit, OnDestroy {
       nzWidth: 672,
       nzContent: DepartmentTeacherFormComponent,
       nzData: { department },
-      nzOnCancel: instance => instance.isLoading ? false : undefined
+      nzOnCancel: (instance) => (instance.isLoading ? false : undefined),
     });
     this.ownedModals.add(modal);
-    modal.afterClose.pipe(
-      takeUntil(this.modalTeardown$), finalize(() => this.ownedModals.delete(modal))
-    ).subscribe(result => { if (result?.Success) this.refreshAfterSave(); });
+    modal.afterClose
+      .pipe(
+        takeUntil(this.modalTeardown$),
+        finalize(() => this.ownedModals.delete(modal))
+      )
+      .subscribe((result) => {
+        if (result?.Success) this.refreshAfterSave();
+      });
   }
   openTeacherListModal(department: DepartmentResponse): void {
-    const modal = this.modalService.create<DepartmentTeacherViewComponent, DepartmentTeacherViewData>({
+    const modal = this.modalService.create<
+      DepartmentTeacherViewComponent,
+      DepartmentTeacherViewData
+    >({
       nzTitle: '',
       nzViewContainerRef: this.viewContainerRef,
       nzFooter: null,
@@ -222,12 +263,15 @@ export class DepartmentManagementComponent implements OnInit, OnDestroy {
       nzMaskClosable: false,
       nzWidth: 672,
       nzContent: DepartmentTeacherViewComponent,
-      nzData: { department }
+      nzData: { department },
     });
     this.ownedModals.add(modal);
-    modal.afterClose.pipe(
-      takeUntil(this.modalTeardown$), finalize(() => this.ownedModals.delete(modal))
-    ).subscribe();
+    modal.afterClose
+      .pipe(
+        takeUntil(this.modalTeardown$),
+        finalize(() => this.ownedModals.delete(modal))
+      )
+      .subscribe();
   }
 
   getStatusLabel(status: string): string {
@@ -241,8 +285,15 @@ export class DepartmentManagementComponent implements OnInit, OnDestroy {
   showSuccess(msg: string): void {
     this.toastService.success(msg);
   }
-  private openDepartmentForm(department: DepartmentResponse | null, modalType: 'faculty' | 'sub'): void {
-    const modal = this.modalService.create<DepartmentManagementFormComponent, DepartmentManagementFormData, ModalResult<DepartmentResponse>>({
+  private openDepartmentForm(
+    department: DepartmentResponse | null,
+    modalType: 'faculty' | 'sub'
+  ): void {
+    const modal = this.modalService.create<
+      DepartmentManagementFormComponent,
+      DepartmentManagementFormData,
+      ModalResult<DepartmentResponse>
+    >({
       nzTitle: '',
       nzViewContainerRef: this.viewContainerRef,
       nzFooter: null,
@@ -254,17 +305,22 @@ export class DepartmentManagementComponent implements OnInit, OnDestroy {
       nzWidth: 672,
       nzContent: DepartmentManagementFormComponent,
       nzData: { department, selectedFaculty: this.selectedFaculty, modalType },
-      nzOnCancel: instance => instance.isLoading ? false : undefined
+      nzOnCancel: (instance) => (instance.isLoading ? false : undefined),
     });
     this.ownedModals.add(modal);
-    modal.afterClose.pipe(
-      takeUntil(this.modalTeardown$), finalize(() => this.ownedModals.delete(modal))
-    ).subscribe(result => { if (result?.Success) this.refreshAfterSave(); });
+    modal.afterClose
+      .pipe(
+        takeUntil(this.modalTeardown$),
+        finalize(() => this.ownedModals.delete(modal))
+      )
+      .subscribe((result) => {
+        if (result?.Success) this.refreshAfterSave();
+      });
   }
   private closeOwnedModals(): void {
     const modals = [...this.ownedModals];
     this.modalTeardown$.next();
-    modals.forEach(modal => modal.destroy());
+    modals.forEach((modal) => modal.destroy());
     this.ownedModals.clear();
   }
 }

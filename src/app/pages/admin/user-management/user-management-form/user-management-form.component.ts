@@ -7,7 +7,11 @@ import { UserService, UserRequest, UserAccountType } from '../../../../core/serv
 import { DepartmentService } from '../../../../core/services/department.service';
 import { CampaignService } from '../../../../core/services/campaign.service';
 import { ApiService } from '../../../../core/services/api.service';
-import { UserResponse, DepartmentResponse, StudentEnrollment } from '../../../../core/models/base.model';
+import {
+  UserResponse,
+  DepartmentResponse,
+  StudentEnrollment,
+} from '../../../../core/models/base.model';
 
 export interface UserManagementFormData {
   accountType: UserAccountType;
@@ -19,30 +23,43 @@ export interface UserManagementFormData {
   standalone: false,
   selector: 'app-user-management-form',
   templateUrl: './user-management-form.component.html',
-  styleUrls: ['./user-management-form.component.scss']
+  styleUrls: ['./user-management-form.component.scss'],
 })
 export class UserManagementFormComponent implements OnInit, OnDestroy {
   accountType: UserAccountType;
   user: UserResponse | null;
   faculties: DepartmentResponse[];
-  constructor(private toastService: ToastService, private userService: UserService,
-    private departmentService: DepartmentService, private campaignService: CampaignService, private api: ApiService,
+  constructor(
+    private toastService: ToastService,
+    private userService: UserService,
+    private departmentService: DepartmentService,
+    private campaignService: CampaignService,
+    private api: ApiService,
     @Inject(NZ_MODAL_DATA) data: UserManagementFormData,
-    private modalRef: NzModalRef<UserManagementFormComponent, ModalResult<UserResponse>>) {
-    this.accountType = data.accountType; this.user = data.user; this.faculties = [...data.faculties];
+    private modalRef: NzModalRef<UserManagementFormComponent, ModalResult<UserResponse>>
+  ) {
+    this.accountType = data.accountType;
+    this.user = data.user;
+    this.faculties = [...data.faculties];
   }
   ngOnInit(): void {
     this.user ? this.initializeEditForm(this.user) : this.initializeCreateForm();
     if (this.faculties.length === 0) {
       this.facultyLoad = this.departmentService.getDepartments({ page: 1, limit: 1000 }).subscribe({
-        next: response => this.faculties = (response.data || []).filter(department => department.status === 'ACTIVE')
+        next: (response) =>
+          (this.faculties = (response.data || []).filter(
+            (department) => department.status === 'ACTIVE'
+          )),
       });
     }
   }
   ngOnDestroy(): void {
     this.facultyLoad?.unsubscribe();
-    this.campaignLoad?.unsubscribe(); this.majorLoad?.unsubscribe(); this.departmentLoad?.unsubscribe();
-    this.detailLoad?.unsubscribe(); this.departmentLookup?.unsubscribe();
+    this.campaignLoad?.unsubscribe();
+    this.majorLoad?.unsubscribe();
+    this.departmentLoad?.unsubscribe();
+    this.detailLoad?.unsubscribe();
+    this.departmentLookup?.unsubscribe();
   }
   readonly defaultPassword = 'Abc@1234';
 
@@ -93,7 +110,7 @@ export class UserManagementFormComponent implements OnInit, OnDestroy {
   readonly academicDegrees = [
     { value: 'DAI_HOC', label: 'Đại học' },
     { value: 'THAC_SI', label: 'Thạc sĩ' },
-    { value: 'TIEN_SI', label: 'Tiến sĩ (PGS/GS)' }
+    { value: 'TIEN_SI', label: 'Tiến sĩ (PGS/GS)' },
   ];
 
   formFacultyId: number | null = null;
@@ -122,7 +139,7 @@ export class UserManagementFormComponent implements OnInit, OnDestroy {
     { value: 'ADMIN', label: 'Quản trị viên (Admin)' },
     { value: 'LDKBM', label: 'Lãnh đạo Khoa/Bộ môn' },
     { value: 'GVHD', label: 'Giáo viên hướng dẫn' },
-    { value: 'STUDENT', label: 'Sinh viên' }
+    { value: 'STUDENT', label: 'Sinh viên' },
   ];
 
   get isStudentManagement(): boolean {
@@ -134,15 +151,20 @@ export class UserManagementFormComponent implements OnInit, OnDestroy {
   }
 
   get isEnrollingStudent(): boolean {
-    return this.isStudentManagement && (!this.isEditMode || (this.studentEnrollments.length === 0 && this.formCampaignId !== null));
+    return (
+      this.isStudentManagement &&
+      (!this.isEditMode || (this.studentEnrollments.length === 0 && this.formCampaignId !== null))
+    );
   }
 
   get selectedEnrollment(): StudentEnrollment | undefined {
-    return this.studentEnrollments.find(e => e.campaign_id === this.formCampaignId);
+    return this.studentEnrollments.find((e) => e.campaign_id === this.formCampaignId);
   }
 
   get roles(): { value: string; label: string }[] {
-    return this.allRoles.filter(role => this.isStudentManagement ? role.value === 'STUDENT' : role.value !== 'STUDENT');
+    return this.allRoles.filter((role) =>
+      this.isStudentManagement ? role.value === 'STUDENT' : role.value !== 'STUDENT'
+    );
   }
 
   onFacultyChange(resetSubDept = true): void {
@@ -156,8 +178,8 @@ export class UserManagementFormComponent implements OnInit, OnDestroy {
     if (this.formFacultyId) {
       this.departmentLoad = this.departmentService.getChildren(this.formFacultyId).subscribe({
         next: (res) => {
-          this.subDepartments = res.filter(d => d.status === 'ACTIVE') || [];
-        }
+          this.subDepartments = res.filter((d) => d.status === 'ACTIVE') || [];
+        },
       });
     }
   }
@@ -176,7 +198,7 @@ export class UserManagementFormComponent implements OnInit, OnDestroy {
       error: () => {
         this.campaignLoadError = true;
         this.isLoadingCampaigns = false;
-      }
+      },
     });
   }
 
@@ -188,18 +210,20 @@ export class UserManagementFormComponent implements OnInit, OnDestroy {
     this.isLoadingMajors = false;
     if (!this.isStudentManagement || !this.formSubDepartmentId) return;
     this.isLoadingMajors = true;
-    this.majorLoad = this.api.get<{ id: number; name: string; code: string }[]>(
-      `/base/academic/majors?department_id=${this.formSubDepartmentId}`
-    ).subscribe({
-      next: (majors) => {
-        this.academicMajors = majors || [];
-        this.isLoadingMajors = false;
-      },
-      error: () => {
-        this.majorLoadError = true;
-        this.isLoadingMajors = false;
-      }
-    });
+    this.majorLoad = this.api
+      .get<
+        { id: number; name: string; code: string }[]
+      >(`/base/academic/majors?department_id=${this.formSubDepartmentId}`)
+      .subscribe({
+        next: (majors) => {
+          this.academicMajors = majors || [];
+          this.isLoadingMajors = false;
+        },
+        error: () => {
+          this.majorLoadError = true;
+          this.isLoadingMajors = false;
+        },
+      });
   }
 
   onRoleChange(): void {
@@ -240,10 +264,12 @@ export class UserManagementFormComponent implements OnInit, OnDestroy {
     this.isLoadingDetail = true;
     this.detailLoadError = false;
     this.detailLoad = this.userService.getById(this.editingId).subscribe({
-      next: user => {
+      next: (user) => {
         this.departmentLookup?.unsubscribe();
         this.applyEditAccount(user);
-        this.studentEnrollments = user.student_campaign ? [user.student_campaign] : user.student_campaigns || [];
+        this.studentEnrollments = user.student_campaign
+          ? [user.student_campaign]
+          : user.student_campaigns || [];
         this.enrollmentConflict = !!user.enrollment_conflict || this.studentEnrollments.length > 1;
         this.mergeAssignedCampaigns();
         const selected = !this.enrollmentConflict ? this.studentEnrollments[0] : undefined;
@@ -254,13 +280,13 @@ export class UserManagementFormComponent implements OnInit, OnDestroy {
       error: () => {
         this.detailLoadError = true;
         this.isLoadingDetail = false;
-      }
+      },
     });
   }
 
   private mergeAssignedCampaigns(): void {
     for (const enrollment of this.studentEnrollments) {
-      if (!this.campaignOptions.some(c => c.id === enrollment.campaign_id)) {
+      if (!this.campaignOptions.some((c) => c.id === enrollment.campaign_id)) {
         this.campaignOptions.push({ id: enrollment.campaign_id, name: enrollment.campaign_name });
       }
     }
@@ -292,25 +318,25 @@ export class UserManagementFormComponent implements OnInit, OnDestroy {
     this.formStudentCode = user.student_code || '';
     this.formClassName = user.class_name || '';
     this.formPhone = user.phone || '';
-    
+
     // Determine faculty and sub-department from single department_id
     this.formFacultyId = null;
     this.formSubDepartmentId = null;
     this.subDepartments = [];
-    
+
     if (user.department_id) {
       this.departmentLookup = this.departmentService.getById(user.department_id).subscribe({
         next: (dept) => {
           if (dept.parent_id) {
-             this.formFacultyId = dept.parent_id;
-             this.formSubDepartmentId = user.department_id;
-             this.onFacultyChange(false); // load subs but don't reset formSubDepartmentId
-             this.onSubDepartmentChange();
+            this.formFacultyId = dept.parent_id;
+            this.formSubDepartmentId = user.department_id;
+            this.onFacultyChange(false); // load subs but don't reset formSubDepartmentId
+            this.onSubDepartmentChange();
           } else {
-             this.formFacultyId = user.department_id;
-             this.onFacultyChange(false); // load subs for this faculty so user can select them
+            this.formFacultyId = user.department_id;
+            this.onFacultyChange(false); // load subs for this faculty so user can select them
           }
-        }
+        },
       });
     }
 
@@ -318,7 +344,9 @@ export class UserManagementFormComponent implements OnInit, OnDestroy {
   }
 
   closeModal(): void {
-    if (!this.isSaving) { this.modalRef.destroy(); }
+    if (!this.isSaving) {
+      this.modalRef.destroy();
+    }
   }
 
   resetForm(): void {
@@ -352,7 +380,9 @@ export class UserManagementFormComponent implements OnInit, OnDestroy {
   saveUser(): void {
     if (this.isSaving) return;
     if (this.enrollmentConflict) {
-      this.toastService.error('Sinh viên đang có nhiều hồ sơ đợt. Cần đối chiếu dữ liệu để chỉ giữ một đợt ĐATN.');
+      this.toastService.error(
+        'Sinh viên đang có nhiều hồ sơ đợt. Cần đối chiếu dữ liệu để chỉ giữ một đợt ĐATN.'
+      );
       return;
     }
     if (this.isLoadingDetail || this.detailLoadError) {
@@ -367,7 +397,7 @@ export class UserManagementFormComponent implements OnInit, OnDestroy {
       this.toastService.error('Vui lòng nhập Họ và tên');
       return;
     }
-    if (!this.roles.some(role => role.value === this.formRole)) {
+    if (!this.roles.some((role) => role.value === this.formRole)) {
       this.toastService.error('Vui lòng chọn vai trò thuộc đúng nhóm tài khoản.');
       return;
     }
@@ -377,11 +407,19 @@ export class UserManagementFormComponent implements OnInit, OnDestroy {
         this.toastService.error('Mã sinh viên phải kết thúc bằng hai chữ số khóa.');
         return;
       }
-      if (this.isLoadingCampaigns || this.campaignLoadError || !this.campaignOptions.some(c => c.id === this.formCampaignId)) {
+      if (
+        this.isLoadingCampaigns ||
+        this.campaignLoadError ||
+        !this.campaignOptions.some((c) => c.id === this.formCampaignId)
+      ) {
         this.toastService.error('Vui lòng chọn đợt ĐATN đang hoạt động.');
         return;
       }
-      if (this.isLoadingMajors || this.majorLoadError || !this.academicMajors.some(m => m.id === this.formMajorId)) {
+      if (
+        this.isLoadingMajors ||
+        this.majorLoadError ||
+        !this.academicMajors.some((m) => m.id === this.formMajorId)
+      ) {
         this.toastService.error('Vui lòng chọn ngành thuộc Bộ môn đã chọn.');
         return;
       }
@@ -398,7 +436,9 @@ export class UserManagementFormComponent implements OnInit, OnDestroy {
       }
     }
 
-    const finalDepartmentId = this.selectedEnrollment ? this.accountDepartmentId : this.formSubDepartmentId || this.formFacultyId || null;
+    const finalDepartmentId = this.selectedEnrollment
+      ? this.accountDepartmentId
+      : this.formSubDepartmentId || this.formFacultyId || null;
 
     const request: UserRequest = {
       email: this.formEmail.trim(),
@@ -409,7 +449,7 @@ export class UserManagementFormComponent implements OnInit, OnDestroy {
       student_code: this.formStudentCode.trim() || null,
       class_name: this.formClassName.trim() || null,
       phone: this.formPhone.trim(),
-      academic_degree: this.formRole === 'GVHD' ? this.formAcademicDegree : null
+      academic_degree: this.formRole === 'GVHD' ? this.formAcademicDegree : null,
     };
     if (this.isEnrollingStudent) {
       request.campaign_id = this.formCampaignId!;
@@ -428,19 +468,23 @@ export class UserManagementFormComponent implements OnInit, OnDestroy {
         error: (err) => {
           this.toastService.error(err?.message || 'Cập nhật thất bại');
           this.isSaving = false;
-        }
+        },
       });
     } else {
       this.userService.create(request).subscribe({
         next: (user) => {
           this.isSaving = false;
-          this.toastService.success(this.isStudentManagement ? 'Đã tạo tài khoản và thêm sinh viên vào đợt ĐATN.' : 'Tạo tài khoản thành công');
+          this.toastService.success(
+            this.isStudentManagement
+              ? 'Đã tạo tài khoản và thêm sinh viên vào đợt ĐATN.'
+              : 'Tạo tài khoản thành công'
+          );
           this.modalRef.destroy({ Success: true, data: user });
         },
         error: (err) => {
           this.toastService.error(err?.message || 'Tạo mới thất bại');
           this.isSaving = false;
-        }
+        },
       });
     }
   }

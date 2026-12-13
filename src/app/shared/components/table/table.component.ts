@@ -1,15 +1,27 @@
-import { Component, Input, ContentChildren, QueryList, TemplateRef, AfterContentInit } from '@angular/core';
+import {
+  Component,
+  Input,
+  ContentChildren,
+  QueryList,
+  TemplateRef,
+  AfterContentInit,
+} from '@angular/core';
 import { TableCellDirective } from './table-cell.directive';
 
 @Component({
   standalone: false,
   selector: 'app-table',
   templateUrl: './table.component.html',
-  styleUrls: ['./table.component.scss']
+  styleUrls: ['./table.component.scss'],
 })
 export class TableComponent implements AfterContentInit {
   @Input() data: any[] = [];
-  @Input() columns: { key: string; label: string; align?: 'left'|'center'|string; width?: string }[] = [];
+  @Input() columns: {
+    key: string;
+    label: string;
+    align?: 'left' | 'center' | string;
+    width?: string;
+  }[] = [];
   @Input() isLoading = false;
   @Input() emptyMessage = 'Không tìm thấy dữ liệu';
 
@@ -25,7 +37,7 @@ export class TableComponent implements AfterContentInit {
   private updateTemplates() {
     this.customTemplates = {};
     if (this.cellTemplates) {
-      this.cellTemplates.forEach(item => {
+      this.cellTemplates.forEach((item) => {
         if (item.colKey) {
           this.customTemplates[item.colKey] = item.templateRef;
         }

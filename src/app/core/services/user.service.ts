@@ -22,12 +22,17 @@ export interface UserRequest {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class UserService {
   constructor(private apiService: ApiService) {}
 
-  getUsers(pageRequest: PaginationRequest, role?: string, departmentId?: number, accountType?: UserAccountType): Observable<BasePagination<UserResponse>> {
+  getUsers(
+    pageRequest: PaginationRequest,
+    role?: string,
+    departmentId?: number,
+    accountType?: UserAccountType
+  ): Observable<BasePagination<UserResponse>> {
     let params = new HttpParams()
       .set('page', pageRequest.page.toString())
       .set('limit', pageRequest.limit.toString());

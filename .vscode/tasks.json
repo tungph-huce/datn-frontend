@@ -12,13 +12,13 @@
         "background": {
           "activeOnStart": true,
           "beginsPattern": {
-            "regexp": "(.*?)"
+            "regexp": "(.*?)",
           },
           "endsPattern": {
-            "regexp": "bundle generation complete"
-          }
-        }
-      }
+            "regexp": "bundle generation complete",
+          },
+        },
+      },
     },
     {
       "type": "npm",
@@ -30,13 +30,13 @@
         "background": {
           "activeOnStart": true,
           "beginsPattern": {
-            "regexp": "(.*?)"
+            "regexp": "(.*?)",
           },
           "endsPattern": {
-            "regexp": "bundle generation complete"
-          }
-        }
-      }
-    }
-  ]
+            "regexp": "bundle generation complete",
+          },
+        },
+      },
+    },
+  ],
 }

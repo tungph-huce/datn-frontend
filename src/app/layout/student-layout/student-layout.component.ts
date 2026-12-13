@@ -6,13 +6,12 @@ import { StudentCampaignService } from '../../core/services/student-campaign.ser
   standalone: false,
   selector: 'app-student-layout',
   templateUrl: './student-layout.component.html',
-  styleUrls: ['./student-layout.component.scss']
+  styleUrls: ['./student-layout.component.scss'],
 })
 export class StudentLayoutComponent implements OnInit {
   menuItems = studentMenu;
-  
+
   constructor() {}
 
-  ngOnInit() {
-  }
+  ngOnInit() {}
 }

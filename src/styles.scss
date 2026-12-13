@@ -112,24 +112,24 @@
   --color-background: #faf8ff;
   --color-on-background: #1a1b21;
   --color-surface-variant: #e2e2ea;
-  
+
   /* Custom Variables */
-  --color-academic-blue: #00429D;
-  --color-national-red: #DA251D;
-  --color-evaluation-0: #B00020;
-  --color-evaluation-1: #FB8C00;
-  --color-evaluation-2: #FDD835;
-  --color-evaluation-3: #7CB342;
-  --color-evaluation-4: #2E7D32;
-  --color-surface-administrative: #F8F9FA;
-  --color-border-neutral: #DEE2E6;
+  --color-academic-blue: #00429d;
+  --color-national-red: #da251d;
+  --color-evaluation-0: #b00020;
+  --color-evaluation-1: #fb8c00;
+  --color-evaluation-2: #fdd835;
+  --color-evaluation-3: #7cb342;
+  --color-evaluation-4: #2e7d32;
+  --color-surface-administrative: #f8f9fa;
+  --color-border-neutral: #dee2e6;
 
   /* Typography */
   --font-headline: 'Public Sans', sans-serif;
   --font-body: 'Public Sans', sans-serif;
   --font-label: 'Inter', sans-serif;
   --font-mono: 'Inter', monospace;
-  
+
   /* Radii */
   --radius-sm: 0.125rem;
   --radius-md: 0.25rem;
@@ -146,8 +146,9 @@
   --space-stack-dense: 0.5rem;
 }
 
-html, body {
-    overflow-x: hidden;
+html,
+body {
+  overflow-x: hidden;
   margin: 0;
   font-family: var(--font-body);
   background-color: var(--color-background);
@@ -169,7 +170,12 @@ body.sidebar-collapsed .app-shell-content {
   max-width: calc(100vw - 5rem);
 }
 
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   font-family: var(--font-headline);
   margin-top: 0;
 }
@@ -184,7 +190,7 @@ h1, h2, h3, h4, h5, h6 {
   font-family: 'Material Symbols Outlined';
   font-weight: normal;
   font-style: normal;
-  font-size: 24px;  /* Preferred icon size */
+  font-size: 24px; /* Preferred icon size */
   display: inline-block;
   line-height: 1;
   text-transform: none;

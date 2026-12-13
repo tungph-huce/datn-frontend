@@ -1,7 +1,10 @@
 import { Component, Input, OnChanges } from '@angular/core';
 import { WeeklyLogEventResponse } from '../../../core/models/base.model';
 import { WeeklyLogService } from '../../../core/services/weekly-log.service';
-@Component({ standalone: false, selector: 'app-weekly-log-history', template: `
+@Component({
+  standalone: false,
+  selector: 'app-weekly-log-history',
+  template: `
   <section class="mt-4 border-t pt-3 text-sm">
     <button type="button" (click)="toggle()" class="font-medium text-blue-800 underline">{{expanded ? 'Ẩn lịch sử' : 'Xem lịch sử gửi và xác nhận'}}</button>
     <div *ngIf="expanded" class="mt-3 space-y-3">
@@ -16,37 +19,63 @@ import { WeeklyLogService } from '../../../core/services/weekly-log.service';
         <p *ngIf="event.snapshot.supervisor_comment" class="mt-3 whitespace-pre-wrap"><strong>Nhận xét GVHD:</strong> {{event.snapshot.supervisor_comment}}</p>
       </details>
     </div>
-  </section>` })
+  </section>`,
+})
 export class WeeklyLogHistoryComponent implements OnChanges {
-    @Input()
-    logId: number | null = null;
-    @Input()
-    revision?: number | null;
-    expanded = false;
-    loading = false;
-    error = false;
-    events: WeeklyLogEventResponse[] = [];
-    private request = 0;
-    private loaded = false;
-    constructor(private service: WeeklyLogService) { }
-    ngOnChanges(): void { this.request++; this.loaded = false; this.expanded = false; this.loading = false; this.error = false; this.events = []; }
-    toggle(): void { this.expanded = !this.expanded; if (this.expanded && !this.loaded)
-        this.load(); }
-    load(): void {
-        if (!this.logId)
-            return;
-        const request = ++this.request;
-        this.loading = true;
-        this.error = false;
-        this.service.getHistory(this.logId).subscribe({ next: events => { if (request === this.request) {
-                this.events = events;
-                this.loaded = true;
-                this.loading = false;
-            } },
-            error: () => { if (request === this.request) {
-                this.error = true;
-                this.loading = false;
-            } } });
-    }
-    label(type: string): string { return ({ SUBMITTED: 'Sinh viên gửi xác nhận', APPROVED: 'GVHD xác nhận', DRAFT_SAVED: 'Lưu bản nháp', LEGACY_IMPORTED: 'Ghi nhận dữ liệu cũ' } as Record<string, string>)[type] || type; }
+  @Input()
+  logId: number | null = null;
+  @Input()
+  revision?: number | null;
+  expanded = false;
+  loading = false;
+  error = false;
+  events: WeeklyLogEventResponse[] = [];
+  private request = 0;
+  private loaded = false;
+  constructor(private service: WeeklyLogService) {}
+  ngOnChanges(): void {
+    this.request++;
+    this.loaded = false;
+    this.expanded = false;
+    this.loading = false;
+    this.error = false;
+    this.events = [];
+  }
+  toggle(): void {
+    this.expanded = !this.expanded;
+    if (this.expanded && !this.loaded) this.load();
+  }
+  load(): void {
+    if (!this.logId) return;
+    const request = ++this.request;
+    this.loading = true;
+    this.error = false;
+    this.service.getHistory(this.logId).subscribe({
+      next: (events) => {
+        if (request === this.request) {
+          this.events = events;
+          this.loaded = true;
+          this.loading = false;
+        }
+      },
+      error: () => {
+        if (request === this.request) {
+          this.error = true;
+          this.loading = false;
+        }
+      },
+    });
+  }
+  label(type: string): string {
+    return (
+      (
+        {
+          SUBMITTED: 'Sinh viên gửi xác nhận',
+          APPROVED: 'GVHD xác nhận',
+          DRAFT_SAVED: 'Lưu bản nháp',
+          LEGACY_IMPORTED: 'Ghi nhận dữ liệu cũ',
+        } as Record<string, string>
+      )[type] || type
+    );
+  }
 }

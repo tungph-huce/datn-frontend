@@ -20,7 +20,9 @@ export interface CloItem {
 }
 
 export interface CloConfigRequest {
-  major_id?: number; cohort?: string; m3_weight?: number;
+  major_id?: number;
+  cohort?: string;
+  m3_weight?: number;
   program_type?: string;
   program_id?: number;
   completion_rule?: string;
@@ -32,19 +34,23 @@ export interface CloConfigRequest {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class DepartmentCampaignService {
   constructor(private apiService: ApiService) {}
 
   // Lấy hoặc tạo mới cấu hình department_campaign (trả về { id, department_id, campaign_id, ... })
   findOrCreate(campaignId: number, departmentId: number): Observable<any> {
-    return this.apiService.get<any>(`/base/department-campaigns/find?campaign_id=${campaignId}&department_id=${departmentId}`);
+    return this.apiService.get<any>(
+      `/base/department-campaigns/find?campaign_id=${campaignId}&department_id=${departmentId}`
+    );
   }
 
   // Lấy danh sách CLO configs (đã mapping rubrics) theo departmentCampaignId
   getCloConfigs(departmentCampaignId: number): Observable<any> {
-    return this.apiService.get<any>(`/base/department-campaigns/${departmentCampaignId}/clo-configs`);
+    return this.apiService.get<any>(
+      `/base/department-campaigns/${departmentCampaignId}/clo-configs`
+    );
   }
 
   // Lưu cấu hình CLO & Rubric
@@ -54,11 +60,16 @@ export class DepartmentCampaignService {
 
   // Lấy danh sách bộ CLO đã lưu của khoa
   getCloSets(departmentId: number): Observable<any> {
-    return this.apiService.get<any>(`/base/department-campaigns/clo-sets?department_id=${departmentId}`);
+    return this.apiService.get<any>(
+      `/base/department-campaigns/clo-sets?department_id=${departmentId}`
+    );
   }
 
   // Áp dụng bộ CLO có sẵn vào đợt ĐATN
   applyCloSet(departmentCampaignId: number, cloSetId: number): Observable<any> {
-    return this.apiService.post<any>(`/base/department-campaigns/${departmentCampaignId}/apply-clo-set/${cloSetId}`, {});
+    return this.apiService.post<any>(
+      `/base/department-campaigns/${departmentCampaignId}/apply-clo-set/${cloSetId}`,
+      {}
+    );
   }
 }

@@ -7,7 +7,7 @@ import { NotificationService } from '../../core/services/notification.service';
   standalone: false,
   selector: 'app-header',
   templateUrl: './header.component.html',
-  styleUrls: ['./header.component.scss']
+  styleUrls: ['./header.component.scss'],
 })
 export class HeaderComponent implements OnInit {
   currentUser: UserInfo | null = null;
@@ -31,8 +31,8 @@ export class HeaderComponent implements OnInit {
   loadNotifications(): void {
     this.notificationService.getUnreadCount().subscribe({
       next: (res) => {
-        this.unreadCount = typeof res === 'number' ? res : (res?.data || res?.payload || 0);
-      }
+        this.unreadCount = typeof res === 'number' ? res : res?.data || res?.payload || 0;
+      },
     });
 
     this.notificationService.getNotifications(1, 5).subscribe({
@@ -44,7 +44,7 @@ export class HeaderComponent implements OnInit {
         } else {
           this.notifications = [];
         }
-      }
+      },
     });
   }
 
@@ -62,7 +62,7 @@ export class HeaderComponent implements OnInit {
         next: () => {
           notif.is_read = true;
           this.unreadCount = Math.max(0, this.unreadCount - 1);
-        }
+        },
       });
     }
   }
@@ -70,9 +70,9 @@ export class HeaderComponent implements OnInit {
   markAllAsRead(): void {
     this.notificationService.markAllAsRead().subscribe({
       next: () => {
-        this.notifications.forEach(n => n.is_read = true);
+        this.notifications.forEach((n) => (n.is_read = true));
         this.unreadCount = 0;
-      }
+      },
     });
   }
 

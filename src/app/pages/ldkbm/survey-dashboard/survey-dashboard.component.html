@@ -1,47 +1,188 @@
 <div class="mx-auto max-w-7xl space-y-5">
-  <div class="flex flex-wrap items-center justify-between gap-3"><div><h1 class="text-2xl font-bold">Khảo sát sau học phần ĐATN-10</h1><p class="mt-1 text-sm text-slate-500">Phê duyệt phiếu, lịch khảo sát và tổng hợp phản hồi theo từng phiên bản.</p></div><div class="flex gap-2"><button type="button" (click)="exportExcel()" [disabled]="isLoading || loadError" class="rounded border px-4 py-2 text-sm">Xuất Excel</button><button type="button" (click)="printReport()" class="rounded border px-4 py-2 text-sm">In / PDF</button></div></div>
-  <div class="flex flex-wrap gap-3"><select aria-label="Đợt khảo sát" [(ngModel)]="selectedCampaignId" (change)="onCampaignChange()" [disabled]="isPublishing" class="rounded border p-2"><option *ngFor="let campaign of campaigns" [ngValue]="campaign.id">{{ campaign.name }}</option></select><select aria-label="Khoa Bộ môn khảo sát" [(ngModel)]="departmentId" (change)="onCampaignChange()" [disabled]="isPublishing" class="rounded border p-2"><option *ngFor="let department of departments" [ngValue]="department.id">{{ department.name }}</option></select><button type="button" (click)="onCampaignChange()" [disabled]="isLoading || isPublishing" class="text-sm text-blue-800 underline">Tải lại</button></div>
-  <p *ngIf="isLoading" class="p-8 text-center">Đang tải khảo sát...</p><p *ngIf="loadError" role="alert" class="rounded bg-red-50 p-4 text-red-700">Không thể tải dữ liệu khảo sát. Vui lòng thử lại.</p>
+  <div class="flex flex-wrap items-center justify-between gap-3"
+    ><div
+      ><h1 class="text-2xl font-bold">Khảo sát sau học phần ĐATN-10</h1
+      ><p class="mt-1 text-sm text-slate-500"
+        >Phê duyệt phiếu, lịch khảo sát và tổng hợp phản hồi theo từng phiên bản.</p
+      ></div
+    ><div class="flex gap-2"
+      ><button
+        type="button"
+        (click)="exportExcel()"
+        [disabled]="isLoading || loadError"
+        class="rounded border px-4 py-2 text-sm"
+        >Xuất Excel</button
+      ><button type="button" (click)="printReport()" class="rounded border px-4 py-2 text-sm"
+        >In / PDF</button
+      ></div
+    ></div
+  >
+  <div class="flex flex-wrap gap-3"
+    ><select
+      aria-label="Đợt khảo sát"
+      [(ngModel)]="selectedCampaignId"
+      (change)="onCampaignChange()"
+      [disabled]="isPublishing"
+      class="rounded border p-2"
+      ><option
+        *ngFor="let campaign of campaigns"
+        [ngValue]="campaign.id"
+        >{{ campaign.name }}</option
+      ></select
+    ><select
+      aria-label="Khoa Bộ môn khảo sát"
+      [(ngModel)]="departmentId"
+      (change)="onCampaignChange()"
+      [disabled]="isPublishing"
+      class="rounded border p-2"
+      ><option
+        *ngFor="let department of departments"
+        [ngValue]="department.id"
+        >{{ department.name }}</option
+      ></select
+    ><button
+      type="button"
+      (click)="onCampaignChange()"
+      [disabled]="isLoading || isPublishing"
+      class="text-sm text-blue-800 underline"
+      >Tải lại</button
+    ></div
+  >
+  <p *ngIf="isLoading" class="p-8 text-center">Đang tải khảo sát...</p
+  ><p *ngIf="loadError" role="alert" class="rounded bg-red-50 p-4 text-red-700"
+    >Không thể tải dữ liệu khảo sát. Vui lòng thử lại.</p
+  >
   <ng-container *ngIf="!isLoading && !loadError && departmentCampaignId">
-    <app-survey-dashboard-form [departmentCampaignId]="departmentCampaignId" [forms]="forms" [defaultQuestions]="defaultQuestions" (publishingChange)="isPublishing = $event" (published)="onSurveyPublished($event)"></app-survey-dashboard-form>
+    <app-survey-dashboard-form
+      [departmentCampaignId]="departmentCampaignId"
+      [forms]="forms"
+      [defaultQuestions]="defaultQuestions"
+      (publishingChange)="isPublishing = $event"
+      (published)="onSurveyPublished($event)"
+    ></app-survey-dashboard-form>
     <section class="space-y-4 rounded-xl border bg-white p-5">
-      <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="font-bold">Tổng hợp phản hồi sinh viên</h2><select aria-label="Phiên bản tổng hợp" [(ngModel)]="selectedVersion" class="rounded border p-2 text-sm"><option *ngFor="let form of forms" [ngValue]="form.id">Phiên bản {{ form.version }} — {{ form.title }}</option><option [ngValue]="'LEGACY'">Phiếu cũ ({{ legacyCount }} phản hồi)</option></select></div>
-      <p class="text-sm text-slate-500">Kết quả chỉ gồm phiếu được chọn. Điểm đồng ý và tỷ lệ đồng ý phục vụ cải tiến học phần.</p>
-      <div class="grid gap-3 sm:grid-cols-3" *ngIf="studentStats as stats"><div class="rounded bg-blue-50 p-4"><p class="text-sm">Lượt phản hồi</p><strong class="text-2xl">{{ stats.totalResponses }}</strong></div><div class="rounded bg-blue-50 p-4"><p class="text-sm">{{ ratingCaption }}</p><strong class="text-2xl">{{ stats.averageRating ?? 'Chưa có dữ liệu' }}</strong></div><div class="rounded bg-blue-50 p-4"><p class="text-sm">{{ positiveCaption }}</p><strong class="text-2xl">{{ stats.agreementRate === null ? 'Chưa có dữ liệu' : stats.agreementRate + '%' }}</strong></div></div>
+      <div class="flex flex-wrap items-center justify-between gap-3"
+        ><h2 class="font-bold">Tổng hợp phản hồi sinh viên</h2
+        ><select
+          aria-label="Phiên bản tổng hợp"
+          [(ngModel)]="selectedVersion"
+          class="rounded border p-2 text-sm"
+          ><option *ngFor="let form of forms" [ngValue]="form.id"
+            >Phiên bản {{ form.version }} — {{ form.title }}</option
+          ><option [ngValue]="'LEGACY'">Phiếu cũ ({{ legacyCount }} phản hồi)</option></select
+        ></div
+      >
+      <p class="text-sm text-slate-500"
+        >Kết quả chỉ gồm phiếu được chọn. Điểm đồng ý và tỷ lệ đồng ý phục vụ cải tiến học phần.</p
+      >
+      <div class="grid gap-3 sm:grid-cols-3" *ngIf="studentStats as stats"
+        ><div class="rounded bg-blue-50 p-4"
+          ><p class="text-sm">Lượt phản hồi</p
+          ><strong class="text-2xl">{{ stats.totalResponses }}</strong></div
+        ><div class="rounded bg-blue-50 p-4"
+          ><p class="text-sm">{{ ratingCaption }}</p
+          ><strong class="text-2xl">{{ stats.averageRating ?? 'Chưa có dữ liệu' }}</strong></div
+        ><div class="rounded bg-blue-50 p-4"
+          ><p class="text-sm">{{ positiveCaption }}</p
+          ><strong
+            class="text-2xl"
+            >{{ stats.agreementRate === null ? 'Chưa có dữ liệu' : stats.agreementRate + '%' }}</strong
+          ></div
+        ></div
+      >
       <div class="survey-question-list">
-        <article *ngFor="let item of questionCharts; let i = index; trackBy: trackQuestion" class="survey-question-card">
+        <article
+          *ngFor="let item of questionCharts; let i = index; trackBy: trackQuestion"
+          class="survey-question-card"
+        >
           <header class="survey-question-header">
             <h3>Câu {{ i + 1 }}. {{ item.text }}</h3>
             <p>{{ item.count }} câu trả lời</p>
           </header>
           <div class="survey-question-body">
             <div class="survey-pie-container">
-              <svg *ngIf="item.count; else emptyChart" class="survey-pie block w-[256px] max-w-full h-auto" viewBox="0 0 256 256" role="img"
-                [attr.aria-label]="'Phân bố 5 mức đánh giá của câu ' + (i + 1) + ': ' + item.count + ' câu trả lời. Chi tiết trong chú giải.'">
+              <svg
+                *ngIf="item.count; else emptyChart"
+                class="survey-pie block w-[256px] max-w-full h-auto"
+                viewBox="0 0 256 256"
+                role="img"
+                [attr.aria-label]="'Phân bố 5 mức đánh giá của câu ' + (i + 1) + ': ' + item.count + ' câu trả lời. Chi tiết trong chú giải.'"
+              >
                 <title>{{ item.text }} — {{ item.count }} câu trả lời</title>
                 <ng-container *ngFor="let slice of item.slices">
                   <path [attr.d]="slice.path" [attr.fill]="slice.color" class="survey-pie-slice">
                     <title>{{ slice.value }}. {{ slice.label }}: {{ slice.count }} câu trả lời ({{ percentage(slice.percentage) }})</title>
                   </path>
-                  <text *ngIf="slice.showLabel" [attr.x]="slice.labelPosition.x" [attr.y]="slice.labelPosition.y" class="survey-pie-label" aria-hidden="true">{{ percentage(slice.percentage) }}</text>
+                  <text
+                    *ngIf="slice.showLabel"
+                    [attr.x]="slice.labelPosition.x"
+                    [attr.y]="slice.labelPosition.y"
+                    class="survey-pie-label"
+                    aria-hidden="true"
+                  >{{ percentage(slice.percentage) }}</text>
                 </ng-container>
               </svg>
-              <ng-template #emptyChart><div class="survey-pie-empty" role="status"><p>Chưa có câu trả lời</p></div></ng-template>
+              <ng-template #emptyChart
+                ><div class="survey-pie-empty" role="status"
+                  ><p>Chưa có câu trả lời</p></div
+                ></ng-template
+              >
             </div>
             <ul class="survey-pie-legend" [attr.aria-label]="'Chú giải câu ' + (i + 1)">
-              <li *ngFor="let option of item.distribution" [class.survey-legend-zero]="option.count === 0">
-                <span class="survey-legend-dot" [style.background-color]="option.color" aria-hidden="true"></span>
+              <li
+                *ngFor="let option of item.distribution"
+                [class.survey-legend-zero]="option.count === 0"
+              >
+                <span
+                  class="survey-legend-dot"
+                  [style.background-color]="option.color"
+                  aria-hidden="true"
+                ></span>
                 <span class="survey-legend-name">{{ option.value }}. {{ option.label }}</span>
-                <span class="survey-legend-value">{{ option.count }} <span>({{ percentage(option.percentage) }})</span></span>
+                <span class="survey-legend-value"
+                  >{{ option.count }} <span>({{ percentage(option.percentage) }})</span></span
+                >
               </li>
             </ul>
           </div>
-          <footer *ngIf="item.count" class="survey-question-footer"><span>Trung bình: <strong class="font-medium text-[#3c4043]">{{ item.rating | number:'1.0-2' }}/5</strong></span><span>{{ positiveCaption }}: <strong class="font-medium text-[#3c4043]">{{ item.agreement }}%</strong></span></footer>
+          <footer *ngIf="item.count" class="survey-question-footer"
+            ><span
+              >Trung bình:
+              <strong class="font-medium text-[#3c4043]"
+                >{{ item.rating | number:'1.0-2' }}/5</strong
+              ></span
+            ><span
+              >{{ positiveCaption }}:
+              <strong class="font-medium text-[#3c4043]">{{ item.agreement }}%</strong></span
+            ></footer
+          >
         </article>
       </div>
-      <h3 class="border-t pt-4 font-semibold">Góp ý/đề xuất cải tiến</h3><p *ngIf="!feedbackRows.length" class="text-sm text-slate-500">Chưa có phản hồi cho phiên bản này.</p><div *ngFor="let feedback of feedbackRows" class="rounded bg-slate-50 p-3"><p class="text-xs text-slate-500">{{ feedback.submitted | date:'dd/MM/yyyy HH:mm' }}</p><p class="mt-1 whitespace-pre-wrap text-sm">{{ feedback.suggestions || 'Không có góp ý bổ sung.' }}</p></div>
+      <h3 class="border-t pt-4 font-semibold">Góp ý/đề xuất cải tiến</h3
+      ><p *ngIf="!feedbackRows.length" class="text-sm text-slate-500"
+        >Chưa có phản hồi cho phiên bản này.</p
+      ><div *ngFor="let feedback of feedbackRows" class="rounded bg-slate-50 p-3"
+        ><p class="text-xs text-slate-500">{{ feedback.submitted | date:'dd/MM/yyyy HH:mm' }}</p
+        ><p
+          class="mt-1 whitespace-pre-wrap text-sm"
+          >{{ feedback.suggestions || 'Không có góp ý bổ sung.' }}</p
+        ></div
+      >
     </section>
-    <section class="rounded-xl border bg-white p-5"><h2 class="font-semibold">Phản hồi bổ sung từ đơn vị/GVHD</h2><p class="mt-1 text-sm text-slate-500">{{ companySurveys.length }} phản hồi, được lưu riêng với khảo sát sinh viên ĐATN-10.</p><details *ngFor="let response of supplementaryRows" class="mt-3 rounded border p-3"><summary class="cursor-pointer text-sm">{{ response.student }} · {{ response.submitted | date:'dd/MM/yyyy HH:mm' }}</summary><p *ngFor="let criterion of response.criteria" class="mt-2 text-sm">{{ criterion.title }}: {{ criterion.level }} (mức 0–4)</p><p class="mt-2 whitespace-pre-wrap text-sm">{{ response.comment }}</p></details></section>
+    <section class="rounded-xl border bg-white p-5"
+      ><h2 class="font-semibold">Phản hồi bổ sung từ đơn vị/GVHD</h2
+      ><p class="mt-1 text-sm text-slate-500"
+        >{{ companySurveys.length }} phản hồi, được lưu riêng với khảo sát sinh viên ĐATN-10.</p
+      ><details *ngFor="let response of supplementaryRows" class="mt-3 rounded border p-3"
+        ><summary class="cursor-pointer text-sm"
+          >{{ response.student }} · {{ response.submitted | date:'dd/MM/yyyy HH:mm' }}</summary
+        ><p *ngFor="let criterion of response.criteria" class="mt-2 text-sm"
+          >{{ criterion.title }}: {{ criterion.level }} (mức 0–4)</p
+        ><p class="mt-2 whitespace-pre-wrap text-sm">{{ response.comment }}</p></details
+      ></section
+    >
   </ng-container>
-  <p *ngIf="!isLoading && !loadError && !departmentCampaignId" class="rounded border bg-white p-6">Chưa có đợt để thực hiện khảo sát.</p>
+  <p *ngIf="!isLoading && !loadError && !departmentCampaignId" class="rounded border bg-white p-6"
+    >Chưa có đợt để thực hiện khảo sát.</p
+  >
 </div>

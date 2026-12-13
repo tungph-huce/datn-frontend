@@ -12,4 +12,3 @@ export interface RubricCriterion {
 
 export type Stage = 'M1' | 'M2';
 export type Tab = 'M1' | 'M2' | 'SUMMARY';
-

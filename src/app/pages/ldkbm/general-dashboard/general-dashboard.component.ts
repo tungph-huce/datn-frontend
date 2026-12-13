@@ -8,12 +8,12 @@ import { CampaignResponse } from '../../../core/models/base.model';
   standalone: false,
   selector: 'app-general-dashboard',
   templateUrl: './general-dashboard.component.html',
-  styleUrls: ['./general-dashboard.component.scss']
+  styleUrls: ['./general-dashboard.component.scss'],
 })
 export class GeneralDashboardComponent implements OnInit {
   isLoading = true;
   departmentId: number | null = null;
-  
+
   campaigns: CampaignResponse[] = [];
   selectedCampaignId: number | null = null;
 
@@ -35,12 +35,48 @@ export class GeneralDashboardComponent implements OnInit {
 
   // Phân phối tiến độ ĐATN
   statusGroups = [
-    { key: 'ASSIGNMENT', label: 'Chưa phân công GVHD', count: 0, percentage: 0, color: 'bg-rose-500' },
-    { key: 'DECLARE', label: 'Kê khai / Đợi duyệt Nhiệm vụ ĐATN', count: 0, percentage: 0, color: 'bg-orange-500' },
-    { key: 'PLAN', label: 'Chuẩn bị / Đang duyệt kế hoạch', count: 0, percentage: 0, color: 'bg-amber-500' },
-    { key: 'IN_PROGRESS', label: 'Đang thực hiện ĐATN', count: 0, percentage: 0, color: 'bg-blue-600' },
-    { key: 'EVALUATION', label: 'Đang đánh giá mốc M1/M2', count: 0, percentage: 0, color: 'bg-indigo-600' },
-    { key: 'COMPLETED', label: 'Đã hoàn thành ĐATN', count: 0, percentage: 0, color: 'bg-emerald-600' }
+    {
+      key: 'ASSIGNMENT',
+      label: 'Chưa phân công GVHD',
+      count: 0,
+      percentage: 0,
+      color: 'bg-rose-500',
+    },
+    {
+      key: 'DECLARE',
+      label: 'Kê khai / Đợi duyệt Nhiệm vụ ĐATN',
+      count: 0,
+      percentage: 0,
+      color: 'bg-orange-500',
+    },
+    {
+      key: 'PLAN',
+      label: 'Chuẩn bị / Đang duyệt kế hoạch',
+      count: 0,
+      percentage: 0,
+      color: 'bg-amber-500',
+    },
+    {
+      key: 'IN_PROGRESS',
+      label: 'Đang thực hiện ĐATN',
+      count: 0,
+      percentage: 0,
+      color: 'bg-blue-600',
+    },
+    {
+      key: 'EVALUATION',
+      label: 'Đang đánh giá mốc M1/M2',
+      count: 0,
+      percentage: 0,
+      color: 'bg-indigo-600',
+    },
+    {
+      key: 'COMPLETED',
+      label: 'Đã hoàn thành ĐATN',
+      count: 0,
+      percentage: 0,
+      color: 'bg-emerald-600',
+    },
   ];
 
   constructor(
@@ -68,7 +104,7 @@ export class GeneralDashboardComponent implements OnInit {
           this.isLoading = false;
         }
       },
-      error: () => this.isLoading = false
+      error: () => (this.isLoading = false),
     });
   }
 
@@ -78,54 +114,72 @@ export class GeneralDashboardComponent implements OnInit {
 
   loadStats(): void {
     if (!this.selectedCampaignId) return;
-    
+
     if (!this.departmentId) {
       this.isLoading = false;
       return;
     }
 
     this.isLoading = true;
-    this.studentCampaignService.findByCampaignAndDepartment(this.selectedCampaignId, this.departmentId, { page: 1, limit: 10000 }).subscribe({
-      next: (res) => {
-        const students = res.data || [];
-        this.allStudents = students;
-        this.totalStudents = res.total || students.length;
-        
-        this.assignedStudents = students.filter((s: any) => this.hasAssignedGvhd(s)).length;
-        this.approvedPlans = students.filter((s: any) => ['DATN_APPROVED', 'IN_PROGRESS', 'M1_EVALUATED', 'M2_EVALUATED', 'COMPLETED'].includes(s.status)).length;
-        this.completedStudents = students.filter((s: any) => s.status === 'COMPLETED' || s.status === 'M2_EVALUATED').length;
-        
-        // Tính toán phân phối tiến độ
-        if (students.length > 0) {
-          const unassignedCount = students.filter((s: any) => !this.hasAssignedGvhd(s)).length;
-          const companyDeclaredCount = students.filter((s: any) => s.status === 'DATN_DECLARED' || s.status === 'IMPORTED').length;
-          const planPendingCount = students.filter((s: any) => s.status === 'DATN_APPROVED').length;
-          const inProgressCount = students.filter((s: any) => s.status === 'IN_PROGRESS').length;
-          const evaluatingCount = students.filter((s: any) => s.status === 'M1_EVALUATED' || s.status === 'M2_EVALUATED').length;
-          const completedCount = students.filter((s: any) => s.status === 'COMPLETED').length;
+    this.studentCampaignService
+      .findByCampaignAndDepartment(this.selectedCampaignId, this.departmentId, {
+        page: 1,
+        limit: 10000,
+      })
+      .subscribe({
+        next: (res) => {
+          const students = res.data || [];
+          this.allStudents = students;
+          this.totalStudents = res.total || students.length;
 
-          this.statusGroups[0].count = unassignedCount;
-          this.statusGroups[1].count = companyDeclaredCount;
-          this.statusGroups[2].count = planPendingCount;
-          this.statusGroups[3].count = inProgressCount;
-          this.statusGroups[4].count = evaluatingCount;
-          this.statusGroups[5].count = completedCount;
+          this.assignedStudents = students.filter((s: any) => this.hasAssignedGvhd(s)).length;
+          this.approvedPlans = students.filter((s: any) =>
+            ['DATN_APPROVED', 'IN_PROGRESS', 'M1_EVALUATED', 'M2_EVALUATED', 'COMPLETED'].includes(
+              s.status
+            )
+          ).length;
+          this.completedStudents = students.filter(
+            (s: any) => s.status === 'COMPLETED' || s.status === 'M2_EVALUATED'
+          ).length;
 
-          this.statusGroups.forEach(group => {
-            group.percentage = this.totalStudents > 0 ? Math.round((group.count / this.totalStudents) * 100) : 0;
-          });
-        } else {
-          this.statusGroups.forEach(group => {
-            group.count = 0;
-            group.percentage = 0;
-          });
-        }
+          // Tính toán phân phối tiến độ
+          if (students.length > 0) {
+            const unassignedCount = students.filter((s: any) => !this.hasAssignedGvhd(s)).length;
+            const companyDeclaredCount = students.filter(
+              (s: any) => s.status === 'DATN_DECLARED' || s.status === 'IMPORTED'
+            ).length;
+            const planPendingCount = students.filter(
+              (s: any) => s.status === 'DATN_APPROVED'
+            ).length;
+            const inProgressCount = students.filter((s: any) => s.status === 'IN_PROGRESS').length;
+            const evaluatingCount = students.filter(
+              (s: any) => s.status === 'M1_EVALUATED' || s.status === 'M2_EVALUATED'
+            ).length;
+            const completedCount = students.filter((s: any) => s.status === 'COMPLETED').length;
 
-        this.applyFilters();
-        this.isLoading = false;
-      },
-      error: () => this.isLoading = false
-    });
+            this.statusGroups[0].count = unassignedCount;
+            this.statusGroups[1].count = companyDeclaredCount;
+            this.statusGroups[2].count = planPendingCount;
+            this.statusGroups[3].count = inProgressCount;
+            this.statusGroups[4].count = evaluatingCount;
+            this.statusGroups[5].count = completedCount;
+
+            this.statusGroups.forEach((group) => {
+              group.percentage =
+                this.totalStudents > 0 ? Math.round((group.count / this.totalStudents) * 100) : 0;
+            });
+          } else {
+            this.statusGroups.forEach((group) => {
+              group.count = 0;
+              group.percentage = 0;
+            });
+          }
+
+          this.applyFilters();
+          this.isLoading = false;
+        },
+        error: () => (this.isLoading = false),
+      });
   }
 
   applyFilters(): void {
@@ -134,17 +188,18 @@ export class GeneralDashboardComponent implements OnInit {
     // Search Query
     if (this.searchQuery) {
       const query = this.searchQuery.toLowerCase().trim();
-      result = result.filter(s => 
-        (s.full_name && s.full_name.toLowerCase().includes(query)) ||
-        (s.student_code && s.student_code.toLowerCase().includes(query)) ||
-        (s.class_name && s.class_name.toLowerCase().includes(query)) ||
-        (s.gvhd_name && s.gvhd_name.toLowerCase().includes(query))
+      result = result.filter(
+        (s) =>
+          (s.full_name && s.full_name.toLowerCase().includes(query)) ||
+          (s.student_code && s.student_code.toLowerCase().includes(query)) ||
+          (s.class_name && s.class_name.toLowerCase().includes(query)) ||
+          (s.gvhd_name && s.gvhd_name.toLowerCase().includes(query))
       );
     }
 
     // Status Filter
     if (this.statusFilter) {
-      result = result.filter(s => s.status === this.statusFilter);
+      result = result.filter((s) => s.status === this.statusFilter);
     }
 
     this.filteredStudents = result;
@@ -191,14 +246,22 @@ export class GeneralDashboardComponent implements OnInit {
 
   getStatusStep(studentOrStatus: any, formCode: string): 'success' | 'warning' | 'none' {
     const status = typeof studentOrStatus === 'string' ? studentOrStatus : studentOrStatus?.status;
-    const hasDatnInfo = typeof studentOrStatus === 'string' ? true : this.hasDatnInfo(studentOrStatus);
-    if (!hasDatnInfo && ['DATN-01', 'DATN-02', 'DATN-03', 'DATN-04', 'DATN-07', 'DATN-08'].includes(formCode)) {
+    const hasDatnInfo =
+      typeof studentOrStatus === 'string' ? true : this.hasDatnInfo(studentOrStatus);
+    if (
+      !hasDatnInfo &&
+      ['DATN-01', 'DATN-02', 'DATN-03', 'DATN-04', 'DATN-07', 'DATN-08'].includes(formCode)
+    ) {
       return 'none';
     }
 
     switch (formCode) {
       case 'DATN-01':
-        if (['DATN_APPROVED', 'IN_PROGRESS', 'M1_EVALUATED', 'M2_EVALUATED', 'COMPLETED'].includes(status)) {
+        if (
+          ['DATN_APPROVED', 'IN_PROGRESS', 'M1_EVALUATED', 'M2_EVALUATED', 'COMPLETED'].includes(
+            status
+          )
+        ) {
           return 'success';
         }
         if (status === 'DATN_DECLARED') return 'warning';
@@ -236,35 +299,52 @@ export class GeneralDashboardComponent implements OnInit {
   }
 
   isMissingDatnInfoAfterProgress(student: any): boolean {
-    return !this.hasDatnInfo(student)
-      && !['IMPORTED', 'DATN_DECLARED'].includes(student?.status);
+    return !this.hasDatnInfo(student) && !['IMPORTED', 'DATN_DECLARED'].includes(student?.status);
   }
 
   getStatusLabel(status: string): string {
     switch (status) {
-      case 'IMPORTED': return 'Mới nhập';
-      case 'DATN_DECLARED': return 'Chờ duyệt Nhiệm vụ ĐATN';
-      case 'DATN_APPROVED': return 'Đã duyệt ĐATN-01';
-      case 'IN_PROGRESS': return 'Đang thực hiện ĐATN';
-      case 'M1_EVALUATED': return 'Đã đánh giá mốc M1';
-      case 'M2_EVALUATED': return 'Đã đánh giá mốc M2';
-      case 'COMPLETED': return 'Hoàn thành';
-      case 'SUSPENDED': return 'Bị đình chỉ';
-      default: return status || 'Không rõ';
+      case 'IMPORTED':
+        return 'Mới nhập';
+      case 'DATN_DECLARED':
+        return 'Chờ duyệt Nhiệm vụ ĐATN';
+      case 'DATN_APPROVED':
+        return 'Đã duyệt ĐATN-01';
+      case 'IN_PROGRESS':
+        return 'Đang thực hiện ĐATN';
+      case 'M1_EVALUATED':
+        return 'Đã đánh giá mốc M1';
+      case 'M2_EVALUATED':
+        return 'Đã đánh giá mốc M2';
+      case 'COMPLETED':
+        return 'Hoàn thành';
+      case 'SUSPENDED':
+        return 'Bị đình chỉ';
+      default:
+        return status || 'Không rõ';
     }
   }
 
   getStatusClass(status: string): string {
     switch (status) {
-      case 'IMPORTED': return 'bg-slate-100 text-slate-700';
-      case 'DATN_DECLARED': return 'bg-orange-50 text-orange-700 border border-orange-200';
-      case 'DATN_APPROVED': return 'bg-amber-50 text-amber-700 border border-amber-200';
-      case 'IN_PROGRESS': return 'bg-blue-50 text-blue-700 border border-blue-200';
-      case 'M1_EVALUATED': return 'bg-indigo-50 text-indigo-700 border border-indigo-200';
-      case 'M2_EVALUATED': return 'bg-teal-50 text-teal-700 border border-teal-200';
-      case 'COMPLETED': return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
-      case 'SUSPENDED': return 'bg-rose-50 text-rose-700 border border-rose-200';
-      default: return 'bg-slate-50 text-slate-700';
+      case 'IMPORTED':
+        return 'bg-slate-100 text-slate-700';
+      case 'DATN_DECLARED':
+        return 'bg-orange-50 text-orange-700 border border-orange-200';
+      case 'DATN_APPROVED':
+        return 'bg-amber-50 text-amber-700 border border-amber-200';
+      case 'IN_PROGRESS':
+        return 'bg-blue-50 text-blue-700 border border-blue-200';
+      case 'M1_EVALUATED':
+        return 'bg-indigo-50 text-indigo-700 border border-indigo-200';
+      case 'M2_EVALUATED':
+        return 'bg-teal-50 text-teal-700 border border-teal-200';
+      case 'COMPLETED':
+        return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+      case 'SUSPENDED':
+        return 'bg-rose-50 text-rose-700 border border-rose-200';
+      default:
+        return 'bg-slate-50 text-slate-700';
     }
   }
 }
