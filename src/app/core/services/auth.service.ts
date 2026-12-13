@@ -82,6 +82,10 @@ export class AuthService {
     return this.getCurrentUser()?.role || '';
   }
 
+  hasPermission(permission: string): boolean {
+    return this.getCurrentUser()?.permissions?.includes(permission) === true;
+  }
+
   /**
    * Trả về route dashboard tương ứng với role hiện tại
    */
@@ -139,6 +143,7 @@ export class AuthService {
     const userInfo: UserInfo = {
       userId: response.user_id, email: response.email, fullName: response.full_name,
       role: response.role, departmentId: response.department_id,
+      roles: response.roles || [], permissions: response.permissions || [],
       passwordChangeRequired: !!response.password_change_required
     };
     localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(userInfo));

@@ -1,5 +1,6 @@
 import { Component, Input, OnInit } from '@angular/core';
-import { MenuItem } from '../../core/config/menu.config';
+import { MenuItem, ldkbmMenu } from '../../core/config/menu.config';
+import { routePermission } from '../../core/config/route-permissions';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
@@ -15,6 +16,17 @@ export class SidebarComponent implements OnInit {
   isCollapsed = false;
 
   constructor(private authService: AuthService) {}
+
+  get visibleMenuItems(): MenuItem[] {
+    const items = [...this.menuItems];
+    if (this.authService.getRole() === 'GVHD' && this.authService.hasPermission('scope.department')) {
+      items.push(...ldkbmMenu.filter(item => !item.exact));
+    }
+    return items.filter(item => {
+      const permission = routePermission(item.route);
+      return !permission || this.authService.hasPermission(permission);
+    });
+  }
 
   ngOnInit(): void {
     const user = this.authService.getCurrentUser();
