@@ -1,0 +1,131 @@
+name: CI-CD Frontend
+
+# CI: mọi push / Pull Request vào nhánh chốt datn/develop
+# CD: chỉ khi push vào datn/develop -> build & push Docker image lên GHCR -> (tùy chọn) deploy lên server
+on:
+  push:
+    branches: [datn/develop]
+  pull_request:
+    branches: [datn/develop]
+  workflow_dispatch:
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/datn-frontend
+
+jobs:
+  test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    env:
+      NG_CLI_ANALYTICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: npm
+
+      - name: Cài thư viện
+        run: npm ci
+
+      - name: Build production (kiểm tra template + budget)
+        run: npx ng build --configuration production
+
+      - name: Chạy unit test (Chrome headless)
+        run: npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox
+
+  build-and-push:
+    name: Build & Push Docker image
+    needs: test # Chỉ chạy khi test PASS
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/datn/develop'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Đăng nhập GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build và push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy lên server
+    needs: build-and-push
+    # Bật bằng repository variable DEPLOY_ENABLED=true sau khi đã khai báo secrets của server.
+    # Stack (docker-compose.prod.yml) do repo datn-service chép lên server.
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Kéo image mới và khởi động lại frontend
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEW_TAG: ${{ github.sha }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/datn' }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ secrets.DEPLOY_PORT || 22 }}
+          envs: GHCR_USER,GHCR_TOKEN,NEW_TAG,DEPLOY_PATH
+          script: |
+            set -Eeuo pipefail
+            cd "$DEPLOY_PATH"
+            [ -f docker-compose.prod.yml ] || { echo "Chưa có docker-compose.prod.yml — chạy CI-CD của datn-service trước"; exit 1; }
+            [ -f .env ] || { echo "Thiếu $DEPLOY_PATH/.env"; exit 1; }
+            COMPOSE="docker compose -f docker-compose.prod.yml"
+
+            set_tag() { grep -q '^FRONTEND_TAG=' .env && sed -i "s/^FRONTEND_TAG=.*/FRONTEND_TAG=$1/" .env || echo "FRONTEND_TAG=$1" >> .env; }
+            OLD_TAG=$(grep '^FRONTEND_TAG=' .env | cut -d= -f2 || true)
+            OLD_TAG=${OLD_TAG:-latest}
+
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+
+            echo "Deploy frontend $OLD_TAG -> $NEW_TAG"
+            set_tag "$NEW_TAG"
+            $COMPOSE pull frontend
+            $COMPOSE up -d frontend
+
+            ok=false
+            for i in $(seq 1 12); do
+              if $COMPOSE exec -T frontend wget -qO- http://127.0.0.1/health >/dev/null 2>&1; then ok=true; break; fi
+              sleep 5
+            done
+
+            if $ok; then
+              echo "Frontend đã chạy với image $NEW_TAG"
+              docker image prune -f >/dev/null
+            else
+              echo "Frontend không phản hồi -> rollback về $OLD_TAG"
+              $COMPOSE logs --tail=100 frontend || true
+              set_tag "$OLD_TAG"
+              $COMPOSE up -d frontend
+              exit 1
+            fi
