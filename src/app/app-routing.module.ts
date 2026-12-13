@@ -58,13 +58,21 @@ const routes: Routes = [
       { path: 'programs', component: ProgramManagementComponent },
       { path: 'academic', component: AcademicManagementComponent },
       { path: 'student-assignment', component: StudentAssignmentComponent },
-      { path: 'student-accounts', component: UserManagementComponent, data: { accountType: 'STUDENT' } },
-      { path: 'staff-accounts', component: UserManagementComponent, data: { accountType: 'STAFF' } },
+      {
+        path: 'student-accounts',
+        component: UserManagementComponent,
+        data: { accountType: 'STUDENT' },
+      },
+      {
+        path: 'staff-accounts',
+        component: UserManagementComponent,
+        data: { accountType: 'STAFF' },
+      },
       { path: 'users', redirectTo: 'staff-accounts', pathMatch: 'full' },
       { path: 'settings', component: SystemSettingsComponent },
       { path: 'notifications', component: NotificationManagementComponent },
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
-    ]
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+    ],
   },
   {
     path: 'ldkbm',
@@ -79,8 +87,8 @@ const routes: Routes = [
       { path: 'student-assignment', component: StudentAssignmentComponent },
       { path: 'survey-dashboard', component: SurveyDashboardComponent },
       { path: 'score-summary', component: LdkbmScoreSummaryComponent },
-      { path: '', redirectTo: 'general-dashboard', pathMatch: 'full' }
-    ]
+      { path: '', redirectTo: 'general-dashboard', pathMatch: 'full' },
+    ],
   },
   {
     path: 'student',
@@ -92,8 +100,8 @@ const routes: Routes = [
       { path: 'datn-declaration', component: DatnDeclarationComponent },
       { path: 'datn-report', component: DatnReportComponent },
       { path: 'survey', component: SurveyStudentComponent },
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
-    ]
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+    ],
   },
   {
     path: 'teacher',
@@ -109,8 +117,8 @@ const routes: Routes = [
       { path: 'reviewer-scoring', component: RubricEvaluationComponent, data: { reviewer: true } },
       { path: 'council-scoring', component: CouncilScoringComponent },
       { path: 'score-summary', component: ScoreSummaryComponent },
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
-    ]
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+    ],
   },
   {
     path: 'auth',
@@ -120,13 +128,13 @@ const routes: Routes = [
       { path: 'login', component: LoginComponent },
       { path: 'register', component: RegisterComponent },
       { path: 'setup-password', component: SetupPasswordComponent },
-      { path: '', redirectTo: 'login', pathMatch: 'full' }
-    ]
-  }
+      { path: '', redirectTo: 'login', pathMatch: 'full' },
+    ],
+  },
 ];
 
 @NgModule({
   imports: [RouterModule.forRoot(routes)],
-  exports: [RouterModule]
+  exports: [RouterModule],
 })
-export class AppRoutingModule { }
+export class AppRoutingModule {}

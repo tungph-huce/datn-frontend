@@ -7,7 +7,7 @@ import { AuthService } from '../../core/services/auth.service';
   standalone: false,
   selector: 'app-sidebar',
   templateUrl: './sidebar.component.html',
-  styleUrls: ['./sidebar.component.scss']
+  styleUrls: ['./sidebar.component.scss'],
 })
 export class SidebarComponent implements OnInit {
   @Input() menuItems: MenuItem[] = [];
@@ -19,10 +19,13 @@ export class SidebarComponent implements OnInit {
 
   get visibleMenuItems(): MenuItem[] {
     const items = [...this.menuItems];
-    if (this.authService.getRole() === 'GVHD' && this.authService.hasPermission('scope.department')) {
-      items.push(...ldkbmMenu.filter(item => !item.exact));
+    if (
+      this.authService.getRole() === 'GVHD' &&
+      this.authService.hasPermission('scope.department')
+    ) {
+      items.push(...ldkbmMenu.filter((item) => !item.exact));
     }
-    return items.filter(item => {
+    return items.filter((item) => {
       const permission = routePermission(item.route);
       return !permission || this.authService.hasPermission(permission);
     });

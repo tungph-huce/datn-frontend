@@ -8,7 +8,7 @@ export interface SystemSettingBulkRequest {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class SystemSettingService {
   constructor(private apiService: ApiService) {}

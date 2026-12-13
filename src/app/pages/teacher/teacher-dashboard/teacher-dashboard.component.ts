@@ -10,27 +10,27 @@ import { FinalReportService } from '../../../core/services/final-report.service'
   standalone: false,
   selector: 'app-teacher-dashboard',
   templateUrl: './teacher-dashboard.component.html',
-  styleUrls: ['./teacher-dashboard.component.scss']
+  styleUrls: ['./teacher-dashboard.component.scss'],
 })
 export class TeacherDashboardComponent implements OnInit {
   teacherName = 'Giảng viên';
   isLoading = true;
   loadError = false;
-  
+
   // Thống kê tổng quan
   overviewStats = {
     totalStudents: 0,
     datnApproved: 0,
     inProgress: 0,
-    m2Evaluated: 0
+    m2Evaluated: 0,
   };
 
   // Yêu cầu chờ xử lý
   pendingRequests = {
     datn01: 0, // Chờ duyệt Nhiệm vụ ĐATN
-    datnPlan: 0,  // Chờ duyệt kế hoạch thực hiện ĐATN
+    datnPlan: 0, // Chờ duyệt kế hoạch thực hiện ĐATN
     weeklyLogs: 0,
-    finalReports: 0
+    finalReports: 0,
   };
 
   // Cảnh báo tiến độ sinh viên
@@ -52,17 +52,23 @@ export class TeacherDashboardComponent implements OnInit {
   loadDashboardData(): void {
     this.isLoading = true;
     this.loadError = false;
-    forkJoin({ students: this.studentCampaignService.getMyAssignedStudents(), logs: this.weeklyLogService.getPending(), reports: this.finalReportService.getPending() }).subscribe({
+    forkJoin({
+      students: this.studentCampaignService.getMyAssignedStudents(),
+      logs: this.weeklyLogService.getPending(),
+      reports: this.finalReportService.getPending(),
+    }).subscribe({
       next: ({ students: res, logs, reports }) => {
-        const data = Array.isArray(res) ? res : (res.data || res.payload || []);
+        const data = Array.isArray(res) ? res : res.data || res.payload || [];
 
         // 1. Thống kê nhanh
         this.overviewStats.totalStudents = data.length;
-        this.overviewStats.datnApproved = data.filter((s: any) =>
-          !['IMPORTED', 'DATN_DECLARED'].includes(s.status)
+        this.overviewStats.datnApproved = data.filter(
+          (s: any) => !['IMPORTED', 'DATN_DECLARED'].includes(s.status)
         ).length;
         this.overviewStats.inProgress = data.filter((s: any) =>
-          ['DATN_APPROVED', 'IN_PROGRESS', 'M1_EVALUATED', 'M2_EVALUATED', 'COMPLETED'].includes(s.status)
+          ['DATN_APPROVED', 'IN_PROGRESS', 'M1_EVALUATED', 'M2_EVALUATED', 'COMPLETED'].includes(
+            s.status
+          )
         ).length;
         this.overviewStats.m2Evaluated = data.filter((s: any) =>
           ['M2_EVALUATED', 'COMPLETED'].includes(s.status)
@@ -76,8 +82,11 @@ export class TeacherDashboardComponent implements OnInit {
 
         // 3. Cảnh báo tiến độ sinh viên
         this.studentAlerts = data
-          .filter((s: any) => ['IMPORTED', 'DATN_DECLARED', 'DATN_APPROVED', 'IN_PROGRESS'].includes(s.status)
-            || logs.some(entry => entry.student_campaign_id === s.id))
+          .filter(
+            (s: any) =>
+              ['IMPORTED', 'DATN_DECLARED', 'DATN_APPROVED', 'IN_PROGRESS'].includes(s.status) ||
+              logs.some((entry) => entry.student_campaign_id === s.id)
+          )
           .map((s: any) => {
             let issue = '';
             let type = 'warning';
@@ -87,10 +96,13 @@ export class TeacherDashboardComponent implements OnInit {
               issue = 'Chờ duyệt Nhiệm vụ ĐATN (ĐATN-01)';
             } else if (hasPendingDatnPlan(s)) {
               issue = 'Đã nộp kế hoạch thực hiện ĐATN, chờ GVHD phê duyệt';
-            } else if (reports.some(entry => entry.student_campaign_id === s.id)) {
+            } else if (reports.some((entry) => entry.student_campaign_id === s.id)) {
               issue = 'Báo cáo ĐATN đã nộp, chờ GVHD xem xét';
-            } else if (logs.some(entry => entry.student_campaign_id === s.id)) {
-              const weeks = logs.filter(entry => entry.student_campaign_id === s.id).map(entry => entry.weekly_log.week_number).join(', ');
+            } else if (logs.some((entry) => entry.student_campaign_id === s.id)) {
+              const weeks = logs
+                .filter((entry) => entry.student_campaign_id === s.id)
+                .map((entry) => entry.weekly_log.week_number)
+                .join(', ');
               issue = `Nhật ký tuần ${weeks} đang chờ GVHD xác nhận`;
             } else if (!(s.datn_plans || []).length) {
               issue = 'Chưa nộp kế hoạch thực hiện ĐATN';
@@ -101,7 +113,7 @@ export class TeacherDashboardComponent implements OnInit {
               name: s.full_name,
               mssv: s.student_code,
               issue,
-              type
+              type,
             };
           });
 
@@ -110,7 +122,7 @@ export class TeacherDashboardComponent implements OnInit {
       error: () => {
         this.loadError = true;
         this.isLoading = false;
-      }
+      },
     });
   }
 }

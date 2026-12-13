@@ -4,11 +4,17 @@ import { FormsModule } from '@angular/forms';
 import { of, Subject } from 'rxjs';
 import { NZ_MODAL_DATA, NzModalRef } from 'ng-zorro-antd/modal';
 import { CampaignResponse } from '../../../../core/models/base.model';
-import { CampaignService, CampaignTimelinePreviewResponse } from '../../../../core/services/campaign.service';
+import {
+  CampaignService,
+  CampaignTimelinePreviewResponse,
+} from '../../../../core/services/campaign.service';
 import { EvaluationService } from '../../../../core/services/evaluation.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { ModalContentComponent } from '../../../../shared/components/modal-content/modal-content.component';
-import { CampaignManagementFormComponent, CampaignFormData } from './campaign-management-form.component';
+import {
+  CampaignManagementFormComponent,
+  CampaignFormData,
+} from './campaign-management-form.component';
 
 describe('CampaignManagementFormComponent', () => {
   let component: CampaignManagementFormComponent;
@@ -27,13 +33,19 @@ describe('CampaignManagementFormComponent', () => {
     m2_deadline: '2026-10-02T23:59:59',
     m3_start_date: '2026-10-03T00:00:00',
     m3_deadline: '2026-10-16T23:59:59',
-    grade_deadline: '2026-10-16T23:59:59'
+    grade_deadline: '2026-10-16T23:59:59',
   };
 
   beforeEach(async () => {
     modalData = { id: null, isCreated: true };
     modalRef = jasmine.createSpyObj('NzModalRef', ['destroy']);
-    campaigns = jasmine.createSpyObj('CampaignService', ['getCampaigns', 'getById', 'previewTimeline', 'create', 'update']);
+    campaigns = jasmine.createSpyObj('CampaignService', [
+      'getCampaigns',
+      'getById',
+      'previewTimeline',
+      'create',
+      'update',
+    ]);
     campaigns.getCampaigns.and.returnValue(of({ data: [], total: 0, current_page: 1 } as any));
     campaigns.previewTimeline.and.returnValue(of(timeline));
     campaigns.create.and.returnValue(of({ id: 1 } as CampaignResponse));
@@ -47,11 +59,10 @@ describe('CampaignManagementFormComponent', () => {
         { provide: NzModalRef, useValue: modalRef },
         { provide: CampaignService, useValue: campaigns },
         { provide: ToastService, useValue: toast },
-        { provide: EvaluationService, useValue: {} }
+        { provide: EvaluationService, useValue: {} },
       ],
-      schemas: [CUSTOM_ELEMENTS_SCHEMA]
-    })
-    .compileComponents();
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(CampaignManagementFormComponent);
     component = fixture.componentInstance;
@@ -80,14 +91,18 @@ describe('CampaignManagementFormComponent', () => {
     expect(component.formEndDate).toBe('2026-10-09');
     expect(fixture.nativeElement.querySelector('#campaign-end').value).toBe('2026-10-09');
     expect(campaigns.previewTimeline).toHaveBeenCalledWith({
-      start_date: '2026-08-01T00:00:00', end_date: '2026-10-09T23:59:59', week_count: 10
+      start_date: '2026-08-01T00:00:00',
+      end_date: '2026-10-09T23:59:59',
+      week_count: 10,
     });
     expect(component.formM3Deadline).toBe('2026-10-16');
   });
 
   it('recalculates immediately when switching between engineer and bachelor', async () => {
     await chooseStartDate('2026-08-01');
-    const radios: NodeListOf<HTMLInputElement> = fixture.nativeElement.querySelectorAll('input[name="campaign-degree"]');
+    const radios: NodeListOf<HTMLInputElement> = fixture.nativeElement.querySelectorAll(
+      'input[name="campaign-degree"]'
+    );
     radios[1].click();
     fixture.detectChanges();
     await fixture.whenStable();
@@ -95,7 +110,9 @@ describe('CampaignManagementFormComponent', () => {
     expect(component.formWeekCount).toBe(15);
     expect(component.formEndDate).toBe('2026-11-13');
     expect(campaigns.previewTimeline.calls.mostRecent().args[0].week_count).toBe(15);
-    expect(campaigns.previewTimeline.calls.mostRecent().args[0].end_date).toBe('2026-11-13T23:59:59');
+    expect(campaigns.previewTimeline.calls.mostRecent().args[0].end_date).toBe(
+      '2026-11-13T23:59:59'
+    );
 
     radios[0].click();
     fixture.detectChanges();
@@ -114,7 +131,7 @@ describe('CampaignManagementFormComponent', () => {
 
   [
     { start: '2028-02-01', end: '2028-04-10' },
-    { start: '2026-12-01', end: '2027-02-08' }
+    { start: '2026-12-01', end: '2027-02-08' },
   ].forEach(({ start, end }) => {
     it(`counts calendar days correctly from ${start} through ${end}`, async () => {
       await chooseStartDate(start);
@@ -183,19 +200,30 @@ describe('CampaignManagementFormComponent', () => {
     component.onCampaignDateChange();
     component.saveCampaign();
 
-    expect(campaigns.create).toHaveBeenCalledWith(jasmine.objectContaining({
-      name: 'Đợt ĐATN K64', week_count: 15,
-      start_date: '2026-08-01T00:00:00', end_date: '2026-11-13T23:59:59'
-    }));
+    expect(campaigns.create).toHaveBeenCalledWith(
+      jasmine.objectContaining({
+        name: 'Đợt ĐATN K64',
+        week_count: 15,
+        start_date: '2026-08-01T00:00:00',
+        end_date: '2026-11-13T23:59:59',
+      })
+    );
     expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('preserves a stored campaign schedule when opening it for editing', () => {
     modalData.id = 7;
     modalData.isCreated = false;
-    campaigns.getById.and.returnValue(of({ id: 7, name: 'Đợt hiện có', week_count: 15,
-      start_date: '2026-08-01 00:00:00', end_date: '2026-11-20 23:59:59',
-      m1_start_date: '2026-08-10 00:00:00' } as CampaignResponse));
+    campaigns.getById.and.returnValue(
+      of({
+        id: 7,
+        name: 'Đợt hiện có',
+        week_count: 15,
+        start_date: '2026-08-01 00:00:00',
+        end_date: '2026-11-20 23:59:59',
+        m1_start_date: '2026-08-10 00:00:00',
+      } as CampaignResponse)
+    );
     component.ngOnInit();
 
     expect(component.formEndDate).toBe('2026-11-20');
@@ -204,12 +232,16 @@ describe('CampaignManagementFormComponent', () => {
   });
 
   it('expands all three evaluation milestones together', () => {
-    const toggle: HTMLButtonElement = fixture.nativeElement.querySelector('[aria-controls="campaign-milestones"]');
+    const toggle: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '[aria-controls="campaign-milestones"]'
+    );
     toggle.click();
     fixture.detectChanges();
 
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(fixture.nativeElement.querySelectorAll('#campaign-milestones input[type="date"]').length).toBe(6);
+    expect(
+      fixture.nativeElement.querySelectorAll('#campaign-milestones input[type="date"]').length
+    ).toBe(6);
   });
 
   it('cancels a pending preview when the modal closes and resets the next create form', () => {

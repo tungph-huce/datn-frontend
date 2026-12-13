@@ -12,15 +12,26 @@ describe('FirstLoginPasswordComponent', () => {
   let auth: jasmine.SpyObj<AuthService>;
   let toast: jasmine.SpyObj<ToastService>;
   beforeEach(async () => {
-    auth = jasmine.createSpyObj('AuthService', ['getCurrentUser', 'changeFirstLoginPassword', 'logout']);
+    auth = jasmine.createSpyObj('AuthService', [
+      'getCurrentUser',
+      'changeFirstLoginPassword',
+      'logout',
+    ]);
     auth.getCurrentUser.and.returnValue(null);
     toast = jasmine.createSpyObj('ToastService', ['success']);
     await TestBed.configureTestingModule({
-      imports: [FormsModule], declarations: [FirstLoginPasswordComponent],
-      providers: [{ provide: AuthService, useValue: auth }, { provide: ToastService, useValue: toast }]
+      imports: [FormsModule],
+      declarations: [FirstLoginPasswordComponent],
+      providers: [
+        { provide: AuthService, useValue: auth },
+        { provide: ToastService, useValue: toast },
+      ],
     }).compileComponents();
-    fixture = TestBed.createComponent(FirstLoginPasswordComponent); component = fixture.componentInstance;
-    fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+    fixture = TestBed.createComponent(FirstLoginPasswordComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
   });
 
   it('cannot be dismissed by clicking the backdrop or pressing Escape', () => {
@@ -35,29 +46,45 @@ describe('FirstLoginPasswordComponent', () => {
   });
 
   it('rejects short or mismatched passwords without sending a request', () => {
-    component.newPassword = 'short'; component.confirmPassword = 'short'; component.submit();
+    component.newPassword = 'short';
+    component.confirmPassword = 'short';
+    component.submit();
     expect(component.errorMessage).toContain('8 ký tự');
-    component.newPassword = 'Own-Password@2026!'; component.confirmPassword = 'Other-Password@2026!'; component.submit();
+    component.newPassword = 'Own-Password@2026!';
+    component.confirmPassword = 'Other-Password@2026!';
+    component.submit();
     expect(component.errorMessage).toContain('không khớp');
     expect(auth.changeFirstLoginPassword).not.toHaveBeenCalled();
   });
 
   it('keeps the popup active on server errors and prevents duplicate submits', () => {
-    const result = new Subject<LoginResponse>(); auth.changeFirstLoginPassword.and.returnValue(result);
-    component.newPassword = 'Own-Password@2026!'; component.confirmPassword = component.newPassword;
-    component.submit(); component.submit();
-    expect(auth.changeFirstLoginPassword).toHaveBeenCalledOnceWith(component.newPassword, component.confirmPassword);
+    const result = new Subject<LoginResponse>();
+    auth.changeFirstLoginPassword.and.returnValue(result);
+    component.newPassword = 'Own-Password@2026!';
+    component.confirmPassword = component.newPassword;
+    component.submit();
+    component.submit();
+    expect(auth.changeFirstLoginPassword).toHaveBeenCalledOnceWith(
+      component.newPassword,
+      component.confirmPassword
+    );
     expect(component.isSaving).toBeTrue();
-    result.error({ message: 'Mật khẩu mới phải khác mật khẩu hiện tại.' }); fixture.detectChanges();
+    result.error({ message: 'Mật khẩu mới phải khác mật khẩu hiện tại.' });
+    fixture.detectChanges();
     expect(component.isSaving).toBeFalse();
-    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('khác mật khẩu hiện tại');
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
+      'khác mật khẩu hiện tại'
+    );
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeTruthy();
   });
 
   it('clears password fields after successful completion', () => {
     auth.changeFirstLoginPassword.and.returnValue(of({} as LoginResponse));
-    component.newPassword = 'Own-Password@2026!'; component.confirmPassword = component.newPassword; component.submit();
-    expect(component.newPassword).toBe(''); expect(component.confirmPassword).toBe('');
+    component.newPassword = 'Own-Password@2026!';
+    component.confirmPassword = component.newPassword;
+    component.submit();
+    expect(component.newPassword).toBe('');
+    expect(component.confirmPassword).toBe('');
     expect(toast.success).toHaveBeenCalled();
   });
 
@@ -66,9 +93,14 @@ describe('FirstLoginPasswordComponent', () => {
     const first = html.querySelector<HTMLInputElement>('input')!;
     const buttons = html.querySelectorAll<HTMLButtonElement>('button');
     const last = buttons[buttons.length - 1];
-    first.focus(); first.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
+    first.focus();
+    first.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true })
+    );
     expect(document.activeElement).toBe(last);
-    last.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    last.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    );
     expect(document.activeElement).toBe(first);
   });
 });

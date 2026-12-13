@@ -1,41 +1,69 @@
 import { ApiService } from '../../../core/services/api.service';
 import { ToastService } from '../../../core/services/toast.service';
-import { Component, OnDestroy, OnInit, ViewChild, ElementRef, ViewContainerRef } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  ElementRef,
+  ViewContainerRef,
+} from '@angular/core';
 import { NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
 import { Subject, takeUntil } from 'rxjs';
 import { StudentCampaignService } from '../../../core/services/student-campaign.service';
 import { CampaignService } from '../../../core/services/campaign.service';
 import { DepartmentService } from '../../../core/services/department.service';
-import { 
-  ImportStudentRequest, 
-  AssignRequest, 
-  AssignItem
+import {
+  ImportStudentRequest,
+  AssignRequest,
+  AssignItem,
 } from '../../../core/models/request.model';
-import { CampaignResponse, DepartmentResponse, PaginationRequest } from '../../../core/models/base.model';
+import {
+  CampaignResponse,
+  DepartmentResponse,
+  PaginationRequest,
+} from '../../../core/models/base.model';
 import { AuthService } from '../../../core/services/auth.service';
 import * as XLSX from 'xlsx';
 import { parseStudentImport, studentImportWorkbook } from './student-import';
 import { ModalResult } from '../../../core/models/modal-result.model';
-import { StudentAssignmentFormComponent, StudentAssignmentFormData } from './student-assignment-form/student-assignment-form.component';
-import { StudentAssignmentTeacherFormComponent, StudentAssignmentTeacherFormData } from './student-assignment-teacher-form/student-assignment-teacher-form.component';
-import { StudentAssignmentStatsViewComponent, StudentAssignmentStatsViewData } from './student-assignment-stats-view/student-assignment-stats-view.component';
+import {
+  StudentAssignmentFormComponent,
+  StudentAssignmentFormData,
+} from './student-assignment-form/student-assignment-form.component';
+import {
+  StudentAssignmentTeacherFormComponent,
+  StudentAssignmentTeacherFormData,
+} from './student-assignment-teacher-form/student-assignment-teacher-form.component';
+import {
+  StudentAssignmentStatsViewComponent,
+  StudentAssignmentStatsViewData,
+} from './student-assignment-stats-view/student-assignment-stats-view.component';
 
 @Component({
   standalone: false,
   selector: 'app-student-assignment',
   templateUrl: './student-assignment.component.html',
-  styleUrls: ['./student-assignment.component.scss']
+  styleUrls: ['./student-assignment.component.scss'],
 })
 export class StudentAssignmentComponent implements OnInit, OnDestroy {
   private readonly destroyed = new Subject<void>();
   private readonly ownedModals = new Set<NzModalRef>();
-  academicMajors: any[] = []; selectedMajorId: number | null = null;
+  academicMajors: any[] = [];
+  selectedMajorId: number | null = null;
   refreshMajors(): void {
-    const id=this.getStudentTargetDepartmentId();this.selectedMajorId=null;
-    if(id)this.api.get<any[]>(`/base/academic/majors?department_id=${id}`).subscribe({next:r=>this.academicMajors=r,error:()=>this.academicMajors=[]});
+    const id = this.getStudentTargetDepartmentId();
+    this.selectedMajorId = null;
+    if (id)
+      this.api
+        .get<any[]>(`/base/academic/majors?department_id=${id}`)
+        .subscribe({
+          next: (r) => (this.academicMajors = r),
+          error: () => (this.academicMajors = []),
+        });
   }
   isLoading = false;
-      campaigns: CampaignResponse[] = [];
+  campaigns: CampaignResponse[] = [];
   selectedCampaignId: number | null = null;
   departmentId: number | null = null;
   managedDepartment: DepartmentResponse | null = null;
@@ -56,7 +84,11 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
       this.showError('Vui lòng chọn đợt ĐATN và kiểm tra khoa/bộ môn trước.');
       return;
     }
-    const modal = this.modalService.create<StudentAssignmentTeacherFormComponent, StudentAssignmentTeacherFormData, ModalResult>({
+    const modal = this.modalService.create<
+      StudentAssignmentTeacherFormComponent,
+      StudentAssignmentTeacherFormData,
+      ModalResult
+    >({
       nzViewContainerRef: this.viewContainerRef,
       nzContent: StudentAssignmentTeacherFormComponent,
       nzData: {
@@ -65,7 +97,7 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
         targetDepartmentId: this.getStudentTargetDepartmentId(),
         selectedStudentIds: Array.from(this.selectedStudentIds),
         selectedStudentsForAssignment: this.selectedStudentsForAssignment,
-        initialMode: mode
+        initialMode: mode,
       },
       nzTitle: '',
       nzFooter: null,
@@ -75,17 +107,19 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
       nzMaskClosable: false,
       nzClassName: 'w-modal-dialog',
       nzWidth: 672,
-      nzOnCancel: component => component.isLoading || component.isAutoApplying ? false : undefined
+      nzOnCancel: (component) =>
+        component.isLoading || component.isAutoApplying ? false : undefined,
     });
     this.ownedModals.add(modal);
     let studentsToUnassign: any[] | null = null;
-    const unassignSubscription = modal.getContentComponent().unassignRequested.pipe(
-      takeUntil(this.destroyed), takeUntil(modal.afterClose)
-    ).subscribe(students => {
-      studentsToUnassign = students;
-      modal.destroy();
-    });
-    modal.afterClose.pipe(takeUntil(this.destroyed)).subscribe(result => {
+    const unassignSubscription = modal
+      .getContentComponent()
+      .unassignRequested.pipe(takeUntil(this.destroyed), takeUntil(modal.afterClose))
+      .subscribe((students) => {
+        studentsToUnassign = students;
+        modal.destroy();
+      });
+    modal.afterClose.pipe(takeUntil(this.destroyed)).subscribe((result) => {
       this.ownedModals.delete(modal);
       unassignSubscription.unsubscribe();
       if (studentsToUnassign) this.onAssignmentUnassign(studentsToUnassign);
@@ -98,7 +132,10 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
       this.showError('Vui lòng chọn đợt ĐATN và kiểm tra khoa/bộ môn trước.');
       return;
     }
-    const modal = this.modalService.create<StudentAssignmentStatsViewComponent, StudentAssignmentStatsViewData>({
+    const modal = this.modalService.create<
+      StudentAssignmentStatsViewComponent,
+      StudentAssignmentStatsViewData
+    >({
       nzViewContainerRef: this.viewContainerRef,
       nzContent: StudentAssignmentStatsViewComponent,
       nzData: { selectedCampaignId: this.selectedCampaignId, departmentId: this.departmentId },
@@ -109,10 +146,12 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
       nzKeyboard: false,
       nzMaskClosable: false,
       nzClassName: 'w-modal-dialog',
-      nzWidth: 672
+      nzWidth: 672,
     });
     this.ownedModals.add(modal);
-    modal.afterClose.pipe(takeUntil(this.destroyed)).subscribe(() => this.ownedModals.delete(modal));
+    modal.afterClose
+      .pipe(takeUntil(this.destroyed))
+      .subscribe(() => this.ownedModals.delete(modal));
   }
 
   onAssignmentSaved(): void {
@@ -131,12 +170,16 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
 
   @ViewChild('fileInput') fileInput!: ElementRef;
 
-  constructor(private api:ApiService, private toastService: ToastService, private studentCampaignService: StudentCampaignService,
+  constructor(
+    private api: ApiService,
+    private toastService: ToastService,
+    private studentCampaignService: StudentCampaignService,
     private campaignService: CampaignService,
     private departmentService: DepartmentService,
     private authService: AuthService,
     private modalService: NzModalService,
-    private viewContainerRef: ViewContainerRef) {}
+    private viewContainerRef: ViewContainerRef
+  ) {}
 
   ngOnInit(): void {
     const user = this.authService.getCurrentUser();
@@ -150,7 +193,7 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroyed.next();
     this.destroyed.complete();
-    this.ownedModals.forEach(modal => modal.destroy());
+    this.ownedModals.forEach((modal) => modal.destroy());
     this.ownedModals.clear();
   }
 
@@ -164,14 +207,16 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
         if (!department.parent_id) {
           this.departmentService.getChildren(department.id).subscribe({
             next: (children) => {
-              this.childDepartments = (children || []).filter(child => child.status === 'ACTIVE');
-              this.selectedStudentDepartmentId = this.childDepartments[0]?.id || null; this.refreshMajors();
-            }
+              this.childDepartments = (children || []).filter((child) => child.status === 'ACTIVE');
+              this.selectedStudentDepartmentId = this.childDepartments[0]?.id || null;
+              this.refreshMajors();
+            },
           });
         } else {
-          this.selectedStudentDepartmentId = department.id; this.refreshMajors();
+          this.selectedStudentDepartmentId = department.id;
+          this.refreshMajors();
         }
-      }
+      },
     });
   }
 
@@ -198,12 +243,14 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
         if (this.campaigns.length > 0) {
           this.selectedCampaignId = this.campaigns[0].id;
           if (!this.departmentId) {
-            this.toastService.error('Tài khoản của bạn chưa được gắn với Khoa/Bộ môn nào. Vui lòng liên hệ Admin.');
+            this.toastService.error(
+              'Tài khoản của bạn chưa được gắn với Khoa/Bộ môn nào. Vui lòng liên hệ Admin.'
+            );
           } else {
             this.loadStudents();
           }
         }
-      }
+      },
     });
   }
 
@@ -213,7 +260,9 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
     if (this.departmentId) {
       this.loadStudents();
     } else {
-      this.toastService.error('Tài khoản của bạn chưa được gắn với Khoa/Bộ môn nào. Vui lòng liên hệ Admin.');
+      this.toastService.error(
+        'Tài khoản của bạn chưa được gắn với Khoa/Bộ môn nào. Vui lòng liên hệ Admin.'
+      );
     }
   }
 
@@ -226,24 +275,26 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
     if (!this.selectedCampaignId || !this.departmentId) return;
 
     this.isLoading = true;
-    const req: PaginationRequest = { 
-      page: this.currentPage, 
+    const req: PaginationRequest = {
+      page: this.currentPage,
       limit: this.pageSize,
-      searchText: this.searchQuery
+      searchText: this.searchQuery,
     };
-    
-    this.studentCampaignService.findByCampaignAndDepartment(this.selectedCampaignId, this.departmentId, req).subscribe({
-      next: (res) => {
-        this.students = res.data || [];
-        this.totalItems = res.total || 0;
-        this.currentPage = res.current_page || 1;
-        this.isLoading = false;
-      },
-      error: (err) => {
-        this.toastService.error(err.message || 'Lỗi tải danh sách sinh viên');
-        this.isLoading = false;
-      }
-    });
+
+    this.studentCampaignService
+      .findByCampaignAndDepartment(this.selectedCampaignId, this.departmentId, req)
+      .subscribe({
+        next: (res) => {
+          this.students = res.data || [];
+          this.totalItems = res.total || 0;
+          this.currentPage = res.current_page || 1;
+          this.isLoading = false;
+        },
+        error: (err) => {
+          this.toastService.error(err.message || 'Lỗi tải danh sách sinh viên');
+          this.isLoading = false;
+        },
+      });
   }
 
   onPageChange(page: number): void {
@@ -255,7 +306,7 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
 
   toggleAll(event: any): void {
     if (event.target.checked) {
-      this.students.forEach(s => this.selectedStudentIds.add(s.id));
+      this.students.forEach((s) => this.selectedStudentIds.add(s.id));
     } else {
       this.selectedStudentIds.clear();
     }
@@ -270,7 +321,9 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
   }
 
   isAllSelected(): boolean {
-    return this.students.length > 0 && this.students.every(s => this.selectedStudentIds.has(s.id));
+    return (
+      this.students.length > 0 && this.students.every((s) => this.selectedStudentIds.has(s.id))
+    );
   }
 
   clearSelection(): void {
@@ -287,14 +340,21 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
     if (!this.ensureStudentTargetDepartmentSelected()) {
       return;
     }
-    if (!this.selectedMajorId) { this.showError('Chọn ngành trước khi thêm SV.'); return; }
-    const modal = this.modalService.create<StudentAssignmentFormComponent, StudentAssignmentFormData, ModalResult>({
+    if (!this.selectedMajorId) {
+      this.showError('Chọn ngành trước khi thêm SV.');
+      return;
+    }
+    const modal = this.modalService.create<
+      StudentAssignmentFormComponent,
+      StudentAssignmentFormData,
+      ModalResult
+    >({
       nzViewContainerRef: this.viewContainerRef,
       nzContent: StudentAssignmentFormComponent,
       nzData: {
         selectedCampaignId: this.selectedCampaignId,
         departmentId: this.getStudentTargetDepartmentId()!,
-        selectedMajorId: this.selectedMajorId
+        selectedMajorId: this.selectedMajorId,
       },
       nzTitle: '',
       nzFooter: null,
@@ -304,10 +364,10 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
       nzMaskClosable: false,
       nzClassName: 'w-modal-dialog',
       nzWidth: 672,
-      nzOnCancel: component => component.isLoading ? false : undefined
+      nzOnCancel: (component) => (component.isLoading ? false : undefined),
     });
     this.ownedModals.add(modal);
-    modal.afterClose.pipe(takeUntil(this.destroyed)).subscribe(result => {
+    modal.afterClose.pipe(takeUntil(this.destroyed)).subscribe((result) => {
       this.ownedModals.delete(modal);
       if (result?.Success) this.loadStudents();
     });
@@ -337,12 +397,12 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.showError(err.error?.message || err.message || 'Lỗi khi xóa sinh viên');
         this.isLoading = false;
-      }
+      },
     });
   }
 
   getSelectedCampaign(): CampaignResponse | undefined {
-    return this.campaigns.find(c => Number(c.id) === Number(this.selectedCampaignId));
+    return this.campaigns.find((c) => Number(c.id) === Number(this.selectedCampaignId));
   }
 
   private normalizeDateString(value: string): string {
@@ -382,7 +442,7 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
         const req: ImportStudentRequest = {
           campaign_id: this.selectedCampaignId!,
           department_id: this.getStudentTargetDepartmentId()!,
-          students: students
+          students: students,
         };
 
         this.isLoading = true;
@@ -394,9 +454,8 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
           error: (err) => {
             this.showError(err.message || 'Lỗi khi import file');
             this.isLoading = false;
-          }
+          },
         });
-
       } catch (error: any) {
         this.showError(error.message || 'Lỗi đọc file Excel. Định dạng không được hỗ trợ.');
       }
@@ -408,7 +467,10 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
 
   downloadTemplate(): void {
     try {
-      XLSX.writeFile(studentImportWorkbook(this.academicMajors, this.selectedMajorId), 'Template_Import_SinhVien.xlsx');
+      XLSX.writeFile(
+        studentImportWorkbook(this.academicMajors, this.selectedMajorId),
+        'Template_Import_SinhVien.xlsx'
+      );
     } catch (error: any) {
       this.showError(error.message || 'Không thể tạo mẫu Excel.');
     }
@@ -421,7 +483,7 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
     if (lastSpace < 0) return { lastName: '', firstName: normalized };
     return {
       lastName: normalized.slice(0, lastSpace).trim(),
-      firstName: normalized.slice(lastSpace + 1).trim()
+      firstName: normalized.slice(lastSpace + 1).trim(),
     };
   }
 
@@ -432,7 +494,8 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
 
   openAssignModalForOne(student: any): void {
     const studentId = typeof student === 'object' ? student.id : student;
-    const studentObj = typeof student === 'object' ? student : this.students.find(s => s.id === studentId);
+    const studentObj =
+      typeof student === 'object' ? student : this.students.find((s) => s.id === studentId);
     this.selectedStudentIds.clear();
     this.selectedStudentIds.add(studentId);
     this.openAssignModal('MANUAL');
@@ -443,7 +506,7 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
   }
 
   get selectedStudentsForAssignment(): any[] {
-    return this.students.filter(student => this.selectedStudentIds.has(student.id));
+    return this.students.filter((student) => this.selectedStudentIds.has(student.id));
   }
 
   openUnassignConfirmForOne(student: any): void {
@@ -456,7 +519,7 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
       this.showError('Vui lòng chọn ít nhất 1 sinh viên.');
       return;
     }
-    const list = this.students.filter(s => this.selectedStudentIds.has(s.id));
+    const list = this.students.filter((s) => this.selectedStudentIds.has(s.id));
     this.studentsToUnassign = list;
     this.isUnassignConfirmOpen = true;
   }
@@ -469,9 +532,9 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
   confirmUnassignGvhd(): void {
     if (this.studentsToUnassign.length === 0) return;
 
-    const assignments: AssignItem[] = this.studentsToUnassign.map(s => ({
+    const assignments: AssignItem[] = this.studentsToUnassign.map((s) => ({
       student_campaign_id: s.id,
-      gvhd_ids: []
+      gvhd_ids: [],
     }));
 
     const req: AssignRequest = { assignments };
@@ -488,7 +551,7 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.showError(err.message || 'Lỗi khi hủy phân công');
         this.isLoading = false;
-      }
+      },
     });
   }
 

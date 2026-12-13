@@ -1,88 +1,135 @@
 <div class="p-6">
-    <!-- Header -->
-    <div class="flex items-center justify-between mb-6">
-        <div>
-            <h2 class="text-2xl font-bold text-slate-800">{{isReviewerMode ? 'Phản biện M2' : 'Chấm điểm Đồ án tốt nghiệp'}}</h2>
-            <p class="text-sm text-slate-500 mt-1">{{isReviewerMode ? 'Danh sách sinh viên được phân công phản biện. Nộp phiếu chấm M2 riêng theo CLO/Rubric.' : 'Đánh giá sinh viên theo các mốc M1 (đầu kỳ) và M2 (giữa kỳ) theo CLO/Rubric.'}}</p>
-        </div>
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h2
+        class="text-2xl font-bold text-slate-800"
+        >{{isReviewerMode ? 'Phản biện M2' : 'Chấm điểm Đồ án tốt nghiệp'}}</h2
+      >
+      <p
+        class="text-sm text-slate-500 mt-1"
+        >{{isReviewerMode ? 'Danh sách sinh viên được phân công phản biện. Nộp phiếu chấm M2 riêng theo CLO/Rubric.' : 'Đánh giá sinh viên theo các mốc M1 (đầu kỳ) và M2 (giữa kỳ) theo CLO/Rubric.'}}</p
+      >
     </div>
+  </div>
 
-    <!-- Filters -->
-    <div class="bg-white rounded-xl border border-slate-200 p-4 mb-6 flex flex-wrap gap-3 items-end">
-        <div class="flex-1 min-w-[220px]">
-            <label class="block text-xs font-semibold text-slate-500 mb-1 uppercase">Tìm kiếm</label>
-            <div class="relative">
-                <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">search</span>
-                <input [(ngModel)]="searchTerm" (input)="onFilterChange()" type="text" placeholder="Tìm Mã SV, Tên, Đề tài..." class="w-full pl-8 pr-2.5 py-1.5 text-[13px] border border-slate-300 rounded focus:outline-none focus:border-[#00429D]" />
-            </div>
-        </div>
-        <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1 uppercase">Đợt ĐATN</label>
-            <select [(ngModel)]="selectedCampaignId" (change)="onFilterChange()" class="border border-slate-300 rounded px-3 py-1.5 text-[13px]">
+  <!-- Filters -->
+  <div class="bg-white rounded-xl border border-slate-200 p-4 mb-6 flex flex-wrap gap-3 items-end">
+    <div class="flex-1 min-w-[220px]">
+      <label class="block text-xs font-semibold text-slate-500 mb-1 uppercase">Tìm kiếm</label>
+      <div class="relative">
+        <span
+          class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]"
+          >search</span
+        >
+        <input
+          [(ngModel)]="searchTerm"
+          (input)="onFilterChange()"
+          type="text"
+          placeholder="Tìm Mã SV, Tên, Đề tài..."
+          class="w-full pl-8 pr-2.5 py-1.5 text-[13px] border border-slate-300 rounded focus:outline-none focus:border-[#00429D]"
+        />
+      </div>
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-slate-500 mb-1 uppercase">Đợt ĐATN</label>
+      <select
+        [(ngModel)]="selectedCampaignId"
+        (change)="onFilterChange()"
+        class="border border-slate-300 rounded px-3 py-1.5 text-[13px]"
+      >
         <option [ngValue]="null">— Tất cả —</option>
         <option *ngFor="let c of availableCampaigns" [ngValue]="c.id">{{ c.name }}</option>
       </select>
-        </div>
-        <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1 uppercase">Trạng thái chấm</label>
-            <select [(ngModel)]="selectedGradingStatus" (change)="onFilterChange()" class="border border-slate-300 rounded px-3 py-1.5 text-[13px]">
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-slate-500 mb-1 uppercase"
+        >Trạng thái chấm</label
+      >
+      <select
+        [(ngModel)]="selectedGradingStatus"
+        (change)="onFilterChange()"
+        class="border border-slate-300 rounded px-3 py-1.5 text-[13px]"
+      >
         <option value="">— Tất cả —</option>
         <option value="Chưa chấm">Chưa chấm</option>
         <option value="Đã chấm M1">Đã chấm M1</option>
         <option value="Đã chấm M2">Đã chấm M2</option>
         <option value="Hoàn tất chấm điểm">Hoàn tất</option>
       </select>
-        </div>
     </div>
+  </div>
 
-    <div *ngIf="isLoading" class="py-16 text-center text-slate-500">Đang tải danh sách sinh viên hướng dẫn...</div>
+  <div *ngIf="isLoading" class="py-16 text-center text-slate-500"
+    >Đang tải danh sách sinh viên hướng dẫn...</div
+  >
 
-    <!-- Student Table -->
-    <div *ngIf="!isLoading" class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <table class="w-full text-left text-[13px]">
-            <thead class="bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                <tr class="border-b border-slate-200">
-                    <th class="py-3 px-4 text-center w-14">STT</th>
-                    <th class="py-3 px-4">Mã SV</th>
-                    <th class="py-3 px-4">Họ và tên</th>
-                    <th class="py-3 px-4">Đề tài ĐATN</th>
-                    <th class="py-3 px-4">Trạng thái</th>
-                    <th class="py-3 px-4 text-center w-32">Thao tác</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                <tr *ngIf="paginatedStudents.length === 0">
-                    <td colspan="6" class="py-12 text-center text-slate-500">Không có sinh viên hướng dẫn nào.</td>
-                </tr>
-                <tr *ngFor="let s of paginatedStudents; let i = index" class="hover:bg-slate-50">
-                    <td class="py-3 px-4 text-center text-slate-500">{{ (currentPage - 1) * pageSize + i + 1 }}</td>
-                    <td class="py-3 px-4 font-mono text-xs">{{ s.student_code }}</td>
-                    <td class="py-3 px-4">
-                        <span class="font-semibold text-slate-900">{{ s.full_name }}</span>
-                    </td>
-                    <td class="py-3 px-4 text-slate-600 max-w-[260px] truncate">{{ s.datn_info?.thesis_title || 'Chưa khai báo' }}</td>
-                    <td class="py-3 px-4">
-                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold" [ngClass]="{
+  <!-- Student Table -->
+  <div *ngIf="!isLoading" class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+    <table class="w-full text-left text-[13px]">
+      <thead class="bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+        <tr class="border-b border-slate-200">
+          <th class="py-3 px-4 text-center w-14">STT</th>
+          <th class="py-3 px-4">Mã SV</th>
+          <th class="py-3 px-4">Họ và tên</th>
+          <th class="py-3 px-4">Đề tài ĐATN</th>
+          <th class="py-3 px-4">Trạng thái</th>
+          <th class="py-3 px-4 text-center w-32">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        <tr *ngIf="paginatedStudents.length === 0">
+          <td colspan="6" class="py-12 text-center text-slate-500"
+            >Không có sinh viên hướng dẫn nào.</td
+          >
+        </tr>
+        <tr *ngFor="let s of paginatedStudents; let i = index" class="hover:bg-slate-50">
+          <td
+            class="py-3 px-4 text-center text-slate-500"
+            >{{ (currentPage - 1) * pageSize + i + 1 }}</td
+          >
+          <td class="py-3 px-4 font-mono text-xs">{{ s.student_code }}</td>
+          <td class="py-3 px-4">
+            <span class="font-semibold text-slate-900">{{ s.full_name }}</span>
+          </td>
+          <td
+            class="py-3 px-4 text-slate-600 max-w-[260px] truncate"
+            >{{ s.datn_info?.thesis_title || 'Chưa khai báo' }}</td
+          >
+          <td class="py-3 px-4">
+            <span
+              class="px-2.5 py-1 rounded-full text-xs font-semibold"
+              [ngClass]="{
                 'bg-slate-100 text-slate-600': $any(s).gradingStatus === 'Chưa chấm',
                 'bg-amber-100 text-amber-700': $any(s).gradingStatus === 'Đã chấm M1' || $any(s).gradingStatus === 'Đã chấm M2',
                 'bg-green-100 text-green-700': $any(s).gradingStatus === 'Hoàn tất chấm điểm'
-              }">
+              }"
+            >
               {{ $any(s).gradingStatus }}
             </span>
-                    </td>
-                    <td class="py-3 px-4 text-center">
-                        <button (click)="selectStudent(s)" class="text-[#00429D] hover:text-blue-800 font-semibold text-[13px] inline-flex items-center gap-1">
+          </td>
+          <td class="py-3 px-4 text-center">
+            <button
+              (click)="selectStudent(s)"
+              class="text-[#00429D] hover:text-blue-800 font-semibold text-[13px] inline-flex items-center gap-1"
+            >
               <span class="material-symbols-outlined text-[16px]">edit_note</span>
               {{canScoreStudent(s) ? 'Chấm điểm' : 'Xem điểm'}}
             </button>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        <div class="px-4 py-3 border-t border-slate-100 flex justify-between items-center">
-            <span class="text-xs text-slate-500">Tổng: {{ totalItems }} sinh viên</span>
-            <app-pagination *ngIf="paginatedStudents.length > 0" [currentPage]="currentPage" [totalItems]="totalItems" [pageSize]="pageSize" itemLabel="sinh viên" (pageChange)="onPageChange($event)"></app-pagination>
-        </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="px-4 py-3 border-t border-slate-100 flex justify-between items-center">
+      <span class="text-xs text-slate-500">Tổng: {{ totalItems }} sinh viên</span>
+      <app-pagination
+        *ngIf="paginatedStudents.length > 0"
+        [currentPage]="currentPage"
+        [totalItems]="totalItems"
+        [pageSize]="pageSize"
+        itemLabel="sinh viên"
+        (pageChange)="onPageChange($event)"
+      ></app-pagination>
     </div>
-
+  </div>
 </div>

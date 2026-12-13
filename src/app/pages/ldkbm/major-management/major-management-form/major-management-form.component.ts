@@ -15,7 +15,7 @@ export interface MajorManagementFormData {
   standalone: false,
   selector: 'app-major-management-form',
   templateUrl: './major-management-form.component.html',
-  styleUrls: ['./major-management-form.component.scss']
+  styleUrls: ['./major-management-form.component.scss'],
 })
 export class MajorManagementFormComponent implements OnInit {
   readonly selectedDepartment: DepartmentResponse;
@@ -63,21 +63,26 @@ export class MajorManagementFormComponent implements OnInit {
     }
 
     const body = { department_id: this.selectedDepartment.id, code, name };
-    const request$ = this.isEditMode && this.editingId
-      ? this.api.put<any>(`/base/academic/majors/${this.editingId}`, body)
-      : this.api.post<any>('/base/academic/majors', body);
+    const request$ =
+      this.isEditMode && this.editingId
+        ? this.api.put<any>(`/base/academic/majors/${this.editingId}`, body)
+        : this.api.post<any>('/base/academic/majors', body);
 
     this.isSaving = true;
     request$.subscribe({
       next: () => {
         this.isSaving = false;
-        this.toast.success(this.isEditMode ? 'Cập nhật ngành thành công.' : 'Thêm ngành thành công.');
+        this.toast.success(
+          this.isEditMode ? 'Cập nhật ngành thành công.' : 'Thêm ngành thành công.'
+        );
         this.modal.destroy({ Success: true });
       },
       error: (err) => {
         this.isSaving = false;
-        this.toast.error(err?.message || (this.isEditMode ? 'Cập nhật ngành thất bại' : 'Thêm ngành thất bại'));
-      }
+        this.toast.error(
+          err?.message || (this.isEditMode ? 'Cập nhật ngành thất bại' : 'Thêm ngành thất bại')
+        );
+      },
     });
   }
 }

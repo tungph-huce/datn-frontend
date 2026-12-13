@@ -9,7 +9,7 @@ import { DepartmentService } from '../../../core/services/department.service';
   standalone: false,
   selector: 'app-register',
   templateUrl: './register.component.html',
-  styleUrls: ['./register.component.scss']
+  styleUrls: ['./register.component.scss'],
 })
 export class RegisterComponent implements OnInit {
   email = '';
@@ -21,30 +21,33 @@ export class RegisterComponent implements OnInit {
 
   showPassword = false;
   isLoading = false;
-      /**
+  /**
    * Danh sách role cho dropdown
    */
   roles: { value: RegisterRequest['role']; label: string }[] = [
     { value: 'ADMIN', label: 'Quản trị viên' },
     { value: 'GVHD', label: 'Giảng viên Hướng dẫn' },
-    { value: 'LDKBM', label: 'Lãnh đạo Khoa / Bộ môn' }
+    { value: 'LDKBM', label: 'Lãnh đạo Khoa / Bộ môn' },
   ];
 
   facultyId: number | null = null;
   subDepartmentId: number | null = null;
-  
+
   faculties: any[] = [];
   subDepartments: any[] = [];
 
-  constructor(private toastService: ToastService, private authService: AuthService, 
+  constructor(
+    private toastService: ToastService,
+    private authService: AuthService,
     private router: Router,
-    private departmentService: DepartmentService) {}
+    private departmentService: DepartmentService
+  ) {}
 
   ngOnInit(): void {
     this.departmentService.getDepartments({ page: 1, limit: 1000 }).subscribe({
       next: (res) => {
         this.faculties = res.data.filter((d: any) => d.status === 'ACTIVE') || [];
-      }
+      },
     });
   }
 
@@ -55,7 +58,7 @@ export class RegisterComponent implements OnInit {
       this.departmentService.getChildren(this.facultyId).subscribe({
         next: (res) => {
           this.subDepartments = res.filter((d: any) => d.status === 'ACTIVE') || [];
-        }
+        },
       });
     }
   }
@@ -97,8 +100,10 @@ export class RegisterComponent implements OnInit {
       },
       error: (err) => {
         this.isLoading = false;
-        this.toastService.error(err?.message || err?.error?.message || 'Đăng ký thất bại. Vui lòng thử lại.');
-      }
+        this.toastService.error(
+          err?.message || err?.error?.message || 'Đăng ký thất bại. Vui lòng thử lại.'
+        );
+      },
     });
   }
 }

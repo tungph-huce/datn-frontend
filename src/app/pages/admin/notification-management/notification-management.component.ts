@@ -5,7 +5,7 @@ import { NotificationService } from '../../../core/services/notification.service
   standalone: false,
   selector: 'app-notification-management',
   templateUrl: './notification-management.component.html',
-  styleUrls: ['./notification-management.component.scss']
+  styleUrls: ['./notification-management.component.scss'],
 })
 export class NotificationManagementComponent implements OnInit {
   isLoadingHistory = false;
@@ -18,8 +18,12 @@ export class NotificationManagementComponent implements OnInit {
 
   historyLimit = 10;
   constructor(private notificationService: NotificationService) {}
-  ngOnInit(): void { this.loadHistory(); }
-  onNotificationSent(): void { setTimeout(() => this.loadHistory(), 1000); }
+  ngOnInit(): void {
+    this.loadHistory();
+  }
+  onNotificationSent(): void {
+    setTimeout(() => this.loadHistory(), 1000);
+  }
   loadHistory(): void {
     this.isLoadingHistory = true;
     this.notificationService.getNotifications(this.historyPage, this.historyLimit).subscribe({
@@ -30,7 +34,7 @@ export class NotificationManagementComponent implements OnInit {
       },
       error: () => {
         this.isLoadingHistory = false;
-      }
+      },
     });
   }
 
@@ -47,7 +51,7 @@ export class NotificationManagementComponent implements OnInit {
       minute: '2-digit',
       day: '2-digit',
       month: '2-digit',
-      year: 'numeric'
+      year: 'numeric',
     });
   }
 }

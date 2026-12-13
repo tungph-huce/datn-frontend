@@ -59,7 +59,8 @@ export interface UserInfo {
  * Khớp với backend CampaignResponse.java
  */
 export interface CampaignResponse {
-  m3_start_date?: string; m3_deadline?: string;
+  m3_start_date?: string;
+  m3_deadline?: string;
   week_count?: number;
   id: number;
   code: string;
@@ -67,13 +68,13 @@ export interface CampaignResponse {
   academic_year: string;
   semester: number | null;
   description: string | null;
-  start_date: string;   // "yyyy-MM-dd HH:mm:ss"
+  start_date: string; // "yyyy-MM-dd HH:mm:ss"
   end_date: string;
   m1_start_date?: string;
   m1_deadline?: string;
   m2_start_date?: string;
   m2_deadline?: string;
-  status: string;        // "ACTIVE" | "INACTIVE"
+  status: string; // "ACTIVE" | "INACTIVE"
   student_count: number;
   created_at: string;
 }
@@ -227,10 +228,16 @@ export interface WeeklyLogApprovalResponse {
 }
 
 export interface StudentCampaignResponse {
-    primary_gvhd_id?: number | null; primary_gvhd_name?: string;
-    supervisors?: Array<{id:number;full_name:string;primary:boolean}>;
-    m2_reviewer_id?: number; m2_gvhd_weight?: number; m2_reviewer_weight?: number;
-  major_id?: number; major_name?: string; cohort?: string; clo_set_id?: number;
+  primary_gvhd_id?: number | null;
+  primary_gvhd_name?: string;
+  supervisors?: Array<{ id: number; full_name: string; primary: boolean }>;
+  m2_reviewer_id?: number;
+  m2_gvhd_weight?: number;
+  m2_reviewer_weight?: number;
+  major_id?: number;
+  major_name?: string;
+  cohort?: string;
+  clo_set_id?: number;
   id: number;
   student_code: string;
   full_name: string;
@@ -290,4 +297,3 @@ export interface CampaignOptionResponse {
   id: number;
   name: string;
 }
-

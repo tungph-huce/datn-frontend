@@ -5,7 +5,7 @@ import { ldkbmMenu } from '../../core/config/menu.config';
   standalone: false,
   selector: 'app-ldkbm-layout',
   templateUrl: './ldkbm-layout.component.html',
-  styleUrls: ['./ldkbm-layout.component.scss']
+  styleUrls: ['./ldkbm-layout.component.scss'],
 })
 export class LdkbmLayoutComponent {
   menuItems = ldkbmMenu;

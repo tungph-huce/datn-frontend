@@ -1,104 +1,170 @@
 <div class="mb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-    <div>
-        <h2 class="text-xl md:text-2xl font-bold text-slate-800 tracking-tight">Yêu cầu Cần phê duyệt</h2>
-        <p class="text-xs md:text-sm text-slate-500 mt-0.5">Nhiệm vụ ĐATN, kế hoạch, nhật ký và báo cáo sinh viên gửi chờ GVHD xem xét.</p>
-    </div>
+  <div>
+    <h2 class="text-xl md:text-2xl font-bold text-slate-800 tracking-tight"
+      >Yêu cầu Cần phê duyệt</h2
+    >
+    <p class="text-xs md:text-sm text-slate-500 mt-0.5"
+      >Nhiệm vụ ĐATN, kế hoạch, nhật ký và báo cáo sinh viên gửi chờ GVHD xem xét.</p
+    >
+  </div>
 </div>
 
 <div class="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-    <!-- Toolbar: Tab bên trái, Lọc đợt & Tìm kiếm bên phải -->
-    <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
-        <div class="flex items-center gap-2">
-            <div class="px-3 py-1.5 text-xs font-semibold bg-blue-50 border border-blue-200 rounded text-[#00429D] flex items-center gap-1.5 shadow-xs">
-                <span class="w-2 h-2 rounded-full bg-[#00429D] animate-pulse"></span> Chờ duyệt ({{ filteredRequests.length }})
-            </div>
-        </div>
+  <!-- Toolbar: Tab bên trái, Lọc đợt & Tìm kiếm bên phải -->
+  <div
+    class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50"
+  >
+    <div class="flex items-center gap-2">
+      <div
+        class="px-3 py-1.5 text-xs font-semibold bg-blue-50 border border-blue-200 rounded text-[#00429D] flex items-center gap-1.5 shadow-xs"
+      >
+        <span class="w-2 h-2 rounded-full bg-[#00429D] animate-pulse"></span> Chờ duyệt ({{ filteredRequests.length
+        }})
+      </div>
+    </div>
 
-        <div class="flex flex-wrap items-center gap-2.5 flex-1 justify-end max-w-xl">
-            <select aria-label="Loại yêu cầu" [(ngModel)]="filterType" (ngModelChange)="applyFilters()" class="border border-slate-300 rounded px-2 py-1.5 text-[13px]">
-                <option value="ALL">Tất cả loại yêu cầu</option><option value="DATN">Nhiệm vụ ĐATN</option><option value="PLAN">Kế hoạch ĐATN</option><option value="WEEKLY_LOG">Nhật ký ĐATN-02</option><option value="FINAL_REPORT">Báo cáo ĐATN</option>
-            </select>
-            <!-- Dropdown Chọn Đợt ĐATN -->
-            <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 border border-slate-300 rounded text-[13px] shadow-xs w-48 sm:w-56 shrink-0">
-                <span class="material-symbols-outlined text-slate-400 text-[18px]">event</span>
-                <select [(ngModel)]="selectedCampaignId" (change)="applyFilters()" class="bg-transparent text-[13px] font-medium text-slate-700 focus:outline-none w-full cursor-pointer truncate">
+    <div class="flex flex-wrap items-center gap-2.5 flex-1 justify-end max-w-xl">
+      <select
+        aria-label="Loại yêu cầu"
+        [(ngModel)]="filterType"
+        (ngModelChange)="applyFilters()"
+        class="border border-slate-300 rounded px-2 py-1.5 text-[13px]"
+      >
+        <option value="ALL">Tất cả loại yêu cầu</option
+        ><option value="DATN">Nhiệm vụ ĐATN</option
+        ><option value="PLAN">Kế hoạch ĐATN</option
+        ><option value="WEEKLY_LOG">Nhật ký ĐATN-02</option
+        ><option value="FINAL_REPORT">Báo cáo ĐATN</option>
+      </select>
+      <!-- Dropdown Chọn Đợt ĐATN -->
+      <div
+        class="flex items-center gap-1.5 bg-white px-3 py-1.5 border border-slate-300 rounded text-[13px] shadow-xs w-48 sm:w-56 shrink-0"
+      >
+        <span class="material-symbols-outlined text-slate-400 text-[18px]">event</span>
+        <select
+          [(ngModel)]="selectedCampaignId"
+          (change)="applyFilters()"
+          class="bg-transparent text-[13px] font-medium text-slate-700 focus:outline-none w-full cursor-pointer truncate"
+        >
           <option [ngValue]="null">— Tất cả đợt ĐATN —</option>
           <option *ngFor="let camp of campaigns" [ngValue]="camp.id">{{ camp.name }}</option>
         </select>
-            </div>
+      </div>
 
-            <!-- Ô tìm kiếm -->
-            <div class="relative w-44 sm:w-60">
-                <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">search</span>
-                <input type="text" [(ngModel)]="searchQuery" (input)="applyFilters()" placeholder="Tìm Mã SV, Tên, Đề tài..." class="w-full pl-8 pr-2.5 py-1.5 text-[13px] bg-white border border-slate-300 rounded focus:outline-none focus:border-[#00429D] focus:ring-1 focus:ring-[#00429D] shadow-xs"
-                />
-            </div>
-        </div>
+      <!-- Ô tìm kiếm -->
+      <div class="relative w-44 sm:w-60">
+        <span
+          class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]"
+          >search</span
+        >
+        <input
+          type="text"
+          [(ngModel)]="searchQuery"
+          (input)="applyFilters()"
+          placeholder="Tìm Mã SV, Tên, Đề tài..."
+          class="w-full pl-8 pr-2.5 py-1.5 text-[13px] bg-white border border-slate-300 rounded focus:outline-none focus:border-[#00429D] focus:ring-1 focus:ring-[#00429D] shadow-xs"
+        />
+      </div>
     </div>
+  </div>
 
-    <div *ngIf="isLoading" class="p-12 text-center text-slate-500">
-        <span class="material-symbols-outlined animate-spin text-3xl mb-2 text-[#00429D]">autorenew</span>
-        <p class="text-sm">Đang tải danh sách yêu cầu phê duyệt...</p>
-    </div>
+  <div *ngIf="isLoading" class="p-12 text-center text-slate-500">
+    <span class="material-symbols-outlined animate-spin text-3xl mb-2 text-[#00429D]"
+      >autorenew</span
+    >
+    <p class="text-sm">Đang tải danh sách yêu cầu phê duyệt...</p>
+  </div>
 
-    <p *ngIf="loadError" class="p-4 text-sm text-red-700" role="alert">Không thể tải yêu cầu chờ xử lý. <button type="button" class="underline" (click)="loadRequests()">Tải lại</button></p>
-    <div *ngIf="!isLoading && !loadError" class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-            <thead>
-                <tr class="bg-slate-50 text-[11px] font-bold text-slate-500 border-b border-slate-200 uppercase tracking-wider">
-                    <th class="py-3 px-4 text-center w-14">STT</th>
-                    <th class="py-3 px-4">Sinh viên</th>
-                    <th class="py-3 px-4">Đợt ĐATN</th>
-                    <th class="py-3 px-4">Loại Yêu Cầu</th>
-                    <th class="py-3 px-4">Chi tiết (Đề tài ĐATN)</th>
-                    <th class="py-3 px-4">Ngày nộp</th>
-                    <th class="py-3 px-4 text-center">Trạng thái</th>
-                    <th class="py-3 px-4 text-center w-28">Hành động</th>
-                </tr>
-            </thead>
-            <tbody class="text-[13px] text-slate-800 divide-y divide-slate-200">
-                <tr *ngIf="filteredRequests.length === 0">
-                    <td colspan="8" class="py-12 text-center text-slate-500">
-                        <span class="material-symbols-outlined text-4xl text-slate-300 mb-1 block">check_circle</span> Không có yêu cầu nào đang chờ phê duyệt.
-                    </td>
-                </tr>
-                <tr *ngFor="let req of filteredRequests; let i = index" class="hover:bg-slate-50 transition-colors">
-                    <td class="py-3 px-4 text-center text-slate-500 font-medium">{{ i + 1 }}</td>
-                    <td class="py-3 px-4">
-                        <div class="font-semibold text-slate-900">{{ req.full_name }}</div>
-                        <div class="text-slate-500 font-mono text-[11px]">{{ req.student_code }} <span *ngIf="req.class_name">• {{ req.class_name }}</span></div>
-                    </td>
-                    <td class="py-3 px-4">
-                        <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-              <span class="material-symbols-outlined text-[13px] text-slate-400">event</span> {{ getCampaignName(req.campaign_id) }}
-                        </span>
-                    </td>
-                    <td class="py-3 px-4">
-                        <span class="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+  <p *ngIf="loadError" class="p-4 text-sm text-red-700" role="alert"
+    >Không thể tải yêu cầu chờ xử lý.
+    <button type="button" class="underline" (click)="loadRequests()">Tải lại</button></p
+  >
+  <div *ngIf="!isLoading && !loadError" class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr
+          class="bg-slate-50 text-[11px] font-bold text-slate-500 border-b border-slate-200 uppercase tracking-wider"
+        >
+          <th class="py-3 px-4 text-center w-14">STT</th>
+          <th class="py-3 px-4">Sinh viên</th>
+          <th class="py-3 px-4">Đợt ĐATN</th>
+          <th class="py-3 px-4">Loại Yêu Cầu</th>
+          <th class="py-3 px-4">Chi tiết (Đề tài ĐATN)</th>
+          <th class="py-3 px-4">Ngày nộp</th>
+          <th class="py-3 px-4 text-center">Trạng thái</th>
+          <th class="py-3 px-4 text-center w-28">Hành động</th>
+        </tr>
+      </thead>
+      <tbody class="text-[13px] text-slate-800 divide-y divide-slate-200">
+        <tr *ngIf="filteredRequests.length === 0">
+          <td colspan="8" class="py-12 text-center text-slate-500">
+            <span class="material-symbols-outlined text-4xl text-slate-300 mb-1 block"
+              >check_circle</span
+            >
+            Không có yêu cầu nào đang chờ phê duyệt.
+          </td>
+        </tr>
+        <tr
+          *ngFor="let req of filteredRequests; let i = index"
+          class="hover:bg-slate-50 transition-colors"
+        >
+          <td class="py-3 px-4 text-center text-slate-500 font-medium">{{ i + 1 }}</td>
+          <td class="py-3 px-4">
+            <div class="font-semibold text-slate-900">{{ req.full_name }}</div>
+            <div class="text-slate-500 font-mono text-[11px]"
+              >{{ req.student_code }}
+              <span *ngIf="req.class_name">• {{ req.class_name }}</span></div
+            >
+          </td>
+          <td class="py-3 px-4">
+            <span
+              class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200"
+            >
+              <span class="material-symbols-outlined text-[13px] text-slate-400">event</span>
+              {{ getCampaignName(req.campaign_id) }}
+            </span>
+          </td>
+          <td class="py-3 px-4">
+            <span
+              class="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200"
+            >
               {{ getRequestLabel(req) }}
             </span>
-                    </td>
-                    <td class="py-3 px-4 text-slate-600 max-w-[200px] truncate" [title]="req.datn_info?.thesis_title || 'Chưa có thông tin'">
-                        {{ req.datn_info?.thesis_title || 'Chưa có thông tin' }}
-                    </td>
-                    <td class="py-3 px-4 text-slate-500 font-mono text-xs">
-                        {{ req.report_submission ? (req.report_submission.submitted_at | date:'dd/MM/yyyy HH:mm') : req.weekly_log ? (req.weekly_log.submitted_at | date:'dd/MM/yyyy HH:mm') : isPlanRequest(req) ? '—' : (req.created_at | date:'dd/MM/yyyy') }}
-                    </td>
-                    <td class="py-3 px-4 text-center">
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+          </td>
+          <td
+            class="py-3 px-4 text-slate-600 max-w-[200px] truncate"
+            [title]="req.datn_info?.thesis_title || 'Chưa có thông tin'"
+          >
+            {{ req.datn_info?.thesis_title || 'Chưa có thông tin' }}
+          </td>
+          <td class="py-3 px-4 text-slate-500 font-mono text-xs">
+            {{ req.report_submission ? (req.report_submission.submitted_at | date:'dd/MM/yyyy HH:mm') : req.weekly_log ? (req.weekly_log.submitted_at | date:'dd/MM/yyyy HH:mm') : isPlanRequest(req) ? '—' : (req.created_at | date:'dd/MM/yyyy') }}
+          </td>
+          <td class="py-3 px-4 text-center">
+            <span
+              class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800"
+            >
               {{ req.weekly_log ? 'Chờ xác nhận' : 'Chờ duyệt' }}
             </span>
-                    </td>
-                    <td class="py-3 px-4 text-center">
-                        <button *ngIf="isCampaignActive(req.campaign_id)" (click)="openRequest(req)" class="text-[#00429D] hover:text-blue-800 hover:underline font-semibold text-[13px] inline-flex items-center gap-1 cursor-pointer">
+          </td>
+          <td class="py-3 px-4 text-center">
+            <button
+              *ngIf="isCampaignActive(req.campaign_id)"
+              (click)="openRequest(req)"
+              class="text-[#00429D] hover:text-blue-800 hover:underline font-semibold text-[13px] inline-flex items-center gap-1 cursor-pointer"
+            >
               {{ req.report_submission ? 'Xem báo cáo' : req.weekly_log ? 'Xem & Xác nhận' : 'Xem & Duyệt' }}
             </button>
-                        <span *ngIf="!isCampaignActive(req.campaign_id)" class="text-red-500 font-medium text-xs flex items-center justify-center gap-1">
-              <span class="material-symbols-outlined text-[14px]">lock</span> {{ activeCampaignsLoaded ? 'Đóng' : activeCampaignsError ? 'Lỗi tải đợt' : 'Đang tải đợt' }}
-                        </span>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+            <span
+              *ngIf="!isCampaignActive(req.campaign_id)"
+              class="text-red-500 font-medium text-xs flex items-center justify-center gap-1"
+            >
+              <span class="material-symbols-outlined text-[14px]">lock</span>
+              {{ activeCampaignsLoaded ? 'Đóng' : activeCampaignsError ? 'Lỗi tải đợt' : 'Đang tải đợt' }}
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
 </div>

@@ -5,7 +5,7 @@ import { teacherMenu } from '../../core/config/menu.config';
   standalone: false,
   selector: 'app-teacher-layout',
   templateUrl: './teacher-layout.component.html',
-  styleUrls: ['./teacher-layout.component.scss']
+  styleUrls: ['./teacher-layout.component.scss'],
 })
 export class TeacherLayoutComponent {
   menuItems = teacherMenu;

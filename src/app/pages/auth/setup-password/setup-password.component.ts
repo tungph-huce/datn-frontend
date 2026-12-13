@@ -8,7 +8,7 @@ import { AuthService } from '../../../core/services/auth.service';
   standalone: false,
   selector: 'app-setup-password',
   templateUrl: './setup-password.component.html',
-  styleUrls: ['./setup-password.component.scss']
+  styleUrls: ['./setup-password.component.scss'],
 })
 export class SetupPasswordComponent implements OnInit {
   setupForm: FormGroup;
@@ -19,18 +19,24 @@ export class SetupPasswordComponent implements OnInit {
   passwordFieldType = 'password';
   confirmPasswordFieldType = 'password';
 
-  constructor(private toastService: ToastService, private fb: FormBuilder,
+  constructor(
+    private toastService: ToastService,
+    private fb: FormBuilder,
     private route: ActivatedRoute,
     private router: Router,
-    private authService: AuthService) {
-    this.setupForm = this.fb.group({
-      newPassword: ['', [Validators.required, Validators.minLength(8)]],
-      confirmPassword: ['', Validators.required]
-    }, { validators: this.passwordMatchValidator });
+    private authService: AuthService
+  ) {
+    this.setupForm = this.fb.group(
+      {
+        newPassword: ['', [Validators.required, Validators.minLength(8)]],
+        confirmPassword: ['', Validators.required],
+      },
+      { validators: this.passwordMatchValidator }
+    );
   }
 
   ngOnInit(): void {
-    this.route.queryParams.subscribe(params => {
+    this.route.queryParams.subscribe((params) => {
       this.token = params['token'];
       if (!this.token) {
         this.toastService.error('Đường dẫn không hợp lệ. Không tìm thấy mã xác thực.');
@@ -41,7 +47,8 @@ export class SetupPasswordComponent implements OnInit {
 
   passwordMatchValidator(g: FormGroup) {
     return g.get('newPassword')?.value === g.get('confirmPassword')?.value
-      ? null : { mismatch: true };
+      ? null
+      : { mismatch: true };
   }
 
   togglePasswordVisibility(): void {
@@ -49,7 +56,8 @@ export class SetupPasswordComponent implements OnInit {
   }
 
   toggleConfirmPasswordVisibility(): void {
-    this.confirmPasswordFieldType = this.confirmPasswordFieldType === 'password' ? 'text' : 'password';
+    this.confirmPasswordFieldType =
+      this.confirmPasswordFieldType === 'password' ? 'text' : 'password';
   }
 
   onSubmit(): void {
@@ -64,14 +72,16 @@ export class SetupPasswordComponent implements OnInit {
 
     const req = {
       token: this.token,
-      newPassword: this.setupForm.value.newPassword
+      newPassword: this.setupForm.value.newPassword,
     };
 
     this.authService.setupPassword(req).subscribe({
       next: () => {
         this.isLoading = false;
         this.isSuccess = true;
-        this.toastService.success('Thiết lập mật khẩu thành công! Bạn sẽ được chuyển về trang Đăng nhập...');
+        this.toastService.success(
+          'Thiết lập mật khẩu thành công! Bạn sẽ được chuyển về trang Đăng nhập...'
+        );
         setTimeout(() => {
           this.router.navigate(['/auth/login']);
         }, 3000);
@@ -80,7 +90,7 @@ export class SetupPasswordComponent implements OnInit {
         this.isLoading = false;
         this.hasError = true;
         this.toastService.error(err.message || 'Lỗi khi thiết lập mật khẩu.');
-      }
+      },
     });
   }
 }

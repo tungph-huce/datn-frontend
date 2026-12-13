@@ -9,14 +9,14 @@ import { catchError } from 'rxjs/operators';
 @Component({
   selector: 'app-internship-report',
   templateUrl: './internship-report.component.html',
-  styleUrls: ['./internship-report.component.scss']
+  styleUrls: ['./internship-report.component.scss'],
 })
 export class InternshipReportComponent implements OnInit {
   isLoading = true;
   campaign: any = null;
   weeklyLogs: any[] = [];
   finalReports: any[] = [];
-  
+
   // Các bước có thể: 'ĐATN-01', 'ĐATN-02', 'ĐATN-03', 'ĐATN-08'
   currentStep: string = 'ĐATN-01';
   maxUnlockedStep: string = 'ĐATN-01';
@@ -30,7 +30,7 @@ export class InternshipReportComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.route.queryParams.subscribe(params => {
+    this.route.queryParams.subscribe((params) => {
       this.requestedStep = params['step'] || null;
       this.applyRequestedStep();
     });
@@ -41,7 +41,7 @@ export class InternshipReportComponent implements OnInit {
     this.isLoading = true;
     this.campaignService.getMyCampaigns().subscribe({
       next: (res) => {
-        const campaigns = Array.isArray(res) ? res : (res.data || res.payload || []);
+        const campaigns = Array.isArray(res) ? res : res.data || res.payload || [];
         if (campaigns.length > 0) {
           this.campaign = campaigns[0];
           this.loadWorkflowArtifacts();
@@ -51,15 +51,19 @@ export class InternshipReportComponent implements OnInit {
       },
       error: () => {
         this.isLoading = false;
-      }
+      },
     });
   }
 
   loadWorkflowArtifacts(): void {
     if (!this.campaign) return;
     forkJoin({
-      weeklyLogs: this.weeklyLogService.findByStudentCampaign(this.campaign.id).pipe(catchError(() => of([]))),
-      finalReports: this.finalReportService.getFinalReports(this.campaign.id).pipe(catchError(() => of([])))
+      weeklyLogs: this.weeklyLogService
+        .findByStudentCampaign(this.campaign.id)
+        .pipe(catchError(() => of([]))),
+      finalReports: this.finalReportService
+        .getFinalReports(this.campaign.id)
+        .pipe(catchError(() => of([]))),
     }).subscribe({
       next: ({ weeklyLogs, finalReports }) => {
         this.weeklyLogs = this.unwrapList(weeklyLogs);
@@ -74,7 +78,7 @@ export class InternshipReportComponent implements OnInit {
         this.determineUnlock();
         this.applyRequestedStep();
         this.isLoading = false;
-      }
+      },
     });
   }
 
@@ -99,7 +103,7 @@ export class InternshipReportComponent implements OnInit {
     const steps = ['ĐATN-01', 'ĐATN-02', 'ĐATN-03', 'ĐATN-08'];
     const reqIdx = steps.indexOf(step);
     const maxIdx = steps.indexOf(this.maxUnlockedStep);
-    
+
     if (reqIdx <= maxIdx) {
       this.currentStep = step;
     }
@@ -146,20 +150,26 @@ export class InternshipReportComponent implements OnInit {
   }
 
   private hasDatn02Plan(): boolean {
-    return Array.isArray(this.campaign?.internship_plans) && this.campaign.internship_plans.length > 0;
+    return (
+      Array.isArray(this.campaign?.internship_plans) && this.campaign.internship_plans.length > 0
+    );
   }
 
   private isDatn02Approved(): boolean {
-    return this.hasDatn02Plan() && this.campaign.internship_plans.every((plan: any) =>
-      plan.gvhd_status === 'APPROVED'
+    return (
+      this.hasDatn02Plan() &&
+      this.campaign.internship_plans.every((plan: any) => plan.gvhd_status === 'APPROVED')
     );
   }
 
   private isDatn03Approved(): boolean {
-    return this.weeklyLogs.length >= 8 && this.weeklyLogs.every((log: any) => log.supervisor_status === 'APPROVED');
+    return (
+      this.weeklyLogs.length >= 8 &&
+      this.weeklyLogs.every((log: any) => log.supervisor_status === 'APPROVED')
+    );
   }
 
   private unwrapList(value: any): any[] {
-    return Array.isArray(value) ? value : (value?.data || value?.payload || []);
+    return Array.isArray(value) ? value : value?.data || value?.payload || [];
   }
 }

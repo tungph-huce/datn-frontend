@@ -1,22 +1,97 @@
 <div class="mx-auto max-w-5xl space-y-5 py-6">
-  <div><h1 class="text-2xl font-bold text-slate-900">Khảo sát sau học phần ĐATN — ĐATN-10</h1><p class="mt-2 text-sm text-slate-600">Phản hồi phục vụ cải tiến học phần. Kết quả khảo sát được lưu riêng với điểm CLO do giảng viên và Hội đồng đánh giá.</p></div>
+  <div
+    ><h1 class="text-2xl font-bold text-slate-900">Khảo sát sau học phần ĐATN — ĐATN-10</h1
+    ><p class="mt-2 text-sm text-slate-600"
+      >Phản hồi phục vụ cải tiến học phần. Kết quả khảo sát được lưu riêng với điểm CLO do giảng
+      viên và Hội đồng đánh giá.</p
+    ></div
+  >
   <p *ngIf="isLoading" class="p-8 text-center">Đang tải phiếu khảo sát...</p>
-  <p *ngIf="loadError" role="alert" class="rounded-lg bg-red-50 p-4 text-red-700">Không thể tải trạng thái khảo sát. <button type="button" class="underline" (click)="load()">Thử lại</button></p>
-  <p *ngIf="!isLoading && !loadError && isUnassigned" class="rounded-lg border p-6">Bạn chưa được gán đợt ĐATN. Vui lòng liên hệ Khoa/Bộ môn.</p>
+  <p *ngIf="loadError" role="alert" class="rounded-lg bg-red-50 p-4 text-red-700"
+    >Không thể tải trạng thái khảo sát.
+    <button type="button" class="underline" (click)="load()">Thử lại</button></p
+  >
+  <p *ngIf="!isLoading && !loadError && isUnassigned" class="rounded-lg border p-6"
+    >Bạn chưa được gán đợt ĐATN. Vui lòng liên hệ Khoa/Bộ môn.</p
+  >
   <ng-container *ngIf="!isLoading && !loadError && state as survey">
-    <p *ngIf="isSubmitted" class="rounded-lg bg-green-50 p-4 text-green-800">Đã nộp lúc {{ survey.response?.created_at | date:'dd/MM/yyyy HH:mm' }}. Bạn có thể xem lại phản hồi đã gửi.</p>
-    <p *ngIf="!survey.can_submit && !isSubmitted" class="rounded-lg bg-amber-50 p-4 text-amber-900">{{ survey.lock_reason }} <button type="button" class="ml-2 underline" (click)="load()">Kiểm tra lại</button></p>
+    <p *ngIf="isSubmitted" class="rounded-lg bg-green-50 p-4 text-green-800"
+      >Đã nộp lúc {{ survey.response?.created_at | date:'dd/MM/yyyy HH:mm' }}. Bạn có thể xem lại
+      phản hồi đã gửi.</p
+    >
+    <p *ngIf="!survey.can_submit && !isSubmitted" class="rounded-lg bg-amber-50 p-4 text-amber-900"
+      >{{ survey.lock_reason }}
+      <button type="button" class="ml-2 underline" (click)="load()">Kiểm tra lại</button></p
+    >
     <section *ngIf="survey.form as form" class="space-y-5 rounded-xl border bg-white p-5">
-      <div><h2 class="text-lg font-bold">{{ form.title }}</h2><p class="mt-1 text-xs text-slate-500">Phiên bản {{ form.version }} · Từ {{ form.opens_at | date:'dd/MM/yyyy HH:mm' }} đến {{ form.closes_at | date:'dd/MM/yyyy HH:mm' }}</p></div>
-      <p class="text-sm text-slate-600">Chọn mức độ đồng ý từ 1 (Rất không đồng ý) đến 5 (Rất đồng ý). Câu có dấu * là bắt buộc.</p>
-      <fieldset *ngFor="let question of form.questions; let i = index" [disabled]="!survey.can_submit || isSubmitted || isSaving" class="rounded-lg border p-4">
-        <legend class="px-2 text-sm font-semibold">{{ i + 1 }}. {{ question.label }} <span *ngIf="question.required" class="text-red-600">*</span></legend>
-        <div class="mt-2 grid gap-2 sm:grid-cols-5"><label *ngFor="let rating of ratingLabels" class="flex cursor-pointer items-center gap-2 rounded border p-2 text-xs" [class.bg-blue-50]="ratings[question.id] === rating.value"><input type="radio" [name]="question.id" [value]="rating.value" [(ngModel)]="ratings[question.id]" [attr.aria-label]="question.label + ' — ' + rating.label">{{ rating.value }} · {{ rating.label }}</label></div>
+      <div
+        ><h2 class="text-lg font-bold">{{ form.title }}</h2
+        ><p class="mt-1 text-xs text-slate-500"
+          >Phiên bản {{ form.version }} · Từ {{ form.opens_at | date:'dd/MM/yyyy HH:mm' }} đến
+          {{ form.closes_at | date:'dd/MM/yyyy HH:mm' }}</p
+        ></div
+      >
+      <p class="text-sm text-slate-600"
+        >Chọn mức độ đồng ý từ 1 (Rất không đồng ý) đến 5 (Rất đồng ý). Câu có dấu * là bắt buộc.</p
+      >
+      <fieldset
+        *ngFor="let question of form.questions; let i = index"
+        [disabled]="!survey.can_submit || isSubmitted || isSaving"
+        class="rounded-lg border p-4"
+      >
+        <legend class="px-2 text-sm font-semibold"
+          >{{ i + 1 }}. {{ question.label }}
+          <span *ngIf="question.required" class="text-red-600">*</span></legend
+        >
+        <div class="mt-2 grid gap-2 sm:grid-cols-5"
+          ><label
+            *ngFor="let rating of ratingLabels"
+            class="flex cursor-pointer items-center gap-2 rounded border p-2 text-xs"
+            [class.bg-blue-50]="ratings[question.id] === rating.value"
+            ><input
+              type="radio"
+              [name]="question.id"
+              [value]="rating.value"
+              [(ngModel)]="ratings[question.id]"
+              [attr.aria-label]="question.label + ' — ' + rating.label"
+            />{{ rating.value }} · {{ rating.label }}</label
+          ></div
+        >
       </fieldset>
-      <label for="survey-suggestions" class="block text-sm font-semibold">Ý kiến góp ý/đề xuất cải tiến (tùy chọn)</label>
-      <textarea id="survey-suggestions" [(ngModel)]="suggestions" [disabled]="!survey.can_submit || isSubmitted || isSaving" maxlength="5000" rows="4" class="w-full rounded-lg border p-3"></textarea>
-      <div *ngIf="survey.can_submit && !isSubmitted" class="flex flex-wrap items-center justify-between gap-3"><span class="text-sm text-slate-500">{{ completed }}/{{ required }} câu bắt buộc đã trả lời</span><button type="button" (click)="submitSurvey()" [disabled]="isSaving || !isFormValid" class="rounded-lg bg-[#00429D] px-5 py-3 font-semibold text-white disabled:opacity-50">{{ isSaving ? 'Đang gửi...' : 'Gửi khảo sát' }}</button></div>
+      <label for="survey-suggestions" class="block text-sm font-semibold"
+        >Ý kiến góp ý/đề xuất cải tiến (tùy chọn)</label
+      >
+      <textarea
+        id="survey-suggestions"
+        [(ngModel)]="suggestions"
+        [disabled]="!survey.can_submit || isSubmitted || isSaving"
+        maxlength="5000"
+        rows="4"
+        class="w-full rounded-lg border p-3"
+      ></textarea>
+      <div
+        *ngIf="survey.can_submit && !isSubmitted"
+        class="flex flex-wrap items-center justify-between gap-3"
+        ><span class="text-sm text-slate-500"
+          >{{ completed }}/{{ required }} câu bắt buộc đã trả lời</span
+        ><button
+          type="button"
+          (click)="submitSurvey()"
+          [disabled]="isSaving || !isFormValid"
+          class="rounded-lg bg-[#00429D] px-5 py-3 font-semibold text-white disabled:opacity-50"
+          >{{ isSaving ? 'Đang gửi...' : 'Gửi khảo sát' }}</button
+        ></div
+      >
     </section>
-    <section *ngIf="isSubmitted && !survey.response?.form_id" class="space-y-3 rounded-xl border bg-white p-5"><h2 class="font-bold">Phản hồi theo phiếu cũ</h2><p class="text-sm text-slate-500">Phiếu được giữ theo nội dung lúc nộp và tổng hợp riêng với các phiên bản ĐATN-10 mới.</p><p *ngFor="let detail of legacyDetails" class="text-sm">{{ detail.label }}: <strong>{{ detail.value }}</strong></p><p class="whitespace-pre-wrap text-sm">{{ suggestions }}</p></section>
+    <section
+      *ngIf="isSubmitted && !survey.response?.form_id"
+      class="space-y-3 rounded-xl border bg-white p-5"
+      ><h2 class="font-bold">Phản hồi theo phiếu cũ</h2
+      ><p class="text-sm text-slate-500"
+        >Phiếu được giữ theo nội dung lúc nộp và tổng hợp riêng với các phiên bản ĐATN-10 mới.</p
+      ><p *ngFor="let detail of legacyDetails" class="text-sm"
+        >{{ detail.label }}: <strong>{{ detail.value }}</strong></p
+      ><p class="whitespace-pre-wrap text-sm">{{ suggestions }}</p></section
+    >
   </ng-container>
 </div>

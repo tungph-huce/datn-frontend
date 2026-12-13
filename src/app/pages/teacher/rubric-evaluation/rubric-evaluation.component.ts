@@ -3,7 +3,10 @@ import { Component, OnDestroy, OnInit, ViewContainerRef } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 import { NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
 import { ModalResult } from '../../../core/models/modal-result.model';
-import { RubricEvaluationFormComponent, RubricEvaluationFormData } from './rubric-evaluation-form/rubric-evaluation-form.component';
+import {
+  RubricEvaluationFormComponent,
+  RubricEvaluationFormData,
+} from './rubric-evaluation-form/rubric-evaluation-form.component';
 import { StudentCampaignService } from '../../../core/services/student-campaign.service';
 import { EvaluationService } from '../../../core/services/evaluation.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -17,11 +20,13 @@ import { isPrimarySupervisor } from '../../../core/utils/supervisor-assignments'
   standalone: false,
   selector: 'app-rubric-evaluation',
   templateUrl: './rubric-evaluation.component.html',
-  styleUrls: ['./rubric-evaluation.component.scss']
+  styleUrls: ['./rubric-evaluation.component.scss'],
 })
 export class RubricEvaluationComponent implements OnInit, OnDestroy {
   isReviewerMode = false;
-  get evaluatorType(): 'GVHD' | 'REVIEWER' { return this.isReviewerMode ? 'REVIEWER' : 'GVHD'; }
+  get evaluatorType(): 'GVHD' | 'REVIEWER' {
+    return this.isReviewerMode ? 'REVIEWER' : 'GVHD';
+  }
   isLoading = true;
 
   allStudents: StudentCampaignResponse[] = [];
@@ -53,7 +58,7 @@ export class RubricEvaluationComponent implements OnInit, OnDestroy {
     { key: 'first_name', label: 'Tên', width: '110px' },
     { key: 'thesis', label: 'Đề tài ĐATN' },
     { key: 'gradingStatus', label: 'Trạng thái', width: '150px', align: 'center' },
-    { key: 'actions', label: 'Thao tác', align: 'center', width: '150px' }
+    { key: 'actions', label: 'Thao tác', align: 'center', width: '150px' },
   ];
 
   constructor(
@@ -70,7 +75,11 @@ export class RubricEvaluationComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.isReviewerMode = this.route.snapshot.data['reviewer'] === true;
     this.readNavigationContext();
-    if (this.isReviewerMode) { this.initialStage = 'M2'; this.initialTab = 'M2'; this.pendingStage = 'M2'; }
+    if (this.isReviewerMode) {
+      this.initialStage = 'M2';
+      this.initialTab = 'M2';
+      this.pendingStage = 'M2';
+    }
     this.loadCampaigns();
     this.loadEligibleStudents();
   }
@@ -86,15 +95,18 @@ export class RubricEvaluationComponent implements OnInit, OnDestroy {
         this.campaigns = [];
         this.refreshAvailableCampaigns();
         this.filterStudents();
-      }
+      },
     });
   }
 
   loadEligibleStudents(): void {
     this.isLoading = true;
-    (this.isReviewerMode ? this.evaluationService.myReviewStudents() : this.studentCampaignService.getMyGuidedStudents()).subscribe({
+    (this.isReviewerMode
+      ? this.evaluationService.myReviewStudents()
+      : this.studentCampaignService.getMyGuidedStudents()
+    ).subscribe({
       next: (res) => {
-        const all = Array.isArray(res) ? res : (res.data || res.payload || []);
+        const all = Array.isArray(res) ? res : res.data || res.payload || [];
         this.allStudents = all
           .filter((s: any) => s.status !== 'SUSPENDED')
           .map((s: any) => ({ ...s, gradingStatus: 'Đang tải...' }))
@@ -108,7 +120,7 @@ export class RubricEvaluationComponent implements OnInit, OnDestroy {
       error: () => {
         this.isLoading = false;
         this.toastService.error('Lỗi tải danh sách sinh viên.');
-      }
+      },
     });
   }
 
@@ -116,22 +128,27 @@ export class RubricEvaluationComponent implements OnInit, OnDestroy {
     const currentUser = this.authService.getCurrentUser();
     if (!currentUser || this.allStudents.length === 0) return;
 
-    const studentIds = this.allStudents.map(student => Number(student.id)).filter(id => Number.isFinite(id));
+    const studentIds = this.allStudents
+      .map((student) => Number(student.id))
+      .filter((id) => Number.isFinite(id));
 
     this.evaluationService.findEvaluationsByStudents(studentIds).subscribe({
       next: (res) => {
-        const evaluations = Array.isArray(res) ? res : (res.data || res.payload || []);
+        const evaluations = Array.isArray(res) ? res : res.data || res.payload || [];
         const byStudent = this.groupEvaluationsByStudent(evaluations);
-        this.allStudents.forEach(student => {
+        this.allStudents.forEach((student) => {
           const evals = byStudent.get(Number(student.id)) || [];
-          (student as any).gradingStatus = !this.isReviewerMode && !this.canScoreStudent(student)?'GVHD phụ — Chỉ xem':this.resolveGradingStatus(evals);
+          (student as any).gradingStatus =
+            !this.isReviewerMode && !this.canScoreStudent(student)
+              ? 'GVHD phụ — Chỉ xem'
+              : this.resolveGradingStatus(evals);
         });
         this.filterStudents();
       },
       error: () => {
-        this.allStudents.forEach(student => (student as any).gradingStatus = 'Lỗi trạng thái');
+        this.allStudents.forEach((student) => ((student as any).gradingStatus = 'Lỗi trạng thái'));
         this.filterStudents();
-      }
+      },
     });
   }
 
@@ -147,16 +164,21 @@ export class RubricEvaluationComponent implements OnInit, OnDestroy {
     return grouped;
   }
 
-  canScoreStudent(student:StudentCampaignResponse):boolean {
-    return this.isReviewerMode || isPrimarySupervisor(student,this.authService.getCurrentUser()?.userId);
+  canScoreStudent(student: StudentCampaignResponse): boolean {
+    return (
+      this.isReviewerMode || isPrimarySupervisor(student, this.authService.getCurrentUser()?.userId)
+    );
   }
   private resolveGradingStatus(evaluations: any[]): string {
     const currentUser = this.authService.getCurrentUser();
-    const myEvals = evaluations.filter((e: any) =>
-      e.evaluator_type === this.evaluatorType && Number(e.evaluator_id) === Number(currentUser?.userId));
+    const myEvals = evaluations.filter(
+      (e: any) =>
+        e.evaluator_type === this.evaluatorType &&
+        Number(e.evaluator_id) === Number(currentUser?.userId)
+    );
     const hasM1 = myEvals.some((e: any) => e.stage === 'M1');
     const hasM2 = myEvals.some((e: any) => e.stage === 'M2');
-    if(this.isReviewerMode) return hasM2 ? 'Đã chấm phản biện M2' : 'Chưa chấm phản biện M2';
+    if (this.isReviewerMode) return hasM2 ? 'Đã chấm phản biện M2' : 'Chưa chấm phản biện M2';
     if (hasM1 && hasM2) return 'Hoàn tất chấm điểm';
     if (hasM1) return 'Đã chấm M1';
     if (hasM2) return 'Đã chấm M2';
@@ -168,23 +190,24 @@ export class RubricEvaluationComponent implements OnInit, OnDestroy {
 
     if (this.selectedCampaignId !== null) {
       const campaignId = Number(this.selectedCampaignId);
-      result = result.filter(s => Number(s.campaign_id) === campaignId);
+      result = result.filter((s) => Number(s.campaign_id) === campaignId);
     } else if (this.campaigns.length > 0) {
-      const activeIds = new Set(this.campaigns.map(c => Number(c.id)));
-      result = result.filter(s => activeIds.has(Number(s.campaign_id)));
+      const activeIds = new Set(this.campaigns.map((c) => Number(c.id)));
+      result = result.filter((s) => activeIds.has(Number(s.campaign_id)));
     }
 
     if (this.searchTerm) {
       const term = this.searchTerm.toLowerCase().trim();
-      result = result.filter(s =>
-        (s.full_name && s.full_name.toLowerCase().includes(term)) ||
-        (s.student_code && s.student_code.toLowerCase().includes(term)) ||
-        (s.datn_info?.thesis_title && s.datn_info.thesis_title.toLowerCase().includes(term))
+      result = result.filter(
+        (s) =>
+          (s.full_name && s.full_name.toLowerCase().includes(term)) ||
+          (s.student_code && s.student_code.toLowerCase().includes(term)) ||
+          (s.datn_info?.thesis_title && s.datn_info.thesis_title.toLowerCase().includes(term))
       );
     }
 
     if (this.selectedGradingStatus) {
-      result = result.filter(s => (s as any).gradingStatus === this.selectedGradingStatus);
+      result = result.filter((s) => (s as any).gradingStatus === this.selectedGradingStatus);
     }
 
     this.students = result;
@@ -207,8 +230,10 @@ export class RubricEvaluationComponent implements OnInit, OnDestroy {
   }
 
   private refreshAvailableCampaigns(): void {
-    const assignedIds = new Set(this.allStudents.map(s => Number(s.campaign_id)).filter(id => Number.isFinite(id)));
-    this.availableCampaigns = this.campaigns.filter(c => assignedIds.has(Number(c.id)));
+    const assignedIds = new Set(
+      this.allStudents.map((s) => Number(s.campaign_id)).filter((id) => Number.isFinite(id))
+    );
+    this.availableCampaigns = this.campaigns.filter((c) => assignedIds.has(Number(c.id)));
     if (this.selectedCampaignId !== null && !assignedIds.has(Number(this.selectedCampaignId))) {
       this.selectedCampaignId = null;
       this.onFilterChange();
@@ -216,7 +241,9 @@ export class RubricEvaluationComponent implements OnInit, OnDestroy {
   }
 
   private compareStudentsByName(a: StudentCampaignResponse, b: StudentCampaignResponse): number {
-    const fa = this.getStudentFirstName(a).localeCompare(this.getStudentFirstName(b), 'vi', { sensitivity: 'base' });
+    const fa = this.getStudentFirstName(a).localeCompare(this.getStudentFirstName(b), 'vi', {
+      sensitivity: 'base',
+    });
     if (fa !== 0) return fa;
     return (a.student_code || '').localeCompare(b.student_code || '', 'vi', { numeric: true });
   }
@@ -224,7 +251,7 @@ export class RubricEvaluationComponent implements OnInit, OnDestroy {
   getStudentFirstName(student: StudentCampaignResponse): string {
     if (student.first_name) return student.first_name;
     const parts = (student.full_name || '').trim().split(/\s+/).filter(Boolean);
-    return parts.length > 1 ? parts[parts.length - 1] : (student.full_name || '');
+    return parts.length > 1 ? parts[parts.length - 1] : student.full_name || '';
   }
 
   getStudentLastName(student: StudentCampaignResponse): string {
@@ -237,10 +264,19 @@ export class RubricEvaluationComponent implements OnInit, OnDestroy {
     if (this.evaluationModal) return;
     this.initialStage = this.isReviewerMode ? 'M2' : this.pendingStage || 'M1';
     this.initialTab = this.pendingTab || this.initialStage;
-    const modal = this.modalService.create<RubricEvaluationFormComponent, RubricEvaluationFormData, ModalResult>({
+    const modal = this.modalService.create<
+      RubricEvaluationFormComponent,
+      RubricEvaluationFormData,
+      ModalResult
+    >({
       nzTitle: '',
       nzContent: RubricEvaluationFormComponent,
-      nzData: { student, isReviewerMode: this.isReviewerMode, initialStage: this.initialStage, initialTab: this.initialTab },
+      nzData: {
+        student,
+        isReviewerMode: this.isReviewerMode,
+        initialStage: this.initialStage,
+        initialTab: this.initialTab,
+      },
       nzViewContainerRef: this.viewContainerRef,
       nzFooter: null,
       nzClassName: 'w-modal-dialog',
@@ -250,13 +286,13 @@ export class RubricEvaluationComponent implements OnInit, OnDestroy {
       nzClosable: true,
       nzKeyboard: false,
       nzMaskClosable: false,
-      nzOnCancel: instance => {
+      nzOnCancel: (instance) => {
         if (!instance.isSaving && !instance.isLocking) instance.closeStudent();
         return false;
-      }
+      },
     });
     this.evaluationModal = modal;
-    modal.afterClose.pipe(takeUntil(this.destroyed$)).subscribe(result => {
+    modal.afterClose.pipe(takeUntil(this.destroyed$)).subscribe((result) => {
       this.evaluationModal = undefined;
       this.pendingStudentCampaignId = null;
       this.pendingStage = null;
@@ -272,7 +308,7 @@ export class RubricEvaluationComponent implements OnInit, OnDestroy {
   }
 
   private readNavigationContext(): void {
-    this.route.queryParams.pipe(takeUntil(this.destroyed$)).subscribe(params => {
+    this.route.queryParams.pipe(takeUntil(this.destroyed$)).subscribe((params) => {
       if (params['student']) this.pendingStudentCampaignId = Number(params['student']);
       if (params['stage']) this.pendingStage = params['stage'] === 'M2' ? 'M2' : 'M1';
       if (params['tab'] === 'SUMMARY') this.pendingTab = 'SUMMARY';
@@ -281,7 +317,7 @@ export class RubricEvaluationComponent implements OnInit, OnDestroy {
 
   private openPendingGuidedStudentIfNeeded(): void {
     if (!this.pendingStudentCampaignId) return;
-    const found = this.allStudents.find(s => Number(s.id) === this.pendingStudentCampaignId);
+    const found = this.allStudents.find((s) => Number(s.id) === this.pendingStudentCampaignId);
     if (found) {
       this.selectStudent(found);
     }

@@ -6,14 +6,17 @@ import { CampaignResponse, PaginationRequest } from '../../../core/models/base.m
 import { CampaignService } from '../../../core/services/campaign.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { campaignAcademicYears, CAMPAIGN_SEMESTERS } from './campaign-management.options';
-import { CampaignManagementFormComponent, CampaignFormData } from './campaign-management-form/campaign-management-form.component';
+import {
+  CampaignManagementFormComponent,
+  CampaignFormData,
+} from './campaign-management-form/campaign-management-form.component';
 import { CampaignManagementUnlockFormComponent } from './campaign-management-unlock-form/campaign-management-unlock-form.component';
 
 @Component({
   standalone: false,
   selector: 'app-campaign-management',
   templateUrl: './campaign-management.component.html',
-  styleUrls: ['./campaign-management.component.scss']
+  styleUrls: ['./campaign-management.component.scss'],
 })
 export class CampaignManagementComponent implements OnInit, OnDestroy {
   private readonly destroyed$ = new Subject<void>();
@@ -43,7 +46,7 @@ export class CampaignManagementComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroyed$.next();
     this.destroyed$.complete();
-    this.modalRefs.forEach(modal => modal.destroy());
+    this.modalRefs.forEach((modal) => modal.destroy());
     this.modalRefs.clear();
   }
 
@@ -57,30 +60,36 @@ export class CampaignManagementComponent implements OnInit, OnDestroy {
     const request: PaginationRequest = {
       page: this.currentPage,
       limit: this.pageSize,
-      searchText: this.searchQuery ? this.searchQuery.trim() : undefined
+      searchText: this.searchQuery ? this.searchQuery.trim() : undefined,
     };
 
-    this.campaignService.getCampaigns(
-      request,
-      this.selectedStatus || undefined,
-      this.selectedAcademicYear || undefined
-    ).subscribe({
-      next: (pagination) => {
-        this.campaigns = pagination.data || [];
-        this.totalItems = pagination.total || 0;
-        this.currentPage = pagination.current_page || 1;
-        this.isLoading = false;
-      },
-      error: (err) => {
-        this.toastService.error(err?.message || 'Không thể tải danh sách đợt ĐATN');
-        this.isLoading = false;
-      }
-    });
+    this.campaignService
+      .getCampaigns(
+        request,
+        this.selectedStatus || undefined,
+        this.selectedAcademicYear || undefined
+      )
+      .subscribe({
+        next: (pagination) => {
+          this.campaigns = pagination.data || [];
+          this.totalItems = pagination.total || 0;
+          this.currentPage = pagination.current_page || 1;
+          this.isLoading = false;
+        },
+        error: (err) => {
+          this.toastService.error(err?.message || 'Không thể tải danh sách đợt ĐATN');
+          this.isLoading = false;
+        },
+      });
   }
 
   onAddOrUpdate(id: number | null = null, isCreated = id === null): void {
     if (this.modalRefs.size) return;
-    const modal = this.modalService.create<CampaignManagementFormComponent, CampaignFormData, ModalResult<CampaignResponse>>({
+    const modal = this.modalService.create<
+      CampaignManagementFormComponent,
+      CampaignFormData,
+      ModalResult<CampaignResponse>
+    >({
       nzTitle: '',
       nzContent: CampaignManagementFormComponent,
       nzViewContainerRef: this.viewContainerRef,
@@ -92,10 +101,13 @@ export class CampaignManagementComponent implements OnInit, OnDestroy {
       nzClosable: true,
       nzKeyboard: false,
       nzMaskClosable: false,
-      nzOnCancel: form => { form.closeModal(); return false; }
+      nzOnCancel: (form) => {
+        form.closeModal();
+        return false;
+      },
     });
     this.modalRefs.add(modal);
-    modal.afterClose.pipe(takeUntil(this.destroyed$)).subscribe(result => {
+    modal.afterClose.pipe(takeUntil(this.destroyed$)).subscribe((result) => {
       this.modalRefs.delete(modal);
       if (result?.Success) this.loadCampaigns();
     });
@@ -103,7 +115,11 @@ export class CampaignManagementComponent implements OnInit, OnDestroy {
 
   openUnlockModal(campaign: CampaignResponse): void {
     if (this.modalRefs.size) return;
-    const modal = this.modalService.create<CampaignManagementUnlockFormComponent, CampaignResponse, ModalResult>({
+    const modal = this.modalService.create<
+      CampaignManagementUnlockFormComponent,
+      CampaignResponse,
+      ModalResult
+    >({
       nzTitle: '',
       nzContent: CampaignManagementUnlockFormComponent,
       nzViewContainerRef: this.viewContainerRef,
@@ -115,10 +131,13 @@ export class CampaignManagementComponent implements OnInit, OnDestroy {
       nzClosable: true,
       nzKeyboard: false,
       nzMaskClosable: false,
-      nzOnCancel: form => { form.closeUnlockModal(); return false; }
+      nzOnCancel: (form) => {
+        form.closeUnlockModal();
+        return false;
+      },
     });
     this.modalRefs.add(modal);
-    modal.afterClose.pipe(takeUntil(this.destroyed$)).subscribe(result => {
+    modal.afterClose.pipe(takeUntil(this.destroyed$)).subscribe((result) => {
       this.modalRefs.delete(modal);
       if (result?.Success) this.loadCampaigns();
     });
@@ -131,7 +150,7 @@ export class CampaignManagementComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.toastService.error(err?.message || 'Đổi trạng thái thất bại');
-      }
+      },
     });
   }
 
@@ -140,7 +159,9 @@ export class CampaignManagementComponent implements OnInit, OnDestroy {
       this.toastService.error('Chỉ được xóa đợt ĐATN khi chưa có sinh viên nào trong đợt.');
       return;
     }
-    const confirmed = window.confirm(`Xóa đợt ĐATN "${campaign.name}"? Thao tác này không thể hoàn tác.`);
+    const confirmed = window.confirm(
+      `Xóa đợt ĐATN "${campaign.name}"? Thao tác này không thể hoàn tác.`
+    );
     if (!confirmed) {
       return;
     }
@@ -152,7 +173,7 @@ export class CampaignManagementComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.toastService.error(err?.message || 'Xóa đợt ĐATN thất bại');
-      }
+      },
     });
   }
 
@@ -176,8 +197,7 @@ export class CampaignManagementComponent implements OnInit, OnDestroy {
 
   getSemesterLabel(semester: number | null): string {
     if (!semester) return '—';
-    const found = this.semesters.find(s => s.value === semester);
+    const found = this.semesters.find((s) => s.value === semester);
     return found ? found.label : `HK${semester}`;
   }
-
 }

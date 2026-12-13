@@ -2,7 +2,11 @@ import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { NZ_MODAL_DATA, NzModalRef } from 'ng-zorro-antd/modal';
 import { Subscription } from 'rxjs';
 import { CampaignResponse } from '../../../../core/models/base.model';
-import { CampaignService, CampaignRequest, CampaignTimelinePreviewResponse } from '../../../../core/services/campaign.service';
+import {
+  CampaignService,
+  CampaignRequest,
+  CampaignTimelinePreviewResponse,
+} from '../../../../core/services/campaign.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { campaignAcademicYears, CAMPAIGN_SEMESTERS } from '../campaign-management.options';
 import { ModalResult } from '../../../../core/models/modal-result.model';
@@ -16,7 +20,7 @@ export interface CampaignFormData {
   standalone: false,
   selector: 'app-campaign-management-form',
   templateUrl: './campaign-management-form.component.html',
-  styleUrls: ['./campaign-management-form.component.scss']
+  styleUrls: ['./campaign-management-form.component.scss'],
 })
 export class CampaignManagementFormComponent implements OnInit, OnDestroy {
   isLoading = false;
@@ -51,7 +55,6 @@ export class CampaignManagementFormComponent implements OnInit, OnDestroy {
   private isApplyingTimelinePreview = false;
   private timelinePreviewSubscription?: Subscription;
 
-
   constructor(
     private toastService: ToastService,
     private campaignService: CampaignService,
@@ -72,12 +75,15 @@ export class CampaignManagementFormComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.loadError = false;
     this.campaignSubscription = this.campaignService.getById(this.data.id).subscribe({
-      next: campaign => { this.populateForm(campaign); this.isLoading = false; },
-      error: error => {
+      next: (campaign) => {
+        this.populateForm(campaign);
+        this.isLoading = false;
+      },
+      error: (error) => {
         this.isLoading = false;
         this.loadError = true;
         this.toastService.error(error?.message || 'Không thể tải thông tin đợt ĐATN');
-      }
+      },
     });
   }
 
@@ -102,14 +108,13 @@ export class CampaignManagementFormComponent implements OnInit, OnDestroy {
     this.formStartDate = campaign.start_date ? campaign.start_date.substring(0, 10) : '';
     this.formEndDate = campaign.end_date ? campaign.end_date.substring(0, 10) : '';
     this.formWeekCount = campaign.week_count || 10;
-    
+
     this.formM1StartDate = campaign.m1_start_date ? campaign.m1_start_date.substring(0, 10) : '';
     this.formM1Deadline = campaign.m1_deadline ? campaign.m1_deadline.substring(0, 10) : '';
     this.formM2StartDate = campaign.m2_start_date ? campaign.m2_start_date.substring(0, 10) : '';
     this.formM2Deadline = campaign.m2_deadline ? campaign.m2_deadline.substring(0, 10) : '';
     this.formM3StartDate = this.toDateInput(campaign.m3_start_date);
     this.formM3Deadline = this.toDateInput(campaign.m3_deadline);
-    
   }
 
   closeModal(): void {
@@ -128,7 +133,7 @@ export class CampaignManagementFormComponent implements OnInit, OnDestroy {
     this.formStartDate = '';
     this.formEndDate = '';
     this.formWeekCount = 10;
-    
+
     this.formM1StartDate = '';
     this.formM1Deadline = '';
     this.formM2StartDate = '';
@@ -214,25 +219,27 @@ export class CampaignManagementFormComponent implements OnInit, OnDestroy {
     }
 
     this.isTimelinePreviewLoading = true;
-    this.timelinePreviewSubscription = this.campaignService.previewTimeline({
-      start_date: this.formStartDate + 'T00:00:00',
-      end_date: this.formEndDate + 'T23:59:59',
-      week_count: this.formWeekCount
-    }).subscribe({
-      next: (timeline) => {
-        this.applyTimelinePreview(timeline);
-        this.isTimelinePreviewLoading = false;
-        if (showError) {
-          this.toastService.success('Đã tự động chia timeline các mốc M1, M2 theo tuần');
-        }
-      },
-      error: (err) => {
-        this.isTimelinePreviewLoading = false;
-        if (showError) {
-          this.toastService.error(err?.message || 'Không thể tự động chia timeline');
-        }
-      }
-    });
+    this.timelinePreviewSubscription = this.campaignService
+      .previewTimeline({
+        start_date: this.formStartDate + 'T00:00:00',
+        end_date: this.formEndDate + 'T23:59:59',
+        week_count: this.formWeekCount,
+      })
+      .subscribe({
+        next: (timeline) => {
+          this.applyTimelinePreview(timeline);
+          this.isTimelinePreviewLoading = false;
+          if (showError) {
+            this.toastService.success('Đã tự động chia timeline các mốc M1, M2 theo tuần');
+          }
+        },
+        error: (err) => {
+          this.isTimelinePreviewLoading = false;
+          if (showError) {
+            this.toastService.error(err?.message || 'Không thể tự động chia timeline');
+          }
+        },
+      });
   }
 
   private applyTimelinePreview(timeline: CampaignTimelinePreviewResponse): void {
@@ -295,32 +302,32 @@ export class CampaignManagementFormComponent implements OnInit, OnDestroy {
       m2_start_date: this.formM2StartDate ? this.formM2StartDate + 'T00:00:00' : undefined,
       m2_deadline: this.formM2Deadline ? this.formM2Deadline + 'T23:59:59' : undefined,
       m3_start_date: this.formM3StartDate ? this.formM3StartDate + 'T00:00:00' : undefined,
-      m3_deadline: this.formM3Deadline ? this.formM3Deadline + 'T23:59:59' : undefined
+      m3_deadline: this.formM3Deadline ? this.formM3Deadline + 'T23:59:59' : undefined,
     };
 
     this.isSaving = true;
 
     if (this.isEditMode && this.editingId) {
       this.campaignService.update(this.editingId, request).subscribe({
-        next: campaign => {
+        next: (campaign) => {
           this.isSaving = false;
           this.modalRef.destroy({ Success: true, data: campaign });
         },
         error: (err) => {
           this.toastService.error(err?.message || 'Cập nhật thất bại');
           this.isSaving = false;
-        }
+        },
       });
     } else {
       this.campaignService.create(request).subscribe({
-        next: campaign => {
+        next: (campaign) => {
           this.isSaving = false;
           this.modalRef.destroy({ Success: true, data: campaign });
         },
         error: (err) => {
           this.toastService.error(err?.message || 'Tạo mới thất bại');
           this.isSaving = false;
-        }
+        },
       });
     }
   }
@@ -331,5 +338,4 @@ export class CampaignManagementFormComponent implements OnInit, OnDestroy {
     if (parts.length !== 3) return dateStr;
     return `${parts[2]}/${parts[1]}/${parts[0]}`;
   }
-
 }

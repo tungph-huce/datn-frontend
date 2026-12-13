@@ -21,31 +21,71 @@ describe('DepartmentManagementComponent deletion', () => {
   let toast: jasmine.SpyObj<ToastService>;
   let modalService: jasmine.SpyObj<NzModalService>;
   const faculty: DepartmentResponse = {
-    id: 1, parent_id: null, parent_name: null, code: 'CNTT', name: 'Khoa Công nghệ thông tin',
-    status: 'ACTIVE', children_count: 1, created_at: ''
+    id: 1,
+    parent_id: null,
+    parent_name: null,
+    code: 'CNTT',
+    name: 'Khoa Công nghệ thông tin',
+    status: 'ACTIVE',
+    children_count: 1,
+    created_at: '',
   };
-  const otherFaculty: DepartmentResponse = { ...faculty, id: 2, code: 'XD', name: 'Khoa Xây dựng', children_count: 0 };
-  const sub: DepartmentResponse = { ...faculty, id: 3, parent_id: 1, code: 'CNPM', name: 'Công nghệ phần mềm', children_count: 0 };
-  function page(data: DepartmentResponse[], currentPage = 1, total = data.length): BasePagination<DepartmentResponse> {
-    return { data, current_page: currentPage, last_page: Math.max(1, Math.ceil(total / 20)), total };
+  const otherFaculty: DepartmentResponse = {
+    ...faculty,
+    id: 2,
+    code: 'XD',
+    name: 'Khoa Xây dựng',
+    children_count: 0,
+  };
+  const sub: DepartmentResponse = {
+    ...faculty,
+    id: 3,
+    parent_id: 1,
+    code: 'CNPM',
+    name: 'Công nghệ phần mềm',
+    children_count: 0,
+  };
+  function page(
+    data: DepartmentResponse[],
+    currentPage = 1,
+    total = data.length
+  ): BasePagination<DepartmentResponse> {
+    return {
+      data,
+      current_page: currentPage,
+      last_page: Math.max(1, Math.ceil(total / 20)),
+      total,
+    };
   }
 
   beforeEach(async () => {
     modalService = jasmine.createSpyObj('NzModalService', ['create']);
-    departments = jasmine.createSpyObj('DepartmentService', ['getDepartments', 'getChildren', 'delete']);
+    departments = jasmine.createSpyObj('DepartmentService', [
+      'getDepartments',
+      'getChildren',
+      'delete',
+    ]);
     departments.getDepartments.and.returnValue(of(page([faculty, otherFaculty])));
     departments.getChildren.and.returnValue(of([sub]));
     departments.delete.and.returnValue(of(void 0));
     toast = jasmine.createSpyObj('ToastService', ['success', 'error']);
     await TestBed.configureTestingModule({
       imports: [FormsModule],
-      declarations: [DepartmentManagementComponent, DepartmentManagementFormComponent, DepartmentTeacherFormComponent, DepartmentTeacherViewComponent, ModalContentComponent, ModalComponent, PaginationComponent],
+      declarations: [
+        DepartmentManagementComponent,
+        DepartmentManagementFormComponent,
+        DepartmentTeacherFormComponent,
+        DepartmentTeacherViewComponent,
+        ModalContentComponent,
+        ModalComponent,
+        PaginationComponent,
+      ],
       providers: [
         { provide: NzModalService, useValue: modalService },
         { provide: DepartmentService, useValue: departments },
         { provide: ToastService, useValue: toast },
-        { provide: UserService, useValue: {} }
-      ]
+        { provide: UserService, useValue: {} },
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(DepartmentManagementComponent);
     component = fixture.componentInstance;
@@ -53,14 +93,17 @@ describe('DepartmentManagementComponent deletion', () => {
   });
 
   function clickDelete(title: string): void {
-    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(`button[title="${title}"]`)!;
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      `button[title="${title}"]`
+    )!;
     button.click();
     fixture.detectChanges();
   }
 
   function modalButton(text: string): HTMLButtonElement {
-    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('app-modal button'))
-      .find(button => button.textContent?.trim() === text)!;
+    return Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('app-modal button')
+    ).find((button) => button.textContent?.trim() === text)!;
   }
 
   it('opens faculty and sub-department confirmations and cancels without deleting or changing selection', () => {
@@ -87,7 +130,9 @@ describe('DepartmentManagementComponent deletion', () => {
   it('deletes only after confirmation and refreshes sub-departments and faculty counts', () => {
     clickDelete('Xóa Bộ môn');
     departments.getChildren.and.returnValue(of([]));
-    departments.getDepartments.and.returnValue(of(page([{ ...faculty, children_count: 0 }, otherFaculty])));
+    departments.getDepartments.and.returnValue(
+      of(page([{ ...faculty, children_count: 0 }, otherFaculty]))
+    );
     modalButton('Xác nhận xóa').click();
     fixture.detectChanges();
     expect(departments.delete).toHaveBeenCalledOnceWith(sub.id);
@@ -175,11 +220,18 @@ describe('DepartmentManagementComponent deletion', () => {
   });
   it('creates department forms with context and refreshes only after a successful result', () => {
     const afterClose = new Subject<any>();
-    modalService.create.and.returnValue({ afterClose, destroy: jasmine.createSpy('destroy') } as any);
+    modalService.create.and.returnValue({
+      afterClose,
+      destroy: jasmine.createSpy('destroy'),
+    } as any);
     component.openCreateSubModal();
     const options = modalService.create.calls.mostRecent().args[0];
     expect(options.nzContent).toBe(DepartmentManagementFormComponent);
-    expect(options.nzData).toEqual({ department: null, selectedFaculty: faculty, modalType: 'sub' });
+    expect(options.nzData).toEqual({
+      department: null,
+      selectedFaculty: faculty,
+      modalType: 'sub',
+    });
     expect(options.nzViewContainerRef).toBeDefined();
     const loads = departments.getDepartments.calls.count();
     afterClose.next(undefined);

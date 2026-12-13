@@ -6,9 +6,27 @@ import { HttpParams } from '@angular/common/http';
 
 export interface FinalResultResponse {
   primary_gvhd_id?: number | null;
-  m2_reviewer_id?: number; m2_gvhd_weight?: number; m2_reviewer_weight?: number; m2_evaluations?: any[];
-  m3_score?: number | null; m3_locked?: boolean;
-  clo_outcomes?: Array<{ code: string; score: number | null; rawScore: number | null; achieved: boolean; required: boolean; description: string; m1: number | null; m2: number | null; alphaWeight: number; m1Weight: number; m2Weight: number; m3?: number | null; m3Weight?: number }>;
+  m2_reviewer_id?: number;
+  m2_gvhd_weight?: number;
+  m2_reviewer_weight?: number;
+  m2_evaluations?: any[];
+  m3_score?: number | null;
+  m3_locked?: boolean;
+  clo_outcomes?: Array<{
+    code: string;
+    score: number | null;
+    rawScore: number | null;
+    achieved: boolean;
+    required: boolean;
+    description: string;
+    m1: number | null;
+    m2: number | null;
+    alphaWeight: number;
+    m1Weight: number;
+    m2Weight: number;
+    m3?: number | null;
+    m3Weight?: number;
+  }>;
   id?: number;
   student_campaign_id: number;
   student_code: string;
@@ -33,14 +51,20 @@ export interface FinalResultResponse {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class FinalResultService {
-
   constructor(private apiService: ApiService) {}
 
-  approveFinalResult(studentCampaignId: number, integrity: boolean, evidence: boolean): Observable<any> {
-    return this.apiService.patch<any>(`/base/final-results/${studentCampaignId}/approve`, { integrity_confirmed: integrity, evidence_confirmed: evidence });
+  approveFinalResult(
+    studentCampaignId: number,
+    integrity: boolean,
+    evidence: boolean
+  ): Observable<any> {
+    return this.apiService.patch<any>(`/base/final-results/${studentCampaignId}/approve`, {
+      integrity_confirmed: integrity,
+      evidence_confirmed: evidence,
+    });
   }
 
   lockFinalResultStage(
@@ -55,7 +79,9 @@ export class FinalResultService {
   }
 
   getFinalResultsByCampaign(departmentCampaignId: number): Observable<FinalResultResponse[]> {
-    return this.apiService.get<FinalResultResponse[]>(`/base/final-results?department_campaign_id=${departmentCampaignId}`);
+    return this.apiService.get<FinalResultResponse[]>(
+      `/base/final-results?department_campaign_id=${departmentCampaignId}`
+    );
   }
 
   getMyStudentFinalResults(campaignId?: number | null): Observable<FinalResultResponse[]> {

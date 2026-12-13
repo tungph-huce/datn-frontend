@@ -1,31 +1,86 @@
 <div class="mx-auto max-w-7xl space-y-5">
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <div><h1 class="text-2xl font-bold text-slate-900">Báo cáo ĐATN của sinh viên</h1><p class="mt-1 text-sm text-slate-500">Xem tệp, nhận xét và phản hồi từng lần nộp của sinh viên phụ trách.</p></div>
-    <button type="button" (click)="load()" [disabled]="isProcessing || isLoading" class="rounded-lg border px-4 py-2 text-sm text-[#00429D]">Tải lại danh sách</button>
+    <div
+      ><h1 class="text-2xl font-bold text-slate-900">Báo cáo ĐATN của sinh viên</h1
+      ><p class="mt-1 text-sm text-slate-500"
+        >Xem tệp, nhận xét và phản hồi từng lần nộp của sinh viên phụ trách.</p
+      ></div
+    >
+    <button
+      type="button"
+      (click)="load()"
+      [disabled]="isProcessing || isLoading"
+      class="rounded-lg border px-4 py-2 text-sm text-[#00429D]"
+      >Tải lại danh sách</button
+    >
   </div>
   <p *ngIf="isLoading" class="p-8 text-center text-slate-500">Đang tải báo cáo...</p>
-  <div *ngIf="loadError" role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">Không thể tải danh sách báo cáo. Vui lòng thử lại.</div>
+  <div
+    *ngIf="loadError"
+    role="alert"
+    class="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
+    >Không thể tải danh sách báo cáo. Vui lòng thử lại.</div
+  >
   <div *ngIf="!isLoading && !loadError" class="grid gap-5 lg:grid-cols-5">
     <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 lg:col-span-2">
       <div class="flex flex-wrap gap-2">
-        <select aria-label="Trạng thái báo cáo" [(ngModel)]="status" (ngModelChange)="applyFilters()" class="rounded-lg border p-2 text-sm">
-          <option value="PENDING">Chờ xem xét</option><option value="REVISION_REQUIRED">Cần chỉnh sửa</option><option value="APPROVED">Đã xác nhận</option><option value="ALL">Tất cả lần nộp</option>
+        <select
+          aria-label="Trạng thái báo cáo"
+          [(ngModel)]="status"
+          (ngModelChange)="applyFilters()"
+          class="rounded-lg border p-2 text-sm"
+        >
+          <option value="PENDING">Chờ xem xét</option
+          ><option value="REVISION_REQUIRED">Cần chỉnh sửa</option
+          ><option value="APPROVED">Đã xác nhận</option
+          ><option value="ALL">Tất cả lần nộp</option>
         </select>
-        <input aria-label="Tìm báo cáo" [(ngModel)]="query" (ngModelChange)="applyFilters()" placeholder="Tên, MSSV, đợt hoặc đề tài" class="min-w-0 flex-1 rounded-lg border p-2 text-sm">
+        <input
+          aria-label="Tìm báo cáo"
+          [(ngModel)]="query"
+          (ngModelChange)="applyFilters()"
+          placeholder="Tên, MSSV, đợt hoặc đề tài"
+          class="min-w-0 flex-1 rounded-lg border p-2 text-sm"
+        />
       </div>
       <p class="text-xs text-slate-500">{{ filtered.length }} lần nộp</p>
-      <p *ngIf="!filtered.length" class="py-6 text-center text-sm text-slate-500">Không có báo cáo phù hợp.</p>
-      <button *ngFor="let row of filtered" type="button" (click)="select(row)" [disabled]="isProcessing"
+      <p *ngIf="!filtered.length" class="py-6 text-center text-sm text-slate-500"
+        >Không có báo cáo phù hợp.</p
+      >
+      <button
+        *ngFor="let row of filtered"
+        type="button"
+        (click)="select(row)"
+        [disabled]="isProcessing"
         class="w-full rounded-lg border p-3 text-left transition-colors hover:border-blue-400"
-        [ngClass]="selected?.submission?.id === row.submission.id ? 'border-blue-500 bg-blue-50' : 'border-slate-200'">
-        <p class="font-semibold text-slate-900">{{ row.full_name }} <span class="text-xs font-normal text-slate-500">{{ row.student_code }}</span></p>
+        [ngClass]="selected?.submission?.id === row.submission.id ? 'border-blue-500 bg-blue-50' : 'border-slate-200'"
+      >
+        <p class="font-semibold text-slate-900"
+          >{{ row.full_name }}
+          <span class="text-xs font-normal text-slate-500">{{ row.student_code }}</span></p
+        >
         <p class="mt-1 text-sm text-slate-600">{{ row.thesis_title || 'Chưa có tên đề tài' }}</p>
-        <p class="mt-2 text-xs text-slate-500">{{ row.campaign_name }} · Lần {{ row.submission.revision }} · {{ row.submission.files.length }} tệp</p>
-        <p class="mt-1 text-xs font-medium text-[#00429D]">{{ statusLabel(row.submission.review_status) }}</p>
+        <p class="mt-2 text-xs text-slate-500"
+          >{{ row.campaign_name }} · Lần {{ row.submission.revision }} ·
+          {{ row.submission.files.length }} tệp</p
+        >
+        <p
+          class="mt-1 text-xs font-medium text-[#00429D]"
+          >{{ statusLabel(row.submission.review_status) }}</p
+        >
       </button>
     </section>
-    <app-report-reviews-view *ngIf="selected" class="lg:col-span-3 min-w-0" [row]="selected" [history]="history" [isProcessing]="isProcessing"
-      (select)="select($event)" (processingChange)="isProcessing=$event" (reviewed)="onReviewed($event)" (reload)="load()">
+    <app-report-reviews-view
+      *ngIf="selected"
+      class="lg:col-span-3 min-w-0"
+      [row]="selected"
+      [history]="history"
+      [isProcessing]="isProcessing"
+      (select)="select($event)"
+      (processingChange)="isProcessing=$event"
+      (reviewed)="onReviewed($event)"
+      (reload)="load()"
+    >
     </app-report-reviews-view>
   </div>
 </div>

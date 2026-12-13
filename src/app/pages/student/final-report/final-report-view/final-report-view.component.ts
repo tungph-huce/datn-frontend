@@ -6,7 +6,7 @@ import { reportReviewLabel } from '../../../../core/utils/report-review';
   standalone: false,
   selector: 'app-final-report-view',
   templateUrl: './final-report-view.component.html',
-  styleUrls: ['./final-report-view.component.scss']
+  styleUrls: ['./final-report-view.component.scss'],
 })
 export class FinalReportViewComponent {
   @Input() submissions: ReportSubmissionResponse[] = [];
@@ -17,5 +17,7 @@ export class FinalReportViewComponent {
   @Input() refreshDisabled = false;
   @Output() refresh = new EventEmitter<void>();
   readonly reviewLabel = reportReviewLabel;
-  get latestSubmission(): ReportSubmissionResponse | null { return this.submissions[0] || null; }
+  get latestSubmission(): ReportSubmissionResponse | null {
+    return this.submissions[0] || null;
+  }
 }

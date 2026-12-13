@@ -11,7 +11,7 @@ import { CouncilScoringFormComponent } from './council-scoring-form/council-scor
   standalone: true,
   imports: [CommonModule, FormsModule, CouncilScoringFormComponent],
   templateUrl: './council-scoring.component.html',
-  styleUrls: ['./council-scoring.component.scss']
+  styleUrls: ['./council-scoring.component.scss'],
 })
 export class CouncilScoringComponent implements OnInit {
   councils: any[] = [];
@@ -20,19 +20,33 @@ export class CouncilScoringComponent implements OnInit {
   student: any = null;
   assessmentStage: 'M2' | 'M3' = 'M3';
   isSaving = false;
-  get council(): any { return this.councils.find(council => council.id === this.councilId); }
-  get myRole(): string | undefined {
-    return this.council?.members?.find((member: any) => member.user_id === this.auth.getCurrentUser()?.userId)?.role;
+  get council(): any {
+    return this.councils.find((council) => council.id === this.councilId);
   }
-  constructor(private api: ApiService, private auth: AuthService, private toast: ToastService) {}
+  get myRole(): string | undefined {
+    return this.council?.members?.find(
+      (member: any) => member.user_id === this.auth.getCurrentUser()?.userId
+    )?.role;
+  }
+  constructor(
+    private api: ApiService,
+    private auth: AuthService,
+    private toast: ToastService
+  ) {}
   error = (error: any) => this.toast.error(error.message || 'Không thực hiện được thao tác.');
   ngOnInit(): void {
-    this.api.get<any[]>('/base/councils').subscribe({ next: councils => this.councils = councils, error: this.error });
+    this.api
+      .get<any[]>('/base/councils')
+      .subscribe({ next: (councils) => (this.councils = councils), error: this.error });
   }
   loadStudents(): void {
     if (this.isSaving) return;
     this.student = null;
-    this.api.get<any[]>(`/base/councils/${this.councilId}/students`).subscribe({ next: students => this.students = students, error: this.error });
+    this.api
+      .get<any[]>(`/base/councils/${this.councilId}/students`)
+      .subscribe({ next: (students) => (this.students = students), error: this.error });
   }
-  select(student: any): void { if (!this.isSaving) this.student = student; }
+  select(student: any): void {
+    if (!this.isSaving) this.student = student;
+  }
 }

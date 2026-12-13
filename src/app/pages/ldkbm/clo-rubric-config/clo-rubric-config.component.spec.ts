@@ -21,10 +21,9 @@ describe('CloRubricConfigComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [FormsModule, HttpClientTestingModule, RouterTestingModule],
-      declarations: [ CloRubricConfigComponent ],
-      schemas: [CUSTOM_ELEMENTS_SCHEMA]
-    })
-    .compileComponents();
+      declarations: [CloRubricConfigComponent],
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+    }).compileComponents();
 
     spyOn(TestBed.inject(TrainingProgramService), 'getAll').and.returnValue(of([]));
     spyOn(TestBed.inject(CampaignService), 'getCampaignOptions').and.returnValue(of([]));
@@ -37,7 +36,9 @@ describe('CloRubricConfigComponent', () => {
   });
 
   async function enterWeight(label: string, value: number | null): Promise<HTMLInputElement> {
-    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      `input[aria-label="${label}"]`
+    )!;
     input.value = value === null ? '' : String(value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
     fixture.detectChanges();
@@ -47,8 +48,9 @@ describe('CloRubricConfigComponent', () => {
   }
 
   function saveButton(): HTMLButtonElement {
-    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'))
-      .find(button => button.textContent?.includes('Lưu bộ CLO mới'))!;
+    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find(
+      (button) => button.textContent?.includes('Lưu bộ CLO mới')
+    )!;
   }
 
   it('should create', () => {
@@ -57,27 +59,47 @@ describe('CloRubricConfigComponent', () => {
 
   describe('managed department options', () => {
     const faculty: DepartmentResponse = {
-      id: 1, parent_id: null, parent_name: null, code: 'PM', name: 'Khoa Phần mềm',
-      status: 'ACTIVE', children_count: 2, created_at: ''
+      id: 1,
+      parent_id: null,
+      parent_name: null,
+      code: 'PM',
+      name: 'Khoa Phần mềm',
+      status: 'ACTIVE',
+      children_count: 2,
+      created_at: '',
     };
     const software: DepartmentResponse = {
-      ...faculty, id: 2, parent_id: 1, code: 'CNPM', name: 'Bộ môn Công nghệ phần mềm', children_count: 0
+      ...faculty,
+      id: 2,
+      parent_id: 1,
+      code: 'CNPM',
+      name: 'Bộ môn Công nghệ phần mềm',
+      children_count: 0,
     };
     const computerScience: DepartmentResponse = {
-      ...software, id: 3, code: 'KHMT', name: 'Khoa học Máy tính'
+      ...software,
+      id: 3,
+      code: 'KHMT',
+      name: 'Khoa học Máy tính',
     };
     let departmentService: DepartmentService;
     let majors: jasmine.Spy;
     let config: jasmine.Spy;
 
     beforeEach(() => {
-      (TestBed.inject(AuthService).getCurrentUser as jasmine.Spy).and.returnValue({ departmentId: 1 } as UserInfo);
+      (TestBed.inject(AuthService).getCurrentUser as jasmine.Spy).and.returnValue({
+        departmentId: 1,
+      } as UserInfo);
       departmentService = TestBed.inject(DepartmentService);
       spyOn(departmentService, 'getById').and.returnValue(of(faculty));
       spyOn(departmentService, 'getChildren').and.returnValue(of([software, computerScience]));
       majors = spyOn(TestBed.inject(ApiService), 'get').and.returnValue(of([]));
-      (TestBed.inject(CampaignService).getCampaignOptions as jasmine.Spy).and.returnValue(of([{ id: 10 }]));
-      config = spyOn(TestBed.inject(DepartmentCampaignService), 'findOrCreate').and.returnValue(of({ id: 20 } as any));
+      (TestBed.inject(CampaignService).getCampaignOptions as jasmine.Spy).and.returnValue(
+        of([{ id: 10 }])
+      );
+      config = spyOn(TestBed.inject(DepartmentCampaignService), 'findOrCreate').and.returnValue(
+        of({ id: 20 } as any)
+      );
       spyOn(component, 'loadCloSets').and.stub();
       spyOn(component, 'loadCloConfigs').and.stub();
     });
@@ -89,8 +111,9 @@ describe('CloRubricConfigComponent', () => {
       fixture.detectChanges();
       const select: HTMLSelectElement = fixture.nativeElement.querySelector('select');
 
-      expect(Array.from(select.options).map(option => option.textContent)).toEqual([
-        'Bộ môn Công nghệ phần mềm', 'Khoa học Máy tính'
+      expect(Array.from(select.options).map((option) => option.textContent)).toEqual([
+        'Bộ môn Công nghệ phần mềm',
+        'Khoa học Máy tính',
       ]);
       expect(component.departmentId).toBe(2);
       expect(config).toHaveBeenCalledOnceWith(10, 2);
@@ -98,7 +121,9 @@ describe('CloRubricConfigComponent', () => {
     });
 
     it('uses the account department itself when it is already a child department', () => {
-      (TestBed.inject(AuthService).getCurrentUser as jasmine.Spy).and.returnValue({ departmentId: 2 } as UserInfo);
+      (TestBed.inject(AuthService).getCurrentUser as jasmine.Spy).and.returnValue({
+        departmentId: 2,
+      } as UserInfo);
       (departmentService.getById as jasmine.Spy).and.returnValue(of(software));
       component.ngOnInit();
 
@@ -137,7 +162,9 @@ describe('CloRubricConfigComponent', () => {
 
     it('waits for campaign options if the child departments arrive first', () => {
       const campaigns = new Subject<CampaignResponse[]>();
-      (TestBed.inject(CampaignService).getCampaignOptions as jasmine.Spy).and.returnValue(campaigns);
+      (TestBed.inject(CampaignService).getCampaignOptions as jasmine.Spy).and.returnValue(
+        campaigns
+      );
       component.ngOnInit();
 
       expect(component.departmentId).toBe(2);
@@ -163,7 +190,11 @@ describe('CloRubricConfigComponent', () => {
   });
 
   it('keeps all shared weight fields read-only at 20/30/50', async () => {
-    for (const [stage, expected] of [[1, 20], [2, 30], [3, 50]]) {
+    for (const [stage, expected] of [
+      [1, 20],
+      [2, 30],
+      [3, 50],
+    ]) {
       const input = await enterWeight(`Trọng số M${stage} chung`, 0);
       expect(input.readOnly).toBeTrue();
       expect(input.value).toBe(String(expected));
@@ -180,21 +211,34 @@ describe('CloRubricConfigComponent', () => {
     for (const stage of [1, 2, 3]) {
       expect((await enterWeight(`Trọng số M${stage} CLO1`, 100)).readOnly).toBeTrue();
     }
-    expect(component.clos.every(clo => clo.m1_weight === 20 && clo.m2_weight === 30 && clo.m3_weight === 50)).toBeTrue();
+    expect(
+      component.clos.every(
+        (clo) => clo.m1_weight === 20 && clo.m2_weight === 30 && clo.m3_weight === 50
+      )
+    ).toBeTrue();
   });
 
   it('copies legacy content into a canonical draft and warns without mutating the original', () => {
     component.departmentCampaignId = 1;
     const original = component.createEmptyClo(1);
-    original.m1_weight = 40; original.m2_weight = 60; original.m3_weight = 0;
+    original.m1_weight = 40;
+    original.m2_weight = 60;
+    original.m3_weight = 0;
     original.description = 'Nội dung hiện có';
     original.rubrics[0].description = 'Tiêu chí hiện có';
-    spyOn(TestBed.inject(DepartmentCampaignService), 'getCloConfigs').and.returnValue(of([original]));
+    spyOn(TestBed.inject(DepartmentCampaignService), 'getCloConfigs').and.returnValue(
+      of([original])
+    );
     component.loadCloConfigs();
     expect(component.hasNonStandardWeights).toBeTrue();
-    expect(component.clos[0]).toEqual(jasmine.objectContaining({
-      m1_weight: 20, m2_weight: 30, m3_weight: 50, description: original.description
-    }));
+    expect(component.clos[0]).toEqual(
+      jasmine.objectContaining({
+        m1_weight: 20,
+        m2_weight: 30,
+        m3_weight: 50,
+        description: original.description,
+      })
+    );
     expect(component.clos[0].rubrics[0].description).toBe('Tiêu chí hiện có');
     expect(original.m3_weight).toBe(0);
     expect(component.clos[0].rubrics).not.toBe(original.rubrics);
@@ -204,13 +248,24 @@ describe('CloRubricConfigComponent', () => {
     component.departmentCampaignId = 1;
     component.majorId = 2;
     component.programId = 3;
-    component.programs = [{ id: 3, code: 'STANDARD', name: 'Chuẩn', description: '', grading_type: 'STANDARD', in_use: false }];
+    component.programs = [
+      {
+        id: 3,
+        code: 'STANDARD',
+        name: 'Chuẩn',
+        description: '',
+        grading_type: 'STANDARD',
+        in_use: false,
+      },
+    ];
     component.newCloSetName = 'Bộ CLO';
     component.cloCount = 1;
     component.defineCloCount();
     spyOn(component, 'loadCloSets').and.stub();
     spyOn(component, 'loadCloConfigs').and.stub();
-    return spyOn(TestBed.inject(DepartmentCampaignService), 'saveCloConfigs').and.returnValue(of([]));
+    return spyOn(TestBed.inject(DepartmentCampaignService), 'saveCloConfigs').and.returnValue(
+      of([])
+    );
   }
 
   it('sends canonical shared and individual weights when saving', async () => {
@@ -219,19 +274,26 @@ describe('CloRubricConfigComponent', () => {
     await fixture.whenStable();
     expect(saveButton().disabled).toBeFalse();
     saveButton().click();
-    expect(save).toHaveBeenCalledOnceWith(jasmine.objectContaining({
-      m1_weight: 20, m2_weight: 30, m3_weight: 50,
-      clos: [jasmine.objectContaining({ m1_weight: 20, m2_weight: 30, m3_weight: 50 })]
-    }));
+    expect(save).toHaveBeenCalledOnceWith(
+      jasmine.objectContaining({
+        m1_weight: 20,
+        m2_weight: 30,
+        m3_weight: 50,
+        clos: [jasmine.objectContaining({ m1_weight: 20, m2_weight: 30, m3_weight: 50 })],
+      })
+    );
   });
 
   it('rejects tampered ratios even when their total remains 100', () => {
     const save = prepareSave();
-    component.m2Weight = 20; component.m3Weight = 60;
+    component.m2Weight = 20;
+    component.m3Weight = 60;
     component.saveConfigs();
     expect(save).not.toHaveBeenCalled();
-    component.m2Weight = 30; component.m3Weight = 50;
-    component.clos[0].m2_weight = 20; component.clos[0].m3_weight = 60;
+    component.m2Weight = 30;
+    component.m3Weight = 50;
+    component.clos[0].m2_weight = 20;
+    component.clos[0].m3_weight = 60;
     component.saveConfigs();
     expect(save).not.toHaveBeenCalled();
     expect(component.areCloStageWeightsValid).toBeFalse();
@@ -258,7 +320,9 @@ describe('CloRubricConfigComponent', () => {
     const description = root.querySelector<HTMLTextAreaElement>('#clo-description-0')!;
     description.value = 'Vận dụng kiến thức chuyên ngành để giải quyết vấn đề.';
     description.dispatchEvent(new Event('input', { bubbles: true }));
-    const rubric = root.querySelector<HTMLTextAreaElement>('textarea[aria-label="Tiêu chí mức 0 của CLO1"]')!;
+    const rubric = root.querySelector<HTMLTextAreaElement>(
+      'textarea[aria-label="Tiêu chí mức 0 của CLO1"]'
+    )!;
     rubric.value = 'Tiêu chí CLO1 đã nhập';
     rubric.dispatchEvent(new Event('input', { bubbles: true }));
     await enterWeight('Trọng số M3 CLO1', 60);
@@ -271,7 +335,9 @@ describe('CloRubricConfigComponent', () => {
     expect(root.querySelector('#clo-detail-heading')!.textContent).toContain('CLO2');
     expect(navigation[1].getAttribute('aria-pressed')).toBe('true');
     expect(root.querySelector('input[aria-label="Trọng số M3 CLO1"]')).toBeNull();
-    expect(root.querySelector<HTMLInputElement>('input[aria-label="Trọng số M3 CLO2"]')!.value).toBe('50');
+    expect(
+      root.querySelector<HTMLInputElement>('input[aria-label="Trọng số M3 CLO2"]')!.value
+    ).toBe('50');
     const secondDescription = root.querySelector<HTMLTextAreaElement>('#clo-description-1')!;
     secondDescription.value = 'Nội dung riêng của CLO2';
     secondDescription.dispatchEvent(new Event('input', { bubbles: true }));
@@ -283,9 +349,16 @@ describe('CloRubricConfigComponent', () => {
     expect(navigation[0].getAttribute('aria-pressed')).toBe('true');
     expect(component.clos[0].description).toBe(description.value);
     expect(component.clos[1].description).toBe('Nội dung riêng của CLO2');
-    expect(root.querySelector<HTMLTextAreaElement>('#clo-description-0')!.value).toBe(description.value);
-    expect(root.querySelector<HTMLTextAreaElement>('textarea[aria-label="Tiêu chí mức 0 của CLO1"]')!.value).toBe('Tiêu chí CLO1 đã nhập');
-    expect(root.querySelector<HTMLInputElement>('input[aria-label="Trọng số M3 CLO1"]')!.value).toBe('50');
+    expect(root.querySelector<HTMLTextAreaElement>('#clo-description-0')!.value).toBe(
+      description.value
+    );
+    expect(
+      root.querySelector<HTMLTextAreaElement>('textarea[aria-label="Tiêu chí mức 0 của CLO1"]')!
+        .value
+    ).toBe('Tiêu chí CLO1 đã nhập');
+    expect(
+      root.querySelector<HTMLInputElement>('input[aria-label="Trọng số M3 CLO1"]')!.value
+    ).toBe('50');
   });
 
   it('redistributes Alpha from the toolbar after adding a CLO without changing rubric content or stage weights', async () => {
@@ -295,25 +368,38 @@ describe('CloRubricConfigComponent', () => {
     component.clos[0].rubrics[0].description = 'Tiêu chí đã soạn';
     fixture.detectChanges();
     await fixture.whenStable();
-    const buttonWithText = (text: string): HTMLButtonElement => Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button')
-    ).find(button => button.textContent?.includes(text))!;
+    const buttonWithText = (text: string): HTMLButtonElement =>
+      Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button')
+      ).find((button) => button.textContent?.includes(text))!;
     buttonWithText('Thêm CLO').click();
     fixture.detectChanges();
     expect(component.clos.length).toBe(4);
-    expect(fixture.nativeElement.querySelector('#clo-detail-heading').textContent).toContain('CLO4');
-    expect(fixture.nativeElement.querySelectorAll('button.clo-list-item[aria-pressed="true"]').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('#clo-detail-heading').textContent).toContain(
+      'CLO4'
+    );
+    expect(
+      fixture.nativeElement.querySelectorAll('button.clo-list-item[aria-pressed="true"]').length
+    ).toBe(1);
     component.clos[0].alpha_weight = 0;
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('footer').textContent).toContain('Điều chỉnh tổng Alpha');
+    expect(fixture.nativeElement.querySelector('footer').textContent).toContain(
+      'Điều chỉnh tổng Alpha'
+    );
     buttonWithText('Chia đều Alpha').click();
     fixture.detectChanges();
-    expect(component.clos.map(clo => clo.alpha_weight)).toEqual([25, 25, 25, 25]);
+    expect(component.clos.map((clo) => clo.alpha_weight)).toEqual([25, 25, 25, 25]);
     expect(component.clos[0].description).toBe('Chuẩn đầu ra đã soạn');
     expect(component.clos[0].rubrics[0].description).toBe('Tiêu chí đã soạn');
-    expect(component.clos.every(clo => clo.m1_weight === 20 && clo.m2_weight === 30 && clo.m3_weight === 50)).toBeTrue();
+    expect(
+      component.clos.every(
+        (clo) => clo.m1_weight === 20 && clo.m2_weight === 30 && clo.m3_weight === 50
+      )
+    ).toBeTrue();
     expect(component.isAlphaWeightValid).toBeTrue();
-    expect(fixture.nativeElement.querySelector('footer').textContent).toContain('Chọn chương trình đào tạo');
+    expect(fixture.nativeElement.querySelector('footer').textContent).toContain(
+      'Chọn chương trình đào tạo'
+    );
   });
 
   it('accepts the distributed Alpha total for every supported CLO count despite floating point rounding', () => {
@@ -347,7 +433,9 @@ describe('CloRubricConfigComponent', () => {
     expect(component.selectedClo).toBeNull();
     expect(root.querySelector('#clo-detail-panel')).toBeNull();
     expect(root.textContent).toContain('Danh sách CLO đang trống');
-    Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find(button => button.textContent?.trim() === 'Thêm CLO')!.click();
+    Array.from(root.querySelectorAll<HTMLButtonElement>('button'))
+      .find((button) => button.textContent?.trim() === 'Thêm CLO')!
+      .click();
     fixture.detectChanges();
     await fixture.whenStable();
     expect(component.selectedClo?.clo_code).toBe('CLO1');
@@ -363,6 +451,8 @@ describe('CloRubricConfigComponent', () => {
     fixture.detectChanges();
     expect(component.selectedClo).toBe(selected);
     expect(component.selectedCloIndex).toBe(1);
-    expect(fixture.nativeElement.querySelector('#clo-detail-heading').textContent).toContain('CLO3');
+    expect(fixture.nativeElement.querySelector('#clo-detail-heading').textContent).toContain(
+      'CLO3'
+    );
   });
 });

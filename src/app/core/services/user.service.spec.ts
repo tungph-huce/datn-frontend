@@ -13,8 +13,10 @@ describe('UserService account filters', () => {
   afterEach(() => http.verify());
 
   it('sends the student group together with search and pagination', () => {
-    service.getUsers({ page: 2, limit: 10, searchText: '00000168' }, 'STUDENT', undefined, 'STUDENT').subscribe();
-    const request = http.expectOne(req => req.url.endsWith('/base/users'));
+    service
+      .getUsers({ page: 2, limit: 10, searchText: '00000168' }, 'STUDENT', undefined, 'STUDENT')
+      .subscribe();
+    const request = http.expectOne((req) => req.url.endsWith('/base/users'));
     expect(request.request.params.get('accountType')).toBe('STUDENT');
     expect(request.request.params.get('role')).toBe('STUDENT');
     expect(request.request.params.get('page')).toBe('2');
@@ -24,7 +26,7 @@ describe('UserService account filters', () => {
 
   it('requests all staff roles within the staff group', () => {
     service.getUsers({ page: 1, limit: 10 }, undefined, 7, 'STAFF').subscribe();
-    const request = http.expectOne(req => req.url.endsWith('/base/users'));
+    const request = http.expectOne((req) => req.url.endsWith('/base/users'));
     expect(request.request.params.get('accountType')).toBe('STAFF');
     expect(request.request.params.has('role')).toBeFalse();
     expect(request.request.params.get('departmentId')).toBe('7');
@@ -33,7 +35,7 @@ describe('UserService account filters', () => {
 
   it('preserves existing teacher lookups without adding a group filter', () => {
     service.getUsers({ page: 1, limit: 1000 }, 'GVHD').subscribe();
-    const request = http.expectOne(req => req.url.endsWith('/base/users'));
+    const request = http.expectOne((req) => req.url.endsWith('/base/users'));
     expect(request.request.params.get('role')).toBe('GVHD');
     expect(request.request.params.has('accountType')).toBeFalse();
     request.flush({ status: 1, payload: { data: [], total: 0 } });

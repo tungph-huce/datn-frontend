@@ -6,7 +6,10 @@ import { OverlayContainer } from '@angular/cdk/overlay';
 import { NzModalModule, NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
 import { of, Subject, throwError } from 'rxjs';
 import { CampaignResponse } from '../../../core/models/base.model';
-import { CampaignService, CampaignTimelinePreviewResponse } from '../../../core/services/campaign.service';
+import {
+  CampaignService,
+  CampaignTimelinePreviewResponse,
+} from '../../../core/services/campaign.service';
 import { EvaluationService } from '../../../core/services/evaluation.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ModalContentComponent } from '../../../shared/components/modal-content/modal-content.component';
@@ -22,21 +25,42 @@ describe('CampaignManagementComponent dynamic modals', () => {
   let overlay: OverlayContainer;
 
   beforeEach(async () => {
-    campaigns = jasmine.createSpyObj('CampaignService', ['getCampaigns', 'getById', 'previewTimeline', 'create', 'update']);
+    campaigns = jasmine.createSpyObj('CampaignService', [
+      'getCampaigns',
+      'getById',
+      'previewTimeline',
+      'create',
+      'update',
+    ]);
     campaigns.getCampaigns.and.returnValue(of({ data: [], total: 0, current_page: 1 } as any));
-    campaigns.getById.and.returnValue(of({ id: 7, name: 'Đợt hiện có', semester: 1,
-      start_date: '2026-08-01', end_date: '2026-10-09' } as CampaignResponse));
+    campaigns.getById.and.returnValue(
+      of({
+        id: 7,
+        name: 'Đợt hiện có',
+        semester: 1,
+        start_date: '2026-08-01',
+        end_date: '2026-10-09',
+      } as CampaignResponse)
+    );
     campaigns.create.and.returnValue(of({ id: 1 } as CampaignResponse));
     campaigns.update.and.returnValue(of({ id: 7 } as CampaignResponse));
     await TestBed.configureTestingModule({
       imports: [FormsModule, NzModalModule, NoopAnimationsModule],
-      declarations: [CampaignManagementComponent, CampaignManagementFormComponent, CampaignManagementUnlockFormComponent, ModalContentComponent],
+      declarations: [
+        CampaignManagementComponent,
+        CampaignManagementFormComponent,
+        CampaignManagementUnlockFormComponent,
+        ModalContentComponent,
+      ],
       providers: [
         { provide: CampaignService, useValue: campaigns },
         { provide: EvaluationService, useValue: {} },
-        { provide: ToastService, useValue: jasmine.createSpyObj('ToastService', ['success', 'error']) }
+        {
+          provide: ToastService,
+          useValue: jasmine.createSpyObj('ToastService', ['success', 'error']),
+        },
       ],
-      schemas: [CUSTOM_ELEMENTS_SCHEMA]
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).compileComponents();
     modals = TestBed.inject(NzModalService);
     overlay = TestBed.inject(OverlayContainer);
@@ -57,7 +81,8 @@ describe('CampaignManagementComponent dynamic modals', () => {
 
   it('displays a centered popup with a backdrop above the page sidebar', fakeAsync(() => {
     const sidebar = document.createElement('aside');
-    sidebar.style.cssText = 'position:fixed;inset:0 auto 0 0;width:75px;z-index:50;background:black';
+    sidebar.style.cssText =
+      'position:fixed;inset:0 auto 0 0;width:75px;z-index:50;background:black';
     document.body.appendChild(sidebar);
     try {
       component.onAddOrUpdate(null, true);
@@ -83,14 +108,24 @@ describe('CampaignManagementComponent dynamic modals', () => {
       expect(getComputedStyle(content).backgroundColor).toBe('rgb(255, 255, 255)');
       expect(getComputedStyle(backdrop).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
       expect(container.contains(document.elementFromPoint(20, viewportHeight / 2))).toBeTrue();
-      expect(content.contains(document.elementFromPoint(viewportWidth / 2, viewportHeight / 2))).toBeTrue();
+      expect(
+        content.contains(document.elementFromPoint(viewportWidth / 2, viewportHeight / 2))
+      ).toBeTrue();
       const contentBounds = content.getBoundingClientRect();
-      const closeBounds = container.querySelector<HTMLElement>('.ant-modal-close')!.getBoundingClientRect();
-      const iconBounds = container.querySelector<SVGElement>('.ant-modal-close-icon svg')!.getBoundingClientRect();
+      const closeBounds = container
+        .querySelector<HTMLElement>('.ant-modal-close')!
+        .getBoundingClientRect();
+      const iconBounds = container
+        .querySelector<SVGElement>('.ant-modal-close-icon svg')!
+        .getBoundingClientRect();
       expect(closeBounds.top - contentBounds.top).toBe(12);
       expect(contentBounds.right - closeBounds.right).toBe(12);
-      expect(Math.abs(iconBounds.left + iconBounds.width / 2 - closeBounds.left - closeBounds.width / 2)).toBeLessThanOrEqual(1);
-      expect(Math.abs(iconBounds.top + iconBounds.height / 2 - closeBounds.top - closeBounds.height / 2)).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(iconBounds.left + iconBounds.width / 2 - closeBounds.left - closeBounds.width / 2)
+      ).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(iconBounds.top + iconBounds.height / 2 - closeBounds.top - closeBounds.height / 2)
+      ).toBeLessThanOrEqual(1);
     } finally {
       sidebar.remove();
     }
@@ -110,7 +145,10 @@ describe('CampaignManagementComponent dynamic modals', () => {
     ref.getContentComponent().formName = 'Đợt đã cập nhật';
     ref.getContentComponent().saveCampaign();
     tick(500);
-    expect(campaigns.update).toHaveBeenCalledWith(7, jasmine.objectContaining({ name: 'Đợt đã cập nhật' }));
+    expect(campaigns.update).toHaveBeenCalledWith(
+      7,
+      jasmine.objectContaining({ name: 'Đợt đã cập nhật' })
+    );
     expect(campaigns.create).not.toHaveBeenCalled();
     expect(campaigns.getCampaigns).toHaveBeenCalledTimes(2);
     expect(modals.openModals.length).toBe(0);

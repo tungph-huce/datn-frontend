@@ -22,11 +22,13 @@ const ERROR_MESSAGES: Record<number, string> = {
 };
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class ApiService {
   getBlob(path: string): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}${path}`, { responseType: 'blob' }).pipe(catchError(error => this.formatErrors(error)));
+    return this.http
+      .get(`${this.apiUrl}${path}`, { responseType: 'blob' })
+      .pipe(catchError((error) => this.formatErrors(error)));
   }
   private apiUrl = environment.apiUrl;
 
@@ -42,75 +44,74 @@ export class ApiService {
     }
     // Nếu là HttpErrorResponse, map sang message tiếng Việt
     if (error instanceof HttpErrorResponse) {
-      const friendlyMessage = ERROR_MESSAGES[error.status] || `Lỗi không xác định (${error.status})`;
+      const friendlyMessage =
+        ERROR_MESSAGES[error.status] || `Lỗi không xác định (${error.status})`;
       return throwError(() => ({ message: friendlyMessage, status: error.status }));
     }
     // Fallback
-    return throwError(() => ({ message: error?.message || 'Đã xảy ra lỗi. Vui lòng thử lại', status: 0 }));
+    return throwError(() => ({
+      message: error?.message || 'Đã xảy ra lỗi. Vui lòng thử lại',
+      status: 0,
+    }));
   }
 
   get<T>(path: string, params: HttpParams = new HttpParams()): Observable<T> {
-    return this.http.get<BaseResponse<T>>(`${this.apiUrl}${path}`, { params })
-      .pipe(
-        map(response => {
-          if (response.status === 0) {
-            throw new Error(response.message);
-          }
-          return response.payload;
-        }),
-        catchError(err => this.formatErrors(err))
-      );
+    return this.http.get<BaseResponse<T>>(`${this.apiUrl}${path}`, { params }).pipe(
+      map((response) => {
+        if (response.status === 0) {
+          throw new Error(response.message);
+        }
+        return response.payload;
+      }),
+      catchError((err) => this.formatErrors(err))
+    );
   }
 
   post<T>(path: string, body: Object = {}): Observable<T> {
-    return this.http.post<BaseResponse<T>>(`${this.apiUrl}${path}`, body)
-      .pipe(
-        map(response => {
-          if (response.status === 0) {
-            throw new Error(response.message);
-          }
-          return response.payload;
-        }),
-        catchError(err => this.formatErrors(err))
-      );
+    return this.http.post<BaseResponse<T>>(`${this.apiUrl}${path}`, body).pipe(
+      map((response) => {
+        if (response.status === 0) {
+          throw new Error(response.message);
+        }
+        return response.payload;
+      }),
+      catchError((err) => this.formatErrors(err))
+    );
   }
 
   patch<T>(path: string, body: Object = {}): Observable<T> {
-    return this.http.patch<BaseResponse<T>>(`${this.apiUrl}${path}`, body)
-      .pipe(
-        map(response => {
-          if (response.status === 0) {
-            throw new Error(response.message);
-          }
-          return response.payload;
-        }),
-        catchError(err => this.formatErrors(err))
-      );
+    return this.http.patch<BaseResponse<T>>(`${this.apiUrl}${path}`, body).pipe(
+      map((response) => {
+        if (response.status === 0) {
+          throw new Error(response.message);
+        }
+        return response.payload;
+      }),
+      catchError((err) => this.formatErrors(err))
+    );
   }
 
   put<T>(path: string, body: Object = {}): Observable<T> {
-    return this.http.put<BaseResponse<T>>(`${this.apiUrl}${path}`, body)
-      .pipe(
-        map(response => {
-          if (response.status === 0) {
-            throw new Error(response.message);
-          }
-          return response.payload;
-        }),
-        catchError(err => this.formatErrors(err))
-      );
+    return this.http.put<BaseResponse<T>>(`${this.apiUrl}${path}`, body).pipe(
+      map((response) => {
+        if (response.status === 0) {
+          throw new Error(response.message);
+        }
+        return response.payload;
+      }),
+      catchError((err) => this.formatErrors(err))
+    );
   }
 
   delete<T>(path: string): Observable<T> {
-    return this.http.delete<BaseResponse<T>>(`${this.apiUrl}${path}`)
-      .pipe(
-        map(response => {
-          if (response.status === 0) {
-            throw new Error(response.message);
-          }
-          return response.payload;
-        }),
-        catchError(err => this.formatErrors(err))
-      );
+    return this.http.delete<BaseResponse<T>>(`${this.apiUrl}${path}`).pipe(
+      map((response) => {
+        if (response.status === 0) {
+          throw new Error(response.message);
+        }
+        return response.payload;
+      }),
+      catchError((err) => this.formatErrors(err))
+    );
   }
 }

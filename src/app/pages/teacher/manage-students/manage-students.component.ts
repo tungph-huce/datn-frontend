@@ -2,7 +2,10 @@ import { Component, OnDestroy, OnInit, ViewContainerRef } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 import { NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
 import { ModalResult } from '../../../core/models/modal-result.model';
-import { ManageStudentsViewComponent, ManageStudentsViewData } from './manage-students-view/manage-students-view.component';
+import {
+  ManageStudentsViewComponent,
+  ManageStudentsViewData,
+} from './manage-students-view/manage-students-view.component';
 import { StudentCampaignService } from '../../../core/services/student-campaign.service';
 import { StudentCampaignResponse } from '../../../core/models/base.model';
 import { CampaignService } from '../../../core/services/campaign.service';
@@ -11,7 +14,7 @@ import { CampaignService } from '../../../core/services/campaign.service';
   standalone: false,
   selector: 'app-manage-students',
   templateUrl: './manage-students.component.html',
-  styleUrls: ['./manage-students.component.scss']
+  styleUrls: ['./manage-students.component.scss'],
 })
 export class ManageStudentsComponent implements OnInit, OnDestroy {
   isLoading = true;
@@ -39,7 +42,7 @@ export class ManageStudentsComponent implements OnInit, OnDestroy {
     { key: 'class_name', label: 'Lớp', width: '100px' },
     { key: 'thesis', label: 'Đề tài ĐATN' },
     { key: 'status', label: 'Trạng thái', width: '180px' },
-    { key: 'actions', label: 'Hành động', align: 'center', width: '150px' }
+    { key: 'actions', label: 'Hành động', align: 'center', width: '150px' },
   ];
 
   statusOptions = [
@@ -49,7 +52,7 @@ export class ManageStudentsComponent implements OnInit, OnDestroy {
     { value: 'M1', label: 'Đã đánh giá mốc M1' },
     { value: 'M2', label: 'Đã đánh giá mốc M2' },
     { value: 'HOANTHANH', label: 'Hoàn thành' },
-    { value: 'SUSPENDED', label: 'Tạm ngưng' }
+    { value: 'SUSPENDED', label: 'Tạm ngưng' },
   ];
 
   constructor(
@@ -57,7 +60,7 @@ export class ManageStudentsComponent implements OnInit, OnDestroy {
     private campaignService: CampaignService,
     private modalService: NzModalService,
     private viewContainerRef: ViewContainerRef
-  ) { }
+  ) {}
 
   ngOnInit(): void {
     this.loadCampaigns();
@@ -69,7 +72,7 @@ export class ManageStudentsComponent implements OnInit, OnDestroy {
       next: (res) => {
         this.campaigns = res || [];
         this.applyFilters();
-      }
+      },
     });
   }
 
@@ -77,14 +80,16 @@ export class ManageStudentsComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.studentCampaignService.getMyGuidedStudents().subscribe({
       next: (res) => {
-        const data = Array.isArray(res) ? res : (res.data || res.payload || []);
-        this.students = data.sort((a: StudentCampaignResponse, b: StudentCampaignResponse) => this.compareStudentsByName(a, b));
+        const data = Array.isArray(res) ? res : res.data || res.payload || [];
+        this.students = data.sort((a: StudentCampaignResponse, b: StudentCampaignResponse) =>
+          this.compareStudentsByName(a, b)
+        );
         this.applyFilters();
         this.isLoading = false;
       },
       error: () => {
         this.isLoading = false;
-      }
+      },
     });
   }
 
@@ -92,45 +97,46 @@ export class ManageStudentsComponent implements OnInit, OnDestroy {
     let result = [...this.students];
 
     if (this.selectedCampaignId !== null) {
-      result = result.filter(s => Number(s.campaign_id) === Number(this.selectedCampaignId));
+      result = result.filter((s) => Number(s.campaign_id) === Number(this.selectedCampaignId));
     } else if (this.campaigns.length > 0) {
-      const activeCampaignIds = new Set(this.campaigns.map(c => Number(c.id)));
-      result = result.filter(s => activeCampaignIds.has(Number(s.campaign_id)));
+      const activeCampaignIds = new Set(this.campaigns.map((c) => Number(c.id)));
+      result = result.filter((s) => activeCampaignIds.has(Number(s.campaign_id)));
     }
 
     if (this.searchQuery) {
       const query = this.searchQuery.toLowerCase().trim();
-      result = result.filter(s => 
-        (s.full_name && s.full_name.toLowerCase().includes(query)) ||
-        (this.getStudentFirstName(s).toLowerCase().includes(query)) ||
-        (s.student_code && s.student_code.toLowerCase().includes(query)) ||
-        (s.class_name && s.class_name.toLowerCase().includes(query)) ||
-        (s.datn_info?.thesis_title && s.datn_info.thesis_title.toLowerCase().includes(query))
+      result = result.filter(
+        (s) =>
+          (s.full_name && s.full_name.toLowerCase().includes(query)) ||
+          this.getStudentFirstName(s).toLowerCase().includes(query) ||
+          (s.student_code && s.student_code.toLowerCase().includes(query)) ||
+          (s.class_name && s.class_name.toLowerCase().includes(query)) ||
+          (s.datn_info?.thesis_title && s.datn_info.thesis_title.toLowerCase().includes(query))
       );
     }
 
     if (this.selectedStatus) {
       switch (this.selectedStatus) {
         case 'CHUAKHAIBAO':
-          result = result.filter(s => ['IMPORTED', 'DATN_DECLARED'].includes(s.status));
+          result = result.filter((s) => ['IMPORTED', 'DATN_DECLARED'].includes(s.status));
           break;
         case 'DANGKY':
-          result = result.filter(s => ['DATN_APPROVED'].includes(s.status));
+          result = result.filter((s) => ['DATN_APPROVED'].includes(s.status));
           break;
         case 'THUCHIEN':
-          result = result.filter(s => ['IN_PROGRESS', 'DATN_APPROVED'].includes(s.status));
+          result = result.filter((s) => ['IN_PROGRESS', 'DATN_APPROVED'].includes(s.status));
           break;
         case 'M1':
-          result = result.filter(s => s.status === 'M1_EVALUATED');
+          result = result.filter((s) => s.status === 'M1_EVALUATED');
           break;
         case 'M2':
-          result = result.filter(s => s.status === 'M2_EVALUATED');
+          result = result.filter((s) => s.status === 'M2_EVALUATED');
           break;
         case 'HOANTHANH':
-          result = result.filter(s => s.status === 'COMPLETED');
+          result = result.filter((s) => s.status === 'COMPLETED');
           break;
         case 'SUSPENDED':
-          result = result.filter(s => s.status === 'SUSPENDED');
+          result = result.filter((s) => s.status === 'SUSPENDED');
           break;
       }
     }
@@ -151,7 +157,7 @@ export class ManageStudentsComponent implements OnInit, OnDestroy {
   isCampaignActive(campaignId: number): boolean {
     if (!campaignId) return true;
     if (this.campaigns.length > 0) {
-      return this.campaigns.some(c => Number(c.id) === Number(campaignId));
+      return this.campaigns.some((c) => Number(c.id) === Number(campaignId));
     }
     return true;
   }
@@ -183,10 +189,18 @@ export class ManageStudentsComponent implements OnInit, OnDestroy {
   }
 
   private compareStudentsByName(a: StudentCampaignResponse, b: StudentCampaignResponse): number {
-    const firstNameCompare = this.getStudentFirstName(a).localeCompare(this.getStudentFirstName(b), 'vi', { sensitivity: 'base' });
+    const firstNameCompare = this.getStudentFirstName(a).localeCompare(
+      this.getStudentFirstName(b),
+      'vi',
+      { sensitivity: 'base' }
+    );
     if (firstNameCompare !== 0) return firstNameCompare;
 
-    const lastNameCompare = this.getStudentLastName(a).localeCompare(this.getStudentLastName(b), 'vi', { sensitivity: 'base' });
+    const lastNameCompare = this.getStudentLastName(a).localeCompare(
+      this.getStudentLastName(b),
+      'vi',
+      { sensitivity: 'base' }
+    );
     if (lastNameCompare !== 0) return lastNameCompare;
 
     return (a.student_code || '').localeCompare(b.student_code || '', 'vi', { numeric: true });
@@ -199,13 +213,17 @@ export class ManageStudentsComponent implements OnInit, OnDestroy {
     if (lastSpace < 0) return { lastName: '', firstName: normalized };
     return {
       lastName: normalized.slice(0, lastSpace).trim(),
-      firstName: normalized.slice(lastSpace + 1).trim()
+      firstName: normalized.slice(lastSpace + 1).trim(),
     };
   }
 
   openReviewModal(student: StudentCampaignResponse): void {
     if (this.studentModal) return;
-    const modal = this.modalService.create<ManageStudentsViewComponent, ManageStudentsViewData, ModalResult>({
+    const modal = this.modalService.create<
+      ManageStudentsViewComponent,
+      ManageStudentsViewData,
+      ModalResult
+    >({
       nzTitle: '',
       nzContent: ManageStudentsViewComponent,
       nzData: { student, campaignActive: this.isCampaignActive(student.campaign_id) },
@@ -218,13 +236,13 @@ export class ManageStudentsComponent implements OnInit, OnDestroy {
       nzClosable: true,
       nzKeyboard: false,
       nzMaskClosable: false,
-      nzOnCancel: instance => {
+      nzOnCancel: (instance) => {
         if (!instance.isApproving) instance.closeModal();
         return false;
-      }
+      },
     });
     this.studentModal = modal;
-    modal.afterClose.pipe(takeUntil(this.destroyed$)).subscribe(result => {
+    modal.afterClose.pipe(takeUntil(this.destroyed$)).subscribe((result) => {
       this.studentModal = undefined;
       if (result?.Success) this.loadMyStudents();
     });
@@ -238,29 +256,47 @@ export class ManageStudentsComponent implements OnInit, OnDestroy {
 
   getStatusBadgeClass(status: string): string {
     switch (status) {
-      case 'IMPORTED': return 'bg-slate-100 text-slate-600';
-      case 'DATN_DECLARED': return 'bg-amber-100 text-amber-700';
-      case 'DATN_APPROVED': return 'bg-blue-100 text-blue-700';
-      case 'IN_PROGRESS': return 'bg-emerald-100 text-[#008A5E] border border-emerald-200';
-      case 'M1_EVALUATED': return 'bg-indigo-100 text-indigo-700';
-      case 'M2_EVALUATED': return 'bg-cyan-100 text-cyan-700';
-      case 'COMPLETED': return 'bg-green-100 text-green-700';
-      case 'SUSPENDED': return 'bg-red-100 text-red-700';
-      default: return 'bg-slate-100 text-slate-600';
+      case 'IMPORTED':
+        return 'bg-slate-100 text-slate-600';
+      case 'DATN_DECLARED':
+        return 'bg-amber-100 text-amber-700';
+      case 'DATN_APPROVED':
+        return 'bg-blue-100 text-blue-700';
+      case 'IN_PROGRESS':
+        return 'bg-emerald-100 text-[#008A5E] border border-emerald-200';
+      case 'M1_EVALUATED':
+        return 'bg-indigo-100 text-indigo-700';
+      case 'M2_EVALUATED':
+        return 'bg-cyan-100 text-cyan-700';
+      case 'COMPLETED':
+        return 'bg-green-100 text-green-700';
+      case 'SUSPENDED':
+        return 'bg-red-100 text-red-700';
+      default:
+        return 'bg-slate-100 text-slate-600';
     }
   }
 
   getStatusLabel(status: string): string {
     switch (status) {
-      case 'IMPORTED': return 'Chưa kê khai';
-      case 'DATN_DECLARED': return 'Chờ duyệt ĐATN-01';
-      case 'DATN_APPROVED': return 'Đã duyệt ĐATN-01';
-      case 'IN_PROGRESS': return 'Đang thực hiện ĐATN';
-      case 'M1_EVALUATED': return 'Đã đánh giá M1';
-      case 'M2_EVALUATED': return 'Đã đánh giá M2';
-      case 'COMPLETED': return 'Hoàn thành';
-      case 'SUSPENDED': return 'Tạm ngưng';
-      default: return status;
+      case 'IMPORTED':
+        return 'Chưa kê khai';
+      case 'DATN_DECLARED':
+        return 'Chờ duyệt ĐATN-01';
+      case 'DATN_APPROVED':
+        return 'Đã duyệt ĐATN-01';
+      case 'IN_PROGRESS':
+        return 'Đang thực hiện ĐATN';
+      case 'M1_EVALUATED':
+        return 'Đã đánh giá M1';
+      case 'M2_EVALUATED':
+        return 'Đã đánh giá M2';
+      case 'COMPLETED':
+        return 'Hoàn thành';
+      case 'SUSPENDED':
+        return 'Tạm ngưng';
+      default:
+        return status;
     }
   }
 }

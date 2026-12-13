@@ -1,10 +1,22 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
 import { Subscription } from 'rxjs';
 import { ToastService } from '../../../../core/services/toast.service';
 import { FileService } from '../../../../core/services/file.service';
 import { FinalReportService } from '../../../../core/services/final-report.service';
 import { FinalReportRequest, ReportItem } from '../../../../core/models/request.model';
-import { FinalReportResponse, StudentCampaignResponse, ReportSubmissionResponse } from '../../../../core/models/base.model';
+import {
+  FinalReportResponse,
+  StudentCampaignResponse,
+  ReportSubmissionResponse,
+} from '../../../../core/models/base.model';
 interface UploadingFile {
   name: string;
   progress: number;
@@ -17,7 +29,7 @@ interface UploadingFile {
   standalone: false,
   selector: 'app-final-report-form',
   templateUrl: './final-report-form.component.html',
-  styleUrls: ['./final-report-form.component.scss']
+  styleUrls: ['./final-report-form.component.scss'],
 })
 export class FinalReportFormComponent implements OnChanges, OnDestroy {
   @Input() studentCampaign: StudentCampaignResponse | null = null;
@@ -49,11 +61,16 @@ export class FinalReportFormComponent implements OnChanges, OnDestroy {
     { value: 'Data', label: 'Dữ liệu / bảng tính' },
     { value: 'Similarity', label: 'Kết quả kiểm tra trùng lặp' },
     { value: 'Forms', label: 'Phiếu, biên bản' },
-    { value: 'Khac', label: 'Khác' }
+    { value: 'Khac', label: 'Khác' },
   ];
 
-  readonly acceptedTypes = '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.zip,.rar,.7z,.dwg,.dxf,.ifc,.rvt,.png,.jpg,.jpeg';
-  constructor(private toastService: ToastService, private fileService: FileService, private finalReportService: FinalReportService) {}
+  readonly acceptedTypes =
+    '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.zip,.rar,.7z,.dwg,.dxf,.ifc,.rvt,.png,.jpg,.jpeg';
+  constructor(
+    private toastService: ToastService,
+    private fileService: FileService,
+    private finalReportService: FinalReportService
+  ) {}
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['sourceFiles']) this.attachedFiles = [...this.sourceFiles];
   }
@@ -63,7 +80,10 @@ export class FinalReportFormComponent implements OnChanges, OnDestroy {
     clearTimeout(this.uploadCompletionTimeout);
   }
   private emitDraftState(): void {
-    this.draftStateChange.emit({ busy: this.isSaving || this.uploadingFile !== null, pending: this.hasPendingFiles() });
+    this.draftStateChange.emit({
+      busy: this.isSaving || this.uploadingFile !== null,
+      pending: this.hasPendingFiles(),
+    });
   }
   onFileSelected(event: any): void {
     if (!this.canAccess || this.isReadOnly || this.isSaving || this.uploadingFile) return;
@@ -81,50 +101,55 @@ export class FinalReportFormComponent implements OnChanges, OnDestroy {
       progress: 0,
       isUploading: true,
       sizeUploaded: '0 MB',
-      totalSize: (file.size / (1024 * 1024)).toFixed(2) + ' MB'
+      totalSize: (file.size / (1024 * 1024)).toFixed(2) + ' MB',
     };
 
     // Simulate progress
     this.uploadProgressInterval = setInterval(() => {
       if (this.uploadingFile && this.uploadingFile.progress < 90) {
         this.uploadingFile.progress += 10;
-        this.uploadingFile.sizeUploaded = ((this.uploadingFile.progress / 100) * parseFloat(this.uploadingFile.totalSize)).toFixed(2) + ' MB';
+        this.uploadingFile.sizeUploaded =
+          ((this.uploadingFile.progress / 100) * parseFloat(this.uploadingFile.totalSize)).toFixed(
+            2
+          ) + ' MB';
       }
     }, 200);
 
-    this.requests.add(this.fileService.uploadFile(file, this.studentCampaign!.id, this.documentType).subscribe({
-      next: (res) => {
-        clearInterval(this.uploadProgressInterval);
-        const fileRes = res;
-        
-        if (this.uploadingFile) {
-          this.uploadingFile.progress = 100;
-          this.uploadingFile.sizeUploaded = this.uploadingFile.totalSize;
-        }
+    this.requests.add(
+      this.fileService.uploadFile(file, this.studentCampaign!.id, this.documentType).subscribe({
+        next: (res) => {
+          clearInterval(this.uploadProgressInterval);
+          const fileRes = res;
 
-        this.uploadCompletionTimeout = setTimeout(() => {
+          if (this.uploadingFile) {
+            this.uploadingFile.progress = 100;
+            this.uploadingFile.sizeUploaded = this.uploadingFile.totalSize;
+          }
+
+          this.uploadCompletionTimeout = setTimeout(() => {
+            this.uploadingFile = null;
+            // Add to temporary list (haven't submitted to final_reports yet)
+            const newReport: FinalReportResponse = {
+              id: 0, // Temp ID
+              student_campaign_id: this.studentCampaign!.id,
+              file_name: fileRes.file_name,
+              file_url: fileRes.file_url,
+              file_size: fileRes.file_size,
+              file_type: fileRes.file_type,
+              created_at: new Date().toISOString(),
+            };
+            this.attachedFiles.push(newReport);
+            this.emitDraftState();
+          }, 500);
+        },
+        error: (err) => {
+          clearInterval(this.uploadProgressInterval);
           this.uploadingFile = null;
-          // Add to temporary list (haven't submitted to final_reports yet)
-          const newReport: FinalReportResponse = {
-            id: 0, // Temp ID
-            student_campaign_id: this.studentCampaign!.id,
-            file_name: fileRes.file_name,
-            file_url: fileRes.file_url,
-            file_size: fileRes.file_size,
-            file_type: fileRes.file_type,
-            created_at: new Date().toISOString()
-          };
-          this.attachedFiles.push(newReport);
           this.emitDraftState();
-        }, 500);
-      },
-      error: (err) => {
-        clearInterval(this.uploadProgressInterval);
-        this.uploadingFile = null;
-        this.emitDraftState();
-        this.showError('Lỗi khi tải file: ' + (err.error?.message || err.message));
-      }
-    }));
+          this.showError('Lỗi khi tải file: ' + (err.error?.message || err.message));
+        },
+      })
+    );
     this.emitDraftState();
   }
   deleteFile(index: number, report: FinalReportResponse): void {
@@ -134,61 +159,73 @@ export class FinalReportFormComponent implements OnChanges, OnDestroy {
     this.emitDraftState();
   }
   submitReport(): void {
-    if (!this.studentCampaign || !this.canAccess || this.isReadOnly || this.isSaving || this.uploadingFile) return;
+    if (
+      !this.studentCampaign ||
+      !this.canAccess ||
+      this.isReadOnly ||
+      this.isSaving ||
+      this.uploadingFile
+    )
+      return;
     const pendingFiles = this.getPendingFiles();
     if (!this.hasPendingFiles()) {
       this.showError('Vui lòng thêm tệp mới hoặc cập nhật danh sách tệp trước khi nộp.');
       return;
     }
 
-    if (!this.attachedFiles.some(f => (f.file_url || '').toLowerCase().endsWith('.pdf'))) {
+    if (!this.attachedFiles.some((f) => (f.file_url || '').toLowerCase().endsWith('.pdf'))) {
       this.showError('Hồ sơ phải có file thuyết minh định dạng PDF (Điều 9.2).');
       return;
     }
 
-    const reports: ReportItem[] = pendingFiles.map(f => ({
+    const reports: ReportItem[] = pendingFiles.map((f) => ({
       file_name: f.file_name,
       file_url: f.file_url,
       file_size: f.file_size,
-      file_type: f.file_type
+      file_type: f.file_type,
     }));
 
     const request: FinalReportRequest = {
       student_campaign_id: this.studentCampaign.id,
       reports: reports,
-      retained_report_ids: this.attachedFiles.filter(file => file.id > 0).map(file => file.id)
+      retained_report_ids: this.attachedFiles.filter((file) => file.id > 0).map((file) => file.id),
     };
 
     this.isSaving = true;
     this.emitDraftState();
-    this.requests.add(this.finalReportService.submitFinalReports(request).subscribe({
-      next: (res) => {
-        this.isSaving = false;
-        this.attachedFiles = [
-          ...this.attachedFiles.filter(file => file.id > 0),
-          ...this.unwrapList(res)
-        ];
-        this.isAgreed = false;
-        this.showSuccess('Đã gửi báo cáo cho GVHD xem xét.');
-        this.emitDraftState();
-        this.saved.emit();
-      },
-      error: (err) => {
-        this.isSaving = false;
-        this.emitDraftState();
-        this.showError('Lỗi khi nộp báo cáo: ' + (err.error?.message || err.message));
-      }
-    }));
+    this.requests.add(
+      this.finalReportService.submitFinalReports(request).subscribe({
+        next: (res) => {
+          this.isSaving = false;
+          this.attachedFiles = [
+            ...this.attachedFiles.filter((file) => file.id > 0),
+            ...this.unwrapList(res),
+          ];
+          this.isAgreed = false;
+          this.showSuccess('Đã gửi báo cáo cho GVHD xem xét.');
+          this.emitDraftState();
+          this.saved.emit();
+        },
+        error: (err) => {
+          this.isSaving = false;
+          this.emitDraftState();
+          this.showError('Lỗi khi nộp báo cáo: ' + (err.error?.message || err.message));
+        },
+      })
+    );
   }
   hasSubmittedReport(): boolean {
-    return this.attachedFiles.some(file => file.id > 0);
+    return this.attachedFiles.some((file) => file.id > 0);
   }
 
   hasPendingFiles(): boolean {
     if (this.getPendingFiles().length > 0) return true;
-    const ids = this.attachedFiles.filter(file => file.id > 0).map(file => file.id);
-    const previous = this.latestSubmission?.files.map(file => file.id) || [];
-    return !!this.latestSubmission && (ids.length !== previous.length || ids.some(id => !previous.includes(id)));
+    const ids = this.attachedFiles.filter((file) => file.id > 0).map((file) => file.id);
+    const previous = this.latestSubmission?.files.map((file) => file.id) || [];
+    return (
+      !!this.latestSubmission &&
+      (ids.length !== previous.length || ids.some((id) => !previous.includes(id)))
+    );
   }
   restoreFiles(): void {
     if (!this.isSaving && !this.uploadingFile) {
@@ -201,11 +238,11 @@ export class FinalReportFormComponent implements OnChanges, OnDestroy {
   }
 
   private getPendingFiles(): FinalReportResponse[] {
-    return this.attachedFiles.filter(file => !file.id || file.id <= 0);
+    return this.attachedFiles.filter((file) => !file.id || file.id <= 0);
   }
 
   private unwrapList(value: any): FinalReportResponse[] {
-    return Array.isArray(value) ? value : (value?.data || value?.payload || []);
+    return Array.isArray(value) ? value : value?.data || value?.payload || [];
   }
 
   getFileIcon(fileName: string): string {
@@ -225,17 +262,22 @@ export class FinalReportFormComponent implements OnChanges, OnDestroy {
 
   downloadReport(file: FinalReportResponse): void {
     if (!file.file_url.startsWith('/uploads/')) {
-      this.toastService.error('Đường dẫn báo cáo không hợp lệ.'); return;
+      this.toastService.error('Đường dẫn báo cáo không hợp lệ.');
+      return;
     }
     this.fileService.downloadFile(file.file_url).subscribe({
-      next: blob => {
+      next: (blob) => {
         // Gắn thẻ <a> vào DOM và thu hồi URL sau khi trình duyệt bắt đầu tải; thu hồi ngay sẽ làm hỏng tệp ở một số trình duyệt.
         const url = URL.createObjectURL(blob);
-        const link = document.createElement('a'); link.href = url; link.download = file.file_name;
-        document.body.appendChild(link); link.click(); link.remove();
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = file.file_name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
       },
-      error: () => this.toastService.error('Không thể tải báo cáo.')
+      error: () => this.toastService.error('Không thể tải báo cáo.'),
     });
   }
 

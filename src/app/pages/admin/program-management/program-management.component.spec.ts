@@ -3,7 +3,10 @@ import { TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { of, Subject } from 'rxjs';
-import { TrainingProgram, TrainingProgramService } from '../../../core/services/training-program.service';
+import {
+  TrainingProgram,
+  TrainingProgramService,
+} from '../../../core/services/training-program.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ModalResult } from '../../../core/models/modal-result.model';
 import { ProgramManagementComponent } from './program-management.component';
@@ -18,12 +21,17 @@ describe('ProgramManagementComponent dialogs', () => {
     programs.getAll.and.returnValue(of([]));
     modals = jasmine.createSpyObj('NzModalService', ['create']);
     await TestBed.configureTestingModule({
-      imports: [FormsModule], declarations: [ProgramManagementComponent],
+      imports: [FormsModule],
+      declarations: [ProgramManagementComponent],
       providers: [
         { provide: TrainingProgramService, useValue: programs },
         { provide: NzModalService, useValue: modals },
-        { provide: ToastService, useValue: jasmine.createSpyObj('ToastService', ['success', 'error']) }
-      ], schemas: [NO_ERRORS_SCHEMA]
+        {
+          provide: ToastService,
+          useValue: jasmine.createSpyObj('ToastService', ['success', 'error']),
+        },
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 
@@ -32,7 +40,13 @@ describe('ProgramManagementComponent dialogs', () => {
     modals.create.and.returnValue({ afterClose, destroy: jasmine.createSpy('destroy') } as any);
     const fixture = TestBed.createComponent(ProgramManagementComponent);
     fixture.detectChanges();
-    const program = { id: 7, code: 'CLC', name: 'Chất lượng cao', description: '', grading_type: 'STANDARD' } as TrainingProgram;
+    const program = {
+      id: 7,
+      code: 'CLC',
+      name: 'Chất lượng cao',
+      description: '',
+      grading_type: 'STANDARD',
+    } as TrainingProgram;
     fixture.componentInstance.openEdit(program);
     const options = modals.create.calls.mostRecent().args[0];
     expect(options.nzContent).toBe(ProgramManagementFormComponent);

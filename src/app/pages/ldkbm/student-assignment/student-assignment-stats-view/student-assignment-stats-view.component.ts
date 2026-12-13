@@ -13,7 +13,7 @@ export interface StudentAssignmentStatsViewData {
   standalone: false,
   selector: 'app-student-assignment-stats-view',
   templateUrl: './student-assignment-stats-view.component.html',
-  styleUrls: ['./student-assignment-stats-view.component.scss']
+  styleUrls: ['./student-assignment-stats-view.component.scss'],
 })
 export class StudentAssignmentStatsViewComponent implements OnInit {
   readonly selectedCampaignId: number;
@@ -30,7 +30,9 @@ export class StudentAssignmentStatsViewComponent implements OnInit {
     this.departmentId = data.departmentId;
   }
 
-  closeModal(): void { this.modal.destroy(); }
+  closeModal(): void {
+    this.modal.destroy();
+  }
 
   ngOnInit(): void {
     if (!this.selectedCampaignId || !this.departmentId) {
@@ -40,16 +42,18 @@ export class StudentAssignmentStatsViewComponent implements OnInit {
 
     this.isStatsLoading = true;
     this.assignmentStats = [];
-    this.studentCampaignService.getAssignmentStats(this.selectedCampaignId, this.departmentId).subscribe({
-      next: (res) => {
-        this.assignmentStats = res || [];
-        this.isStatsLoading = false;
-      },
-      error: (err) => {
-        this.showError(err.message || 'Lỗi tải thống kê phân công GVHD');
-        this.isStatsLoading = false;
-      }
-    });
+    this.studentCampaignService
+      .getAssignmentStats(this.selectedCampaignId, this.departmentId)
+      .subscribe({
+        next: (res) => {
+          this.assignmentStats = res || [];
+          this.isStatsLoading = false;
+        },
+        error: (err) => {
+          this.showError(err.message || 'Lỗi tải thống kê phân công GVHD');
+          this.isStatsLoading = false;
+        },
+      });
   }
 
   showError(msg: string): void {

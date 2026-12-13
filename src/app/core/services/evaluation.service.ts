@@ -23,7 +23,7 @@ export interface EvaluationRequest {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class EvaluationService {
   constructor(
@@ -31,10 +31,18 @@ export class EvaluationService {
     private http: HttpClient
   ) {}
 
-  studentClos(id:number): Observable<any[]> { return this.apiService.get<any[]>(`/base/academic/students/${id}/clos`); }
-  myReviewStudents(): Observable<any[]> { return this.apiService.get<any[]>('/base/m2-reviews/my-students'); }
-  reports(id:number): Observable<any[]> { return this.apiService.get<any[]>(`/base/final-reports?student_campaign_id=${id}`); }
-  downloadEvidence(path:string): Observable<Blob> { return this.http.get(`${environment.apiUrl}${path}`, {responseType:'blob'}); }
+  studentClos(id: number): Observable<any[]> {
+    return this.apiService.get<any[]>(`/base/academic/students/${id}/clos`);
+  }
+  myReviewStudents(): Observable<any[]> {
+    return this.apiService.get<any[]>('/base/m2-reviews/my-students');
+  }
+  reports(id: number): Observable<any[]> {
+    return this.apiService.get<any[]>(`/base/final-reports?student_campaign_id=${id}`);
+  }
+  downloadEvidence(path: string): Observable<Blob> {
+    return this.http.get(`${environment.apiUrl}${path}`, { responseType: 'blob' });
+  }
 
   submitEvaluation(request: EvaluationRequest): Observable<any> {
     return this.apiService.post<any>('/base/evaluations', request);
@@ -68,21 +76,22 @@ export class EvaluationService {
   }
 
   exportM1Datn03(studentCampaignId: number): Observable<Blob> {
-    return this.http.get(
-      `${environment.apiUrl}/base/evaluations/m1/${studentCampaignId}/datn-03`,
-      { responseType: 'blob' }
-    );
+    return this.http.get(`${environment.apiUrl}/base/evaluations/m1/${studentCampaignId}/datn-03`, {
+      responseType: 'blob',
+    });
   }
 
   exportStageDatn07(studentCampaignId: number, stage: 'M1' | 'M2' | 'M3'): Observable<Blob> {
-    return this.http.get(`${environment.apiUrl}/base/evaluations/stage/${stage}/${studentCampaignId}/datn-07`, { responseType: 'blob' });
+    return this.http.get(
+      `${environment.apiUrl}/base/evaluations/stage/${stage}/${studentCampaignId}/datn-07`,
+      { responseType: 'blob' }
+    );
   }
 
   exportM2Datn04(studentCampaignId: number): Observable<Blob> {
-    return this.http.get(
-      `${environment.apiUrl}/base/evaluations/m2/${studentCampaignId}/datn-04`,
-      { responseType: 'blob' }
-    );
+    return this.http.get(`${environment.apiUrl}/base/evaluations/m2/${studentCampaignId}/datn-04`, {
+      responseType: 'blob',
+    });
   }
 
   exportDatn07Zip(campaignId: number, studentCampaignIds: number[]): Observable<Blob> {
@@ -90,13 +99,16 @@ export class EvaluationService {
       `${environment.apiUrl}/base/evaluations/datn-08/export`,
       {
         campaign_id: campaignId,
-        student_campaign_ids: studentCampaignIds
+        student_campaign_ids: studentCampaignIds,
       },
       { responseType: 'blob' }
     );
   }
 
-  unlockCampaignGrade(campaignId: number, req: { stage: string; reason?: string }): Observable<any> {
+  unlockCampaignGrade(
+    campaignId: number,
+    req: { stage: string; reason?: string }
+  ): Observable<any> {
     return this.apiService.patch<any>(`/base/evaluations/campaign/${campaignId}/unlock-grade`, req);
   }
 }
