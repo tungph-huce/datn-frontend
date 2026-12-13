@@ -1,41 +1,35 @@
-<div class="border-t border-slate-100 mt-6 pt-5">
-  <h3 class="text-sm font-semibold text-slate-700 mb-3">Hội đồng trong đợt</h3>
-  <div class="academic-table-wrap max-w-full overflow-auto rounded-lg border border-slate-200">
-    <table [class.empty-table]="!councils.length">
-      <thead
-        ><tr
-          ><th scope="col">Hội đồng</th><th scope="col">Lịch bảo vệ</th
-          ><th scope="col">Thành viên</th></tr
-        ></thead
+<div *ngIf="councils.length" class="grid gap-4 lg:grid-cols-2">
+  <article *ngFor="let c of councils" class="council-card">
+    <header class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h3 class="truncate text-sm font-bold text-slate-800" [title]="c.name">{{c.name}}</h3>
+        <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+          <span class="inline-flex items-center gap-1"
+            ><span class="material-symbols-outlined text-[15px]" aria-hidden="true">event</span>{{c.evaluation_date || 'Chưa xếp lịch'}}</span
+          >
+          <span class="inline-flex items-center gap-1"
+            ><span class="material-symbols-outlined text-[15px]" aria-hidden="true">meeting_room</span>{{c.room || 'Chưa xếp phòng'}}</span
+          >
+        </p>
+        <p *ngIf="note(c)" class="mt-2 inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">event_busy</span>{{note(c)}}
+        </p>
+      </div>
+      <span class="chip shrink-0" [class.chip-info]="studentCount(c.id)" [class.chip-muted]="!studentCount(c.id)"
+        >{{studentCount(c.id)}} SV</span
       >
-      <tbody>
-        <tr *ngFor="let c of councils">
-          <td class="font-medium text-slate-800">{{c.name}}</td>
-          <td
-            >{{c.evaluation_date || 'Chưa xếp lịch'
-            }}<div
-              class="cell-subtitle mt-1 text-xs text-slate-400 [overflow-wrap:anywhere]"
-              >{{c.room || 'Chưa xếp phòng'}}</div
-            ></td
-          >
-          <td
-            ><div *ngFor="let m of c.members" class="text-xs leading-relaxed"
-              >{{roleLabel(m.role)}}: {{m.full_name}} · {{degreeLabel(m.academic_degree)
-              }}{{m.weight != null ? ' · ' + m.weight + '%' : ''}}</div
-            ></td
-          >
-        </tr>
-        <tr *ngIf="!councils.length"
-          ><td colspan="3"
-            ><div
-              class="empty-state grid justify-items-center gap-2 px-4 py-7 text-center text-[13px] text-slate-400"
-              ><span class="material-symbols-outlined text-[18px]" aria-hidden="true"
-                >event_note</span
-              ><p>Chưa có hội đồng trong phạm vi đã chọn.</p></div
-            ></td
-          ></tr
-        >
-      </tbody>
-    </table>
-  </div>
+    </header>
+    <ul class="mt-3 grid gap-1.5 border-t border-slate-100 pt-3">
+      <li *ngFor="let m of c.members" class="flex items-center gap-2 text-xs text-slate-600">
+        <span class="role-tag" [class.is-president]="m.role === 'PRESIDENT'" [class.is-secretary]="m.role === 'SECRETARY'">{{roleLabel(m.role)}}</span>
+        <span class="min-w-0 flex-1 truncate font-medium text-slate-700" [title]="m.full_name">{{m.full_name}}</span>
+        <span class="shrink-0 text-slate-400">{{degreeLabel(m.academic_degree)}}{{m.weight != null ? ' · ' + m.weight + '%' : ''}}</span>
+      </li>
+      <li *ngIf="!c.members?.length" class="text-xs text-slate-400">Chưa có thành viên.</li>
+    </ul>
+  </article>
+</div>
+<div *ngIf="!councils.length" class="empty-state rounded-lg border border-dashed border-slate-200">
+  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">event_note</span>
+  <p>Chưa có hội đồng trong phạm vi đã chọn.</p>
 </div>

@@ -1,13 +1,7 @@
 import { ApiService } from '../../../core/services/api.service';
+import { ActivatedRoute } from '@angular/router';
 import { ToastService } from '../../../core/services/toast.service';
-import {
-  Component,
-  OnDestroy,
-  OnInit,
-  ViewChild,
-  ElementRef,
-  ViewContainerRef,
-} from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, ElementRef, ViewContainerRef, Optional } from '@angular/core';
 import { NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
 import { Subject, takeUntil } from 'rxjs';
 import { StudentCampaignService } from '../../../core/services/student-campaign.service';
@@ -178,10 +172,14 @@ export class StudentAssignmentComponent implements OnInit, OnDestroy {
     private departmentService: DepartmentService,
     private authService: AuthService,
     private modalService: NzModalService,
-    private viewContainerRef: ViewContainerRef
+    private viewContainerRef: ViewContainerRef,
+    @Optional() private route?: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
+    // Liên kết từ trang Quản lý học vụ: ?q=<MSSV> để lọc sẵn sinh viên cần phân công.
+    const q = this.route?.snapshot?.queryParamMap?.get('q');
+    if (q) this.searchQuery = q;
     const user = this.authService.getCurrentUser();
     if (user && user.departmentId) {
       this.departmentId = user.departmentId;

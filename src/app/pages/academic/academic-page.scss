@@ -1,0 +1,265 @@
+$primary: #00429d;
+/* Style riêng trang Quản lý học vụ (đặt global để không vượt budget style của component). */
+.academic-page {
+
+
+.hint {
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ---- Thẻ tiến độ ---- */
+.stat-tile {
+  display: block;
+  padding: 16px 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+button.stat-tile {
+  cursor: pointer;
+}
+button.stat-tile:hover {
+  border-color: #bfdbfe;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.06);
+}
+.stat-tile.is-active {
+  border-color: $primary;
+  box-shadow: 0 0 0 1px $primary inset;
+}
+button.stat-tile:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+.progress {
+  height: 6px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f1f5f9;
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: $primary;
+    transition: width 0.3s;
+  }
+}
+
+/* ---- Tabs ---- */
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 12px;
+  overflow-x: auto;
+  border-bottom: 1px solid #e2e8f0;
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 12px 12px;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    .material-symbols-outlined {
+      font-size: 18px;
+    }
+    &:hover {
+      color: #1e293b;
+    }
+    &.is-active {
+      border-bottom-color: $primary;
+      color: $primary;
+    }
+    &:focus-visible {
+      outline: 2px solid #93c5fd;
+      outline-offset: -2px;
+      border-radius: 6px;
+    }
+  }
+}
+.tab-count {
+  min-width: 20px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+.is-active .tab-count {
+  background: #e0ecff;
+  color: $primary;
+}
+.tab-panel {
+  padding: 20px 24px 24px;
+}
+@media (max-width: 640px) {
+  .tab-panel {
+    padding: 16px;
+  }
+}
+
+/* ---- Toolbar & bulk bar ---- */
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px 260px;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+@media (max-width: 900px) {
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.search-field {
+  position: relative;
+  input {
+    padding-left: 38px !important;
+  }
+  .search-icon {
+    position: absolute;
+    left: 11px;
+    bottom: 11px;
+    color: #94a3b8;
+    font-size: 20px;
+    pointer-events: none;
+  }
+}
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #eff6ff;
+  font-size: 13px;
+}
+.btn-ghost {
+  background: transparent;
+  color: #475569;
+}
+.btn-ghost:hover:enabled {
+  background: #e2e8f0;
+}
+
+/* ---- Bảng SV ---- */
+.student-table {
+  max-height: 620px;
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  td {
+    vertical-align: top;
+  }
+}
+tr.is-selected td {
+  background: #f5f9ff;
+}
+.cell-subtitle {
+  margin-top: 4px;
+  color: #94a3b8;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Chip trạng thái ---- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 260px;
+  padding: 3px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  .material-symbols-outlined {
+    font-size: 14px;
+  }
+}
+.chip-ok {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #15803d;
+}
+.chip-warn {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #b45309;
+}
+.chip-info {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.chip-muted {
+  border-color: #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $primary;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.link-btn:hover {
+  text-decoration: underline;
+}
+.link-btn:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---- Khối phụ ---- */
+.form-panel {
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 28px 16px;
+  color: #94a3b8;
+  font-size: 13px;
+  text-align: center;
+}
+.empty-inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px dashed #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 13px;
+}
+}

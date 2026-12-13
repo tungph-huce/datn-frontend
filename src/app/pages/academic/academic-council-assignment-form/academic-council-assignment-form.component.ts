@@ -19,25 +19,9 @@ export class AcademicCouncilAssignmentFormComponent {
   ) {}
   error = (error: any) => this.toast.error(error.message || 'Không thực hiện được thao tác.');
   @Input() councils: any[] = [];
-  @Input() students: any[] = [];
   councilId: number | null = null;
   rescheduleDate = '';
   rescheduleRoom = '';
-
-  assignCouncil(): void {
-    const ids = this.students.filter((student) => student.selected).map((student) => student.id);
-    if (!ids.length) {
-      this.toast.error('Hãy chọn SV trong bảng.');
-      return;
-    }
-    this.api.post(`/base/councils/${this.councilId}/students`, ids).subscribe({
-      next: () => {
-        this.toast.success('Đã phân công hội đồng.');
-        this.saved.emit();
-      },
-      error: this.error,
-    });
-  }
 
   reschedule(): void {
     const date = this.rescheduleDate;
