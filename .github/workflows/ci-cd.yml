@@ -1,7 +1,8 @@
 name: CI-CD Frontend
 
 # CI: mọi push / Pull Request vào nhánh chốt datn/develop
-# CD: chỉ khi push vào datn/develop -> build & push Docker image lên GHCR -> (tùy chọn) deploy lên server
+# PR: test + build thử Docker image (không push)
+# CD: chỉ khi push/merge vào datn/develop -> build & push Docker image lên GHCR -> (tùy chọn) deploy lên server
 on:
   push:
     branches: [datn/develop]
@@ -40,11 +41,33 @@ jobs:
       - name: Chạy unit test (Chrome headless)
         run: npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox
 
+  docker-build:
+    name: Docker build (kiểm tra, không push)
+    needs: test # Chỉ chạy khi test PASS
+    # Chỉ chạy trên Pull Request: build thử image để bắt lỗi Dockerfile trước khi merge
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build image (không push)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          tags: ${{ env.IMAGE }}:pr-${{ github.event.pull_request.number }}
+          cache-from: type=gha
+
   build-and-push:
     name: Build & Push Docker image
     needs: test # Chỉ chạy khi test PASS
-    # PR: chỉ build thử image để bắt lỗi Dockerfile; push lên datn/develop: build + push GHCR
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/datn/develop'
+    # Chỉ chạy sau khi merge / push vào datn/develop: build + push image lên GHCR
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/datn/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -56,7 +79,6 @@ jobs:
       - uses: docker/setup-buildx-action@v4
 
       - name: Đăng nhập GHCR
-        if: github.event_name != 'pull_request'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -67,12 +89,12 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          push: ${{ github.event_name != 'pull_request' }}
+          push: true
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:${{ github.sha }}
           cache-from: type=gha
-          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max' || '' }}
+          cache-to: type=gha,mode=max
 
   deploy:
     name: Deploy lên server
