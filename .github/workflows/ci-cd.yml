@@ -138,7 +138,7 @@ jobs:
             echo "Deploy frontend $OLD_TAG -> $NEW_TAG"
             set_tag "$NEW_TAG"
             $COMPOSE pull frontend
-            $COMPOSE up -d frontend
+            $COMPOSE up -d frontend caddy
 
             ok=false
             for i in $(seq 1 12); do
@@ -153,6 +153,6 @@ jobs:
               echo "Frontend không phản hồi -> rollback về $OLD_TAG"
               $COMPOSE logs --tail=100 frontend || true
               set_tag "$OLD_TAG"
-              $COMPOSE up -d frontend
+              $COMPOSE up -d frontend caddy
               exit 1
             fi
