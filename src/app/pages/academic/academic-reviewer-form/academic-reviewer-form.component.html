@@ -7,12 +7,18 @@
     100%; tỷ trọng mốc M2 trong học phần vẫn là 30%. Không đổi phân công/tỷ trọng sau khi M2 đã được
     chấm.</p
   >
+  <p *ngIf="selectedCandidate" class="mb-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+    Người phản biện: <b>{{selectedCandidate.full_name}}</b>{{degree(selectedCandidate.academic_degree)}} ·
+    {{selectedCandidate.email}}
+  </p>
   <div class="form-grid md:grid-cols-3">
     <label class="field"
       >Người phản biện<select [(ngModel)]="reviewerId" [disabled]="isSavingReviewer"
         ><option [ngValue]="null">Chọn giảng viên</option
-        ><option *ngFor="let t of reviewerCandidates" [ngValue]="t.id"
-          >{{t.full_name}} — {{t.email}}</option
+        ><optgroup *ngFor="let g of candidateGroups" [label]="g.label"
+          ><option *ngFor="let t of g.items" [ngValue]="t.id"
+            >{{t.full_name}}{{degree(t.academic_degree)}} · {{t.email}}</option
+          ></optgroup
         ></select
       ></label
     >

@@ -1,5 +1,29 @@
-@use '../academic-tables';
 :host {
   display: block;
   min-width: 0;
+}
+.council-card {
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+.role-tag {
+  flex-shrink: 0;
+  min-width: 58px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+.role-tag.is-president {
+  background: #e0ecff;
+  color: #00429d;
+}
+.role-tag.is-secretary {
+  background: #f0fdf4;
+  color: #15803d;
 }
