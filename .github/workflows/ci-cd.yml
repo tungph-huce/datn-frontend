@@ -1,90 +1,129 @@
+# =============================================================================
+# CI/CD cho FRONTEND (Angular 15)
+#
+# Luồng chạy:
+#   Pull Request vào datn/develop : Build & Test ──► Docker build thử (không push)
+#   Merge / push vào datn/develop : Build & Test ──► Build & Push image (GHCR) ──► Deploy lên server
+#
+# Các giá trị lấy từ đâu:
+#   secrets.GITHUB_TOKEN  : GitHub TỰ cấp cho mỗi lần chạy (không cần tạo), dùng đăng nhập GHCR
+#   secrets.DEPLOY_*      : tự khai báo ở Settings > Secrets and variables > Actions > Secrets
+#   vars.DEPLOY_ENABLED   : tự khai báo ở tab Variables, = 'true' thì mới chạy job Deploy
+#   vars.DEPLOY_PATH      : (không bắt buộc) thư mục trên server, mặc định /opt/datn
+#   github.*              : thông tin của lần chạy (sha commit, người chạy, sự kiện...) do GitHub cung cấp
+# =============================================================================
 name: CI-CD Frontend
 
-# CI: mọi push / Pull Request vào nhánh chốt datn/develop
-# PR: test + build thử Docker image (không push)
-# CD: chỉ khi push/merge vào datn/develop -> build & push Docker image lên GHCR -> (tùy chọn) deploy lên server
+# ---- Khi nào workflow chạy ----
 on:
   push:
-    branches: [datn/develop]
+    branches: [datn/develop] # merge PR cũng tạo ra 1 lần push -> chạy đủ CI + CD
   pull_request:
-    branches: [datn/develop]
-  workflow_dispatch:
+    branches: [datn/develop] # PR vào nhánh chốt -> chỉ chạy phần CI (test + build thử)
+  workflow_dispatch: # cho phép bấm "Run workflow" chạy tay trên tab Actions
 
+# ---- Chống chạy chồng ----
+# Cùng 1 nhánh/PR chỉ 1 lần chạy tại 1 thời điểm.
+# Trên PR: push thêm commit thì HUỶ lần chạy cũ đang dở (đỡ tốn thời gian).
+# Trên datn/develop: KHÔNG huỷ, để lần deploy đang chạy hoàn tất rồi mới tới lần sau.
 concurrency:
   group: frontend-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Biến dùng chung cho mọi job: tên image trên GitHub Container Registry
+# (repository_owner = chủ repo, ví dụ tungph-huce -> ghcr.io/tungph-huce/datn-frontend)
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/datn-frontend
 
 jobs:
+  # ===========================================================================
+  # JOB 1 — CI: cài thư viện, build production, chạy unit test
+  # Chạy trên máy ảo Ubuntu sạch của GitHub (không phải server AWS).
+  # ===========================================================================
   test:
     name: Build & Test
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 20 # quá 20 phút thì tự dừng, tránh treo pipeline
     env:
-      NG_CLI_ANALYTICS: 'false'
+      NG_CLI_ANALYTICS: 'false' # tắt câu hỏi analytics của Angular CLI (không có ai trả lời -> treo)
     steps:
+      # Tải mã nguồn của commit đang chạy về máy ảo
       - uses: actions/checkout@v5
 
+      # Cài Node 18 + cache thư mục npm để lần sau cài nhanh hơn
       - uses: actions/setup-node@v5
         with:
           node-version: '18'
           cache: npm
 
+      # npm ci: cài ĐÚNG phiên bản trong package-lock.json, lệch lockfile là báo lỗi
+      # -> đảm bảo build trên CI giống hệt máy lập trình viên
       - name: Cài thư viện
         run: npm ci
 
+      # Build bản production: bắt lỗi template/TypeScript và vượt dung lượng (budget)
       - name: Build production (kiểm tra template + budget)
         run: npx ng build --configuration production
 
+      # Chạy unit test 1 lần trên Chrome không giao diện (máy ảo không có màn hình)
       - name: Chạy unit test (Chrome headless)
         run: npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox
 
+  # ===========================================================================
+  # JOB 2 — CI (chỉ trên Pull Request): build thử Docker image, KHÔNG đẩy đi
+  # Mục đích: phát hiện lỗi Dockerfile trước khi merge.
+  # ===========================================================================
   docker-build:
     name: Docker build (kiểm tra, không push)
-    needs: test # Chỉ chạy khi test PASS
-    # Chỉ chạy trên Pull Request: build thử image để bắt lỗi Dockerfile trước khi merge
+    needs: test # chỉ chạy khi job test PASS
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: read
+      contents: read # chỉ cần đọc code
     steps:
       - uses: actions/checkout@v5
 
+      # Buildx: bộ build Docker mới, hỗ trợ cache giữa các lần chạy
       - uses: docker/setup-buildx-action@v4
 
       - name: Build image (không push)
         uses: docker/build-push-action@v7
         with:
-          context: .
+          context: . # build từ Dockerfile ở gốc repo
           push: false
           tags: ${{ env.IMAGE }}:pr-${{ github.event.pull_request.number }}
-          cache-from: type=gha
+          cache-from: type=gha # dùng lại cache layer từ các lần build trước (lưu trên GitHub)
 
+  # ===========================================================================
+  # JOB 3 — CD: build image và đẩy lên GitHub Container Registry (GHCR)
+  # Chỉ chạy khi code đã vào datn/develop (sau merge), không chạy trên PR.
+  # ===========================================================================
   build-and-push:
     name: Build & Push Docker image
-    needs: test # Chỉ chạy khi test PASS
-    # Chỉ chạy sau khi merge / push vào datn/develop: build + push image lên GHCR
+    needs: test # chỉ chạy khi job test PASS
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/datn/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
-      packages: write
+      packages: write # cấp quyền cho GITHUB_TOKEN được ĐẨY image lên GHCR
     steps:
       - uses: actions/checkout@v5
 
       - uses: docker/setup-buildx-action@v4
 
+      # Đăng nhập GHCR bằng token tạm GitHub tự cấp — không cần tài khoản Docker Hub
       - name: Đăng nhập GHCR
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
-          username: ${{ github.actor }}
+          username: ${{ github.actor }} # người kích hoạt lần chạy
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Gắn 2 tag:
+      #   latest      -> luôn là bản mới nhất
+      #   <sha commit> -> mỗi bản 1 tag riêng, biết image sinh từ commit nào, dùng để rollback
       - name: Build và push image
         uses: docker/build-push-action@v7
         with:
@@ -94,52 +133,63 @@ jobs:
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:${{ github.sha }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-to: type=gha,mode=max # lưu cache mọi layer cho lần build sau
 
+  # ===========================================================================
+  # JOB 4 — CD: SSH vào server, kéo image mới, khởi động lại, kiểm tra, rollback nếu lỗi
+  # Bật bằng repository variable DEPLOY_ENABLED=true (khi chưa có server thì để trống).
+  # File docker-compose.prod.yml trên server do repo datn-service chép lên.
+  # ===========================================================================
   deploy:
     name: Deploy lên server
-    needs: build-and-push
-    # Bật bằng repository variable DEPLOY_ENABLED=true sau khi đã khai báo secrets của server.
-    # Stack (docker-compose.prod.yml) do repo datn-service chép lên server.
+    needs: build-and-push # chỉ deploy khi image đã đẩy lên GHCR thành công
     if: github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
-      packages: read
+      packages: read # để server kéo được image (truyền token qua SSH)
     steps:
       - name: Kéo image mới và khởi động lại frontend
-        uses: appleboy/ssh-action@v1.0.3
-        env:
+        uses: appleboy/ssh-action@v1.0.3 # action SSH vào server rồi chạy đoạn script bên dưới
+        env: # các biến này được chuyển sang server (xem dòng "envs")
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NEW_TAG: ${{ github.sha }}
+          NEW_TAG: ${{ github.sha }} # tag image vừa build ở job 3
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/datn' }}
         with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          host: ${{ secrets.DEPLOY_HOST }} # IP server
+          username: ${{ secrets.DEPLOY_USER }} # user SSH (ubuntu)
+          key: ${{ secrets.DEPLOY_SSH_KEY }} # khoá bí mật SSH
           port: ${{ secrets.DEPLOY_PORT || 22 }}
           envs: GHCR_USER,GHCR_TOKEN,NEW_TAG,DEPLOY_PATH
+          # ---- Đoạn script dưới đây chạy TRÊN SERVER ----
           script: |
+            # -e: lệnh nào lỗi thì dừng; -u: dùng biến chưa khai báo là lỗi; pipefail: lỗi trong pipe cũng tính là lỗi
             set -Eeuo pipefail
             cd "$DEPLOY_PATH"
             [ -f docker-compose.prod.yml ] || { echo "Chưa có docker-compose.prod.yml — chạy CI-CD của datn-service trước"; exit 1; }
             [ -f .env ] || { echo "Thiếu $DEPLOY_PATH/.env"; exit 1; }
             COMPOSE="docker compose -f docker-compose.prod.yml"
 
+            # set_tag: ghi FRONTEND_TAG=<tag> vào .env (sửa nếu đã có, thêm nếu chưa có).
+            # docker-compose.prod.yml đọc biến này để biết chạy image phiên bản nào.
             set_tag() { grep -q '^FRONTEND_TAG=' .env && sed -i "s/^FRONTEND_TAG=.*/FRONTEND_TAG=$1/" .env || echo "FRONTEND_TAG=$1" >> .env; }
+            # Nhớ tag đang chạy để rollback nếu bản mới lỗi
             OLD_TAG=$(grep '^FRONTEND_TAG=' .env | cut -d= -f2 || true)
             OLD_TAG=${OLD_TAG:-latest}
 
+            # Đăng nhập GHCR (đọc token từ stdin để token không lộ trong danh sách tiến trình);
+            # trap: khi script kết thúc (dù thành công hay lỗi) thì tự đăng xuất
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
 
             echo "Deploy frontend $OLD_TAG -> $NEW_TAG"
             set_tag "$NEW_TAG"
-            $COMPOSE pull frontend
-            $COMPOSE up -d frontend caddy
+            $COMPOSE pull frontend          # tải image mới về server
+            $COMPOSE up -d frontend caddy   # tạo lại container frontend với image mới; đảm bảo Caddy (HTTPS) đang chạy
 
+            # Health check: gọi /health của Nginx trong container, thử 12 lần x 5s = tối đa 60s
             ok=false
             for i in $(seq 1 12); do
               if $COMPOSE exec -T frontend wget -qO- http://127.0.0.1/health >/dev/null 2>&1; then ok=true; break; fi
@@ -148,8 +198,9 @@ jobs:
 
             if $ok; then
               echo "Frontend đã chạy với image $NEW_TAG"
-              docker image prune -f >/dev/null
+              docker image prune -f >/dev/null   # xoá image cũ không dùng nữa cho đỡ đầy ổ cứng
             else
+              # ROLLBACK: in log để xem lỗi, trả tag cũ vào .env, chạy lại bản cũ, báo pipeline thất bại
               echo "Frontend không phản hồi -> rollback về $OLD_TAG"
               $COMPOSE logs --tail=100 frontend || true
               set_tag "$OLD_TAG"
