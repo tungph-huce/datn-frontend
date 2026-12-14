@@ -1,7 +1,8 @@
 name: CI-CD Frontend
 
 # CI: mọi push / Pull Request vào nhánh chốt datn/develop
-# CD: chỉ khi push vào datn/develop -> build & push Docker image lên GHCR -> (tùy chọn) deploy lên server
+# PR: test + build thử Docker image (không push)
+# CD: chỉ khi push/merge vào datn/develop -> build & push Docker image lên GHCR -> (tùy chọn) deploy lên server
 on:
   push:
     branches: [datn/develop]
@@ -20,6 +21,7 @@ jobs:
   test:
     name: Build & Test
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       NG_CLI_ANALYTICS: 'false'
     steps:
@@ -39,11 +41,35 @@ jobs:
       - name: Chạy unit test (Chrome headless)
         run: npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox
 
+  docker-build:
+    name: Docker build (kiểm tra, không push)
+    needs: test # Chỉ chạy khi test PASS
+    # Chỉ chạy trên Pull Request: build thử image để bắt lỗi Dockerfile trước khi merge
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build image (không push)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          tags: ${{ env.IMAGE }}:pr-${{ github.event.pull_request.number }}
+          cache-from: type=gha
+
   build-and-push:
     name: Build & Push Docker image
     needs: test # Chỉ chạy khi test PASS
+    # Chỉ chạy sau khi merge / push vào datn/develop: build + push image lên GHCR
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/datn/develop'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -75,8 +101,9 @@ jobs:
     needs: build-and-push
     # Bật bằng repository variable DEPLOY_ENABLED=true sau khi đã khai báo secrets của server.
     # Stack (docker-compose.prod.yml) do repo datn-service chép lên server.
-    if: vars.DEPLOY_ENABLED == 'true'
+    if: github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: read

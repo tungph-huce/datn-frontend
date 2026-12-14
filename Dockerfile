@@ -1,6 +1,8 @@
 # ============ Stage 1: Build Angular ============
 FROM node:18-alpine AS builder
 WORKDIR /app
+# Tắt câu hỏi analytics của Angular CLI — không có TTY trong docker build nên nó treo sau khi build xong
+ENV CI=true NG_CLI_ANALYTICS=false
 
 COPY package*.json ./
 RUN npm ci
