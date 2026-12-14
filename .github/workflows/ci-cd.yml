@@ -20,6 +20,7 @@ jobs:
   test:
     name: Build & Test
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       NG_CLI_ANALYTICS: 'false'
     steps:
@@ -42,8 +43,10 @@ jobs:
   build-and-push:
     name: Build & Push Docker image
     needs: test # Chỉ chạy khi test PASS
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/datn/develop'
+    # PR: chỉ build thử image để bắt lỗi Dockerfile; push lên datn/develop: build + push GHCR
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/datn/develop'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -53,6 +56,7 @@ jobs:
       - uses: docker/setup-buildx-action@v4
 
       - name: Đăng nhập GHCR
+        if: github.event_name != 'pull_request'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -63,20 +67,21 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          push: true
+          push: ${{ github.event_name != 'pull_request' }}
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:${{ github.sha }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max' || '' }}
 
   deploy:
     name: Deploy lên server
     needs: build-and-push
     # Bật bằng repository variable DEPLOY_ENABLED=true sau khi đã khai báo secrets của server.
     # Stack (docker-compose.prod.yml) do repo datn-service chép lên server.
-    if: vars.DEPLOY_ENABLED == 'true'
+    if: github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: read
