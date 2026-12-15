@@ -2,3 +2,23 @@
   display: block;
   min-width: 0;
 }
+
+.result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.score-card { padding: 20px; border-radius: 14px; }
+.score-card-m3 { color: #fff; background: #172f62; }
+.score-card-course { color: #0f5156; background: #ecfdf5; border: 1px solid #a7f3d0; }
+.score-value { display: flex; align-items: baseline; gap: 8px; margin: 12px 0; font-size: clamp(36px, 4vw, 48px); font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.score-value span { font-size: 15px; font-weight: 500; opacity: .65; }
+.clo-card { padding: 18px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+.clo-heading { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 20px; }
+.score-field { display: grid; align-content: start; gap: 6px; font-size: 12px; font-weight: 600; color: #64748b; }
+.score-input { width: 100%; height: 56px; padding: 8px 10px; border: 1px solid #93c5fd; border-radius: 10px; background: #fff; color: #1e3a8a; font-size: 26px; font-weight: 700; text-align: center; }
+.form-control { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: #334155; font-size: 14px; font-weight: 400; }
+textarea.form-control { resize: vertical; }
+.score-input:focus-visible, .form-control:focus-visible { outline: 3px solid #dbeafe; border-color: #2563eb; }
+.score-input:disabled, .form-control:disabled { background: #f1f5f9; opacity: .7; cursor: not-allowed; }
+.action-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+.action-button:disabled { opacity: .45; cursor: not-allowed; }
+th, td { padding: 10px 12px; border-bottom: 1px solid #dbeafe; white-space: nowrap; }
+th { background: #fff; font-size: 12px; color: #475569; }
+@media (max-width: 520px) { .clo-heading { grid-template-columns: minmax(0, 1fr); gap: 14px; } .score-field { max-width: 150px; } .action-button { width: 100%; } }

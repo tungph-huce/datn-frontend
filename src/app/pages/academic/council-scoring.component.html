@@ -1,44 +1,57 @@
-<h2 class="text-2xl font-bold mb-4">Hội đồng — Đánh giá M2/M3</h2>
-<label class="mr-3"
-  >Mốc đánh giá
-  <select class="border rounded p-3" [(ngModel)]="assessmentStage" [disabled]="isSaving"
-    ><option value="M2">M2 — Phân công phản biện / hiệu chỉnh</option
-    ><option value="M3">M3 — Bảo vệ</option></select
-  ></label
->
-<select
-  class="border rounded p-3"
-  [(ngModel)]="councilId"
-  [disabled]="isSaving"
-  (ngModelChange)="loadStudents()"
-  ><option [ngValue]="null">Chọn hội đồng</option
-  ><option *ngFor="let c of councils" [ngValue]="c.id">{{c.name}}</option></select
->
-<p class="my-3 text-slate-600" *ngIf="!councils.length"
-  >Bạn chưa được phân công vào hội đồng nào.</p
->
-<p class="my-3 text-slate-700" *ngIf="council"
-  >Lịch bảo vệ: <b>{{council.evaluation_date || 'chưa xếp lịch'}}</b>
-  {{council.room ? '· phòng ' + council.room : ''}} · Vai trò của bạn:
-  <b>{{myRole === 'PRESIDENT' ? 'Chủ tịch' : myRole === 'SECRETARY' ? 'Thư ký' : 'Ủy viên'}}</b></p
->
-<div class="grid md:grid-cols-3 gap-4 mt-4"
-  ><div class="bg-white border rounded p-4"
-    ><button
-      *ngFor="let s of students"
-      (click)="select(s)"
-      [disabled]="isSaving"
-      class="block w-full text-left p-3 border-b"
-      >{{s.full_name}} · {{s.student_code
-      }}<div class="text-xs text-slate-500">{{s.major_name}} · K{{s.cohort}}</div></button
-    ></div
-  >
-  <app-council-scoring-form
-    *ngIf="student"
-    class="md:col-span-2 min-w-0"
-    [student]="student"
-    [council]="council"
-    [assessmentStage]="assessmentStage"
-    (savingChange)="isSaving=$event"
-  ></app-council-scoring-form
-></div>
+<header class="mb-6 flex items-start gap-3">
+  <span class="material-symbols-outlined rounded-2xl bg-blue-100 p-3 text-3xl text-blue-900" aria-hidden="true">groups</span>
+  <div>
+    <p class="text-xs font-semibold uppercase tracking-widest text-blue-800">Đánh giá đồ án tốt nghiệp</p>
+    <h2 class="mt-1 text-2xl font-bold text-slate-900">Hội đồng — Đánh giá M2/M3</h2>
+    <p class="mt-1 text-sm text-slate-500">Chọn sinh viên để chấm điểm, theo dõi kết quả và hiệu chỉnh.</p>
+  </div>
+</header>
+<section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="Bộ lọc hội đồng">
+  <div class="grid gap-4 md:grid-cols-2">
+    <label class="field-label">Mốc đánh giá
+      <select [(ngModel)]="assessmentStage" [disabled]="isSaving" class="council-control">
+        <option value="M2">M2 — Phản biện và hiệu chỉnh</option>
+        <option value="M3">M3 — Chấm bảo vệ</option>
+      </select>
+    </label>
+    <label class="field-label">Hội đồng của bạn
+      <select [(ngModel)]="councilId" [disabled]="isSaving" (ngModelChange)="loadStudents()" class="council-control">
+        <option [ngValue]="null">Chọn hội đồng</option>
+        <option *ngFor="let c of councils" [ngValue]="c.id">{{c.name}}</option>
+      </select>
+    </label>
+  </div>
+  <div *ngIf="council" class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 pt-4 text-sm text-slate-600">
+    <span>Lịch bảo vệ: <b>{{council.evaluation_date || 'Chưa xếp lịch'}}</b></span>
+    <span *ngIf="council.room">Phòng: <b>{{council.room}}</b></span>
+    <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-900">{{myRole === 'PRESIDENT' ? 'Chủ tịch' : myRole === 'SECRETARY' ? 'Thư ký' : 'Ủy viên'}}</span>
+  </div>
+  <p *ngIf="!councils.length" class="mt-4 text-sm text-slate-500">Bạn chưa được phân công vào hội đồng nào.</p>
+</section>
+<div class="council-layout mt-5">
+  <aside class="self-start overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Danh sách sinh viên">
+    <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+      <h3 class="font-semibold text-slate-900">Sinh viên</h3>
+      <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{{students.length}}</span>
+    </div>
+    <div class="student-list p-2">
+      <button *ngFor="let s of students" (click)="select(s)" [disabled]="isSaving"
+        [attr.aria-pressed]="student?.id === s.id" [class.student-selected]="student?.id === s.id" class="student-item">
+        <span class="flex items-center justify-between gap-2"><span class="font-semibold">{{s.full_name}}</span><span *ngIf="student?.id === s.id" class="material-symbols-outlined text-lg" aria-hidden="true">chevron_right</span></span>
+        <span class="mt-1 block text-xs opacity-75">{{s.student_code}}</span>
+        <span class="mt-2 block text-xs opacity-75">{{s.major_name || 'Chưa có ngành'}} · K{{s.cohort}}</span>
+      </button>
+      <p *ngIf="!students.length" class="px-3 py-8 text-center text-sm text-slate-500">{{councilId ? 'Hội đồng chưa có sinh viên.' : 'Chọn hội đồng để xem sinh viên.'}}</p>
+    </div>
+  </aside>
+  <app-council-scoring-form *ngIf="student; else selectStudent" class="min-w-0"
+    [student]="student" [council]="council" [assessmentStage]="assessmentStage" (savingChange)="isSaving=$event">
+  </app-council-scoring-form>
+  <ng-template #selectStudent>
+    <div class="flex min-h-[300px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+      <span class="material-symbols-outlined mb-3 rounded-full bg-slate-50 p-4 text-4xl text-slate-400" aria-hidden="true">assignment</span>
+      <h3 class="font-semibold text-slate-800">Chọn sinh viên để bắt đầu</h3>
+      <p class="mt-2 max-w-sm text-sm text-slate-500">Phiếu đánh giá, tiêu chí CLO và kết quả tổng hợp sẽ hiển thị tại đây.</p>
+    </div>
+  </ng-template>
+</div>

@@ -60,6 +60,12 @@ export class EvaluationService {
     return this.apiService.get<any>(`/base/evaluations/final-result/${studentCampaignId}`);
   }
 
+  moderation(studentCampaignId: number, stage: 'M1' | 'M2'): Observable<any[]> {
+    return this.apiService.get<any[]>(
+      `/base/evaluations/moderation/${studentCampaignId}?stage=${stage}`
+    );
+  }
+
   calculateFinalResult(studentCampaignId: number): Observable<any> {
     return this.apiService.post<any>(`/base/evaluations/final-result/${studentCampaignId}`, {});
   }

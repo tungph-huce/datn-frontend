@@ -8,6 +8,9 @@
           <th class="px-2 py-2 border border-slate-200">CLO</th>
           <th class="px-2 py-2 border border-slate-200">Mô tả năng lực</th>
           <th class="px-2 py-2 border border-slate-200 text-center">Trọng số αi</th>
+          <th class="px-2 py-2 border border-slate-200 text-center">M1 (20%)</th>
+          <th class="px-2 py-2 border border-slate-200 text-center">M2 (30%)</th>
+          <th class="px-2 py-2 border border-slate-200 text-center">M3 (50%)</th>
           <th class="px-2 py-2 border border-slate-200 text-center bg-blue-50">Điểm CLOi</th>
           <th class="px-2 py-2 border border-slate-200 text-center bg-blue-50">Mức đạt</th>
           <th class="px-2 py-2 border border-slate-200 text-center bg-blue-50">Đóng góp</th>
@@ -20,6 +23,9 @@
           <td class="px-2 py-2 border border-slate-200 text-center"
             >{{ row.criterion.alphaWeight }}%</td
           >
+          <td class="px-2 py-2 border border-slate-200 text-center">{{ formatSummaryScore(row.m1) }}</td>
+          <td class="px-2 py-2 border border-slate-200 text-center">{{ formatSummaryScore(row.m2) }}</td>
+          <td class="px-2 py-2 border border-slate-200 text-center">{{ formatSummaryScore(row.m3) }}</td>
           <td
             class="px-2 py-2 border border-slate-200 text-center"
             >{{ formatSummaryScore(row.cloScore) }}</td
@@ -34,12 +40,12 @@
           >
         </tr>
         <tr *ngIf="rows.length === 0">
-          <td colspan="6" class="px-2 py-8 text-center text-slate-500">{{ emptyMessage }}</td>
+          <td colspan="9" class="px-2 py-8 text-center text-slate-500">{{ emptyMessage }}</td>
         </tr>
       </tbody>
       <tfoot>
         <tr class="bg-slate-50 font-bold">
-          <td colspan="5" class="px-2 py-2 border border-slate-200 text-right"
+          <td colspan="8" class="px-2 py-2 border border-slate-200 text-right"
             >ĐIỂM HỌC PHẦN ĐATN (đủ M1, M2, M3)</td
           >
           <td class="px-2 py-2 border border-slate-200 text-center text-[#00429D]">
