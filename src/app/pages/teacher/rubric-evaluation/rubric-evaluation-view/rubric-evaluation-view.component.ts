@@ -10,6 +10,9 @@ import { RubricCriterion } from '../rubric-evaluation.models';
 export class RubricEvaluationViewComponent {
   @Input() rows: {
     criterion: RubricCriterion;
+    m1?: number | null;
+    m2?: number | null;
+    m3?: number | null;
     cloScore: number | null;
     contribution: number | null;
   }[] = [];
@@ -20,7 +23,7 @@ export class RubricEvaluationViewComponent {
   formatSummaryScore(value: number | null | undefined): string {
     if (value === null || value === undefined) return '—';
     const rounded = Math.round(value * 100) / 100;
-    return rounded % 1 === 0 ? String(rounded) : String(Math.round(rounded * 10) / 10);
+    return String(rounded);
   }
 
   formatSummaryContribution(value: number | null | undefined): string {

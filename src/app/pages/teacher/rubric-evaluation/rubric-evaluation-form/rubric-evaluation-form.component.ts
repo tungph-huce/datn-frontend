@@ -63,6 +63,9 @@ export class RubricEvaluationFormComponent implements OnInit, OnDestroy {
   activeTab: Tab = 'M1';
   finalResult: any = null;
   summaryEvaluations: any[] = [];
+  m2Moderation: any[] = [];
+  isModerationLoading = false;
+  moderationLoadError = false;
   isSummaryLoading = false;
   campaign: any = null;
   isCampaignActive = true;
@@ -141,6 +144,9 @@ export class RubricEvaluationFormComponent implements OnInit, OnDestroy {
   private loadStudentDetail(): void {
     if (!this.selectedStudent) return;
     this.isLoading = true;
+    this.finalResult = null;
+    this.summaryEvaluations = [];
+    this.loadM2Moderation();
     const id = this.selectedStudent.id;
     this.reports = [];
     this.evaluationService
@@ -300,7 +306,8 @@ export class RubricEvaluationFormComponent implements OnInit, OnDestroy {
   }
 
   getActiveTabSubtitle(): string {
-    if (this.activeTab === 'SUMMARY') return 'Điểm học phần ĐATN = Tổng (CLOi × αi)';
+    if (this.activeTab === 'SUMMARY')
+      return 'Theo dõi điểm M1, M2, M3 của từng CLO. Điểm CLO = M1 × 20% + M2 × 30% + M3 × 50%; điểm học phần = tổng (điểm CLO × αi). Chỉ có điểm học phần khi đủ cả ba mốc.';
     const w = this.activeTab === 'M1' ? this.departmentM1Weight : this.departmentM2Weight;
     return `${this.evaluatorLabel} nộp phiếu riêng theo CLO/Rubric. Trọng số mốc: ${w}% tổng điểm học phần.`;
   }
@@ -470,7 +477,7 @@ export class RubricEvaluationFormComponent implements OnInit, OnDestroy {
           this.hasChanges = true;
         },
         error: (err) => {
-          this.toastService.error(err.error?.message || 'Có lỗi khi nộp phiếu đánh giá.');
+          this.toastService.error(err.message || err.error?.message || 'Có lỗi khi nộp phiếu đánh giá.');
           this.isSaving = false;
         },
       });
@@ -478,6 +485,10 @@ export class RubricEvaluationFormComponent implements OnInit, OnDestroy {
 
   lockCurrentStage(): void {
     if (!this.selectedStudent || !this.canScore || this.isSaving || this.isLocking) return;
+    if (this.selectedStage === 'M2' && this.m2LockBlockReason) {
+      this.toastService.error(this.m2LockBlockReason);
+      return;
+    }
     this.isLocking = true;
     this.evaluationService
       .lockFinalResultStage(this.selectedStudent.id, this.selectedStage, this.evaluatorType)
@@ -490,7 +501,8 @@ export class RubricEvaluationFormComponent implements OnInit, OnDestroy {
           this.hasChanges = true;
         },
         error: (err) => {
-          this.toastService.error(err.error?.message || 'Có lỗi khi khóa điểm.');
+          this.toastService.error(err.message || err.error?.message || 'Có lỗi khi khóa điểm.');
+          this.loadM2Moderation();
           this.isLocking = false;
         },
       });
@@ -556,6 +568,7 @@ export class RubricEvaluationFormComponent implements OnInit, OnDestroy {
   loadSummaryData(): void {
     if (!this.selectedStudent) return;
     this.isSummaryLoading = true;
+    this.loadM2Moderation();
     this.evaluationService
       .getFinalResult(this.selectedStudent.id)
       .pipe(takeUntil(this.destroyed$))
@@ -575,6 +588,9 @@ export class RubricEvaluationFormComponent implements OnInit, OnDestroy {
       const outcome = this.finalResult?.clo_outcomes?.find((o: any) => o.code === c.id);
       return {
         criterion: c,
+        m1: outcome?.m1 ?? null,
+        m2: outcome?.m2 ?? null,
+        m3: outcome?.m3 ?? null,
         cloScore: outcome?.score ?? null,
         contribution:
           outcome?.rawScore == null ? null : this.round2((outcome.rawScore * c.alphaWeight) / 100),
@@ -593,6 +609,56 @@ export class RubricEvaluationFormComponent implements OnInit, OnDestroy {
     return (
       this.m2Evaluation(type)?.scores?.find((s: any) => s.clo_code === code)?.score_level ?? null
     );
+  }
+
+  m2TotalScore(code: string): number | null {
+    if (this.m2Score(code, 'GVHD') === null || this.m2Score(code, 'REVIEWER') === null)
+      return null;
+    // Use the server aggregate: it includes configured weights and agreed moderation scores.
+    return this.finalResult?.clo_outcomes?.find((o: any) => o.code === code)?.m2 ?? null;
+  }
+
+  get pendingM2Moderation(): any[] {
+    return this.m2Moderation.filter(
+      (m) => m.flagged && (!m.note?.trim() || (m.target !== 'HP' && m.agreed_score == null))
+    );
+  }
+
+  get m2LockBlockReason(): string {
+    if (this.isLoading || this.isModerationLoading) return 'Đang kiểm tra điều kiện khóa M2.';
+    if (!this.m2Evaluation('GVHD') || !this.m2Evaluation('REVIEWER'))
+      return 'Cần đủ hai phiếu của GVHD và phản biện trước khi khóa M2.';
+    if (this.moderationLoadError)
+      return 'Chưa tải được thông tin hiệu chỉnh. Hãy cập nhật điểm để kiểm tra lại.';
+    if (this.pendingM2Moderation.length)
+      return `Chưa thể khóa M2: ${this.pendingM2Moderation
+        .map((m) => `${m.target === 'HP' ? 'Điểm học phần đề nghị' : m.target} lệch ${m.spread} điểm`)
+        .join('; ')}. Chủ tịch Hội đồng cần lập biên bản hiệu chỉnh.`;
+    return '';
+  }
+
+  refreshScores(): void {
+    if (!this.isSaving && !this.isLocking) this.loadStudentDetail();
+  }
+
+  private loadM2Moderation(): void {
+    this.m2Moderation = [];
+    this.moderationLoadError = false;
+    if (this.selectedStage !== 'M2') return;
+    this.isModerationLoading = true;
+    this.evaluationService
+      .moderation(this.selectedStudent.id, 'M2')
+      .pipe(takeUntil(this.destroyed$))
+      .subscribe({
+        next: (items) => {
+          this.m2Moderation = items || [];
+          this.isModerationLoading = false;
+        },
+        error: () => {
+          this.moderationLoadError = true;
+          this.isModerationLoading = false;
+        },
+      });
   }
   downloadReport(report: any): void {
     if (!report.file_url?.startsWith('/uploads/')) {
