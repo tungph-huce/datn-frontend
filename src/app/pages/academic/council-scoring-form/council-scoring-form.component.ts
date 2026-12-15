@@ -53,6 +53,20 @@ export class CouncilScoringFormComponent implements OnChanges, OnDestroy {
   get isPresident() {
     return this.myRole === 'PRESIDENT';
   }
+  private validScore(value: unknown): value is number {
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 10;
+  }
+  get scoredCloCount(): number {
+    return this.clos.filter((c) => this.validScore(c.point)).length;
+  }
+  setScore(target: any, value: number | null, input?: HTMLInputElement, field = 'point'): void {
+    const bounded = typeof value === 'number' && Number.isFinite(value)
+      ? Math.min(10, Math.max(0, value)) : null;
+    target[field] = bounded;
+    // Also update the input when clamping to the same model value (e.g. 10 → 11).
+    // Preserve ordinary decimal entry such as "8." until the user finishes typing.
+    if (input && bounded !== value) input.value = bounded == null ? '' : String(bounded);
+  }
   constructor(
     private api: ApiService,
     private auth: AuthService,
@@ -173,12 +187,9 @@ export class CouncilScoringFormComponent implements OnChanges, OnDestroy {
     if (
       this.flagged.some(
         (m) =>
-          !m.note ||
+          !m.note?.trim() ||
           (m.target !== 'HP' &&
-            (m.agreed_score === null ||
-              m.agreed_score === undefined ||
-              m.agreed_score < 0 ||
-              m.agreed_score > 10))
+            !this.validScore(m.agreed_score))
       )
     ) {
       this.toast.error('Nhập điểm thống nhất (0–10) và lý do cho mọi mục lệch.');
@@ -208,10 +219,10 @@ export class CouncilScoringFormComponent implements OnChanges, OnDestroy {
       });
   }
   submit() {
-    if (this.saving) return;
+    if (this.saving || this.result?.m3_locked) return;
     if (
       this.clos.length === 0 ||
-      this.clos.some((c) => c.point === null || c.point < 0 || c.point > 10)
+      this.clos.some((c) => !this.validScore(c.point))
     ) {
       this.toast.error('Chấm đủ các CLO trong khoảng 0–10.');
       return;

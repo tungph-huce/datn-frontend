@@ -2,3 +2,15 @@
   display: block;
   min-width: 0;
 }
+
+.field-label { display: grid; gap: 8px; font-size: 13px; font-weight: 600; color: #334155; }
+.council-control { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; font: inherit; }
+.council-control:focus-visible { outline: 3px solid #bfdbfe; border-color: #1d4ed8; }
+.council-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.student-list { max-height: 640px; overflow-y: auto; }
+.student-item { display: block; width: 100%; padding: 14px; border-radius: 10px; text-align: left; color: #475569; transition: background .15s; }
+.student-item:hover { background: #f1f5f9; }
+.student-item.student-selected { background: #eff6ff; color: #1e3a8a; box-shadow: inset 3px 0 #2563eb; }
+.student-item:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
+.student-item:disabled { opacity: .6; cursor: wait; }
+@media (min-width: 1100px) { .council-layout { grid-template-columns: 260px minmax(0, 1fr); } }

@@ -1,4 +1,4 @@
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { RubricEvaluationComponent } from './rubric-evaluation.component';
 import { RubricEvaluationFormComponent } from './rubric-evaluation-form/rubric-evaluation-form.component';
 
@@ -37,6 +37,7 @@ describe('M2 reviewer scoring', () => {
       'findEvaluations',
       'findEvaluationsByStudents',
       'getFinalResult',
+      'moderation',
       'reports',
       'submitEvaluation',
       'lockFinalResultStage',
@@ -64,6 +65,7 @@ describe('M2 reviewer scoring', () => {
     );
     evaluation.findEvaluationsByStudents.and.returnValue(of([]));
     evaluation.getFinalResult.and.returnValue(of({ m1_locked: true, m2_locked: false }));
+    evaluation.moderation.and.returnValue(of([]));
     evaluation.reports.and.returnValue(of([]));
     evaluation.submitEvaluation.and.returnValue(of({}));
     evaluation.lockFinalResultStage.and.returnValue(of({}));
@@ -183,6 +185,61 @@ describe('M2 reviewer scoring', () => {
     expect(component.getSummaryHpScore()).toBe(7.2);
     expect(component.m2Score('CLO1', 'GVHD')).toBe(5);
     expect(component.m2Score('CLO1', 'REVIEWER')).toBe(8);
+  });
+  it('blocks M2 locking when a large gap has no complete moderation record', () => {
+    evaluation.moderation.and.returnValue(
+      of([{ target: 'CLO2', flagged: true, spread: 5, agreed_score: null, note: null }])
+    );
+    openReviewer();
+    component.lockCurrentStage();
+    expect(evaluation.lockFinalResultStage).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(jasmine.stringMatching('CLO2 lệch 5 điểm'));
+    component.m2Moderation[0].note = 'Đã thảo luận';
+    expect(component.m2LockBlockReason).toContain('CLO2');
+    component.m2Moderation[0].agreed_score = 7.5;
+    expect(component.m2LockBlockReason).toBe('');
+    component.lockCurrentStage();
+    expect(evaluation.lockFinalResultStage).toHaveBeenCalledOnceWith(10, 'M2', 'REVIEWER');
+  });
+  it('blocks M2 locking until both sheets and moderation status are available', () => {
+    openReviewer();
+    component.summaryEvaluations = component.summaryEvaluations.filter(
+      (e) => e.evaluator_type === 'REVIEWER'
+    );
+    component.lockCurrentStage();
+    expect(evaluation.lockFinalResultStage).not.toHaveBeenCalled();
+    expect(component.m2LockBlockReason).toContain('Cần đủ hai phiếu');
+    component.refreshScores();
+    component.moderationLoadError = true;
+    component.lockCurrentStage();
+    expect(evaluation.lockFinalResultStage).not.toHaveBeenCalled();
+    expect(component.m2LockBlockReason).toContain('Chưa tải được');
+  });
+  it('preserves the API lock error message instead of replacing it with a generic error', () => {
+    evaluation.lockFinalResultStage.and.returnValue(
+      throwError(() => ({ message: 'Chủ tịch cần lập biên bản cho CLO2', status: 400 }))
+    );
+    openReviewer();
+    component.lockCurrentStage();
+    expect(toast.error).toHaveBeenCalledWith('Chủ tịch cần lập biên bản cho CLO2');
+    expect(component.isLocking).toBeFalse();
+  });
+  it('uses the weighted or moderated server M2 total and leaves incomplete totals empty', () => {
+    openReviewer();
+    component.finalResult = {
+      clo_outcomes: [{ code: 'CLO1', m1: 8, m2: 7.4, m3: null, score: null, rawScore: null }],
+    };
+    expect(component.m2TotalScore('CLO1')).toBe(7.4);
+    expect(component.getSummaryRows()[0]).toEqual(jasmine.objectContaining({
+      m1: 8, m2: 7.4, m3: null, cloScore: null, contribution: null,
+    }));
+    expect(component.getSummaryHpScore()).toBeNull();
+    component.finalResult.clo_outcomes[0].m2 = 0;
+    expect(component.m2TotalScore('CLO1')).toBe(0);
+    component.summaryEvaluations = component.summaryEvaluations.filter(
+      (e) => e.evaluator_type === 'GVHD'
+    );
+    expect(component.m2TotalScore('CLO1')).toBeNull();
   });
   it('does not send file requests to links outside the protected upload store', () => {
     component.downloadReport({

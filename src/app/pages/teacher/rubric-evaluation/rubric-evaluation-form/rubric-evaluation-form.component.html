@@ -111,6 +111,19 @@
         >. Chỉ khóa M2 khi đủ hai phiếu và đã xử lý chênh lệch từ 2,0 điểm. Chủ tịch lập biên bản
         tại Hội đồng — M2/M3.</p
       >
+      <p class="mt-2 text-xs text-slate-600">
+        Tổng điểm M2 của mỗi CLO = điểm GVHD × {{selectedStudent.m2_gvhd_weight ?? 50}}%
+        + điểm phản biện × {{selectedStudent.m2_reviewer_weight ?? 50}}%.
+        Nếu có biên bản hiệu chỉnh, dùng điểm thống nhất. Điểm chưa khóa là kết quả tạm tính.
+      </p>
+      <div *ngIf="m2LockBlockReason && !finalResult?.m2_locked" class="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-amber-900" role="status">
+        <p>{{m2LockBlockReason}}</p>
+        <p *ngIf="pendingM2Moderation.length && !selectedStudent.committee_id" class="mt-1">
+          Hồ sơ chưa được gán hội đồng. Khoa/Bộ môn cần phân công hội đồng có Chủ tịch,
+          sau đó Chủ tịch vào Hội đồng — M2/M3 để thống nhất điểm và ghi lý do hiệu chỉnh.
+        </p>
+      </div>
+      <button type="button" (click)="refreshScores()" [disabled]="isLoading || isSaving || isLocking" class="mt-3 text-blue-800 underline disabled:opacity-50">Cập nhật điểm và trạng thái hiệu chỉnh</button>
       <div *ngIf="reports.length" class="mt-3 flex flex-wrap gap-2"
         ><span>Báo cáo/minh chứng:</span
         ><button
@@ -127,12 +140,13 @@
       <div *ngIf="m2Evaluation('GVHD') || m2Evaluation('REVIEWER')" class="mt-3 overflow-auto">
         <table class="w-full text-left text-xs"
           ><thead
-            ><tr><th>CLO</th><th>GVHD</th><th>Phản biện</th></tr></thead
+            ><tr><th>CLO</th><th>GVHD</th><th>Phản biện</th><th>Tổng điểm M2</th></tr></thead
           ><tbody
             ><tr *ngFor="let c of criteria"
               ><td>{{c.id}}</td
               ><td>{{m2Score(c.id,'GVHD') ?? 'Chưa nộp'}}</td
-              ><td>{{m2Score(c.id,'REVIEWER') ?? 'Chưa nộp'}}</td></tr
+              ><td>{{m2Score(c.id,'REVIEWER') ?? 'Chưa nộp'}}</td>
+              <td class="font-semibold">{{m2TotalScore(c.id) !== null ? (m2TotalScore(c.id) | number:'1.2-2') : 'Chưa đủ điểm'}}</td></tr
             ></tbody
           ></table
         >
@@ -326,7 +340,7 @@
         <span class="material-symbols-outlined text-[16px]">download</span> Phiếu M2 (ĐATN-04)
       </button>
       <button
-        *ngIf="!isScoringLocked()"
+        *ngIf="activeTab !== 'SUMMARY' && !isScoringLocked()"
         (click)="submitEvaluation()"
         [disabled]="isSaving || !canSubmit()"
         class="px-5 py-2 bg-[#00429D] text-white rounded hover:bg-blue-800 text-sm font-semibold disabled:opacity-50 flex items-center gap-1"
@@ -335,16 +349,17 @@
         {{ isSaving ? 'Đang nộp...' : 'Nộp phiếu đánh giá' }}
       </button>
       <button
-        *ngIf="isScoringLocked()"
+        *ngIf="activeTab !== 'SUMMARY' && isScoringLocked()"
         disabled
         class="px-5 py-2 bg-green-100 text-green-700 rounded text-sm font-semibold flex items-center gap-1"
       >
         <span class="material-symbols-outlined text-[16px]">lock</span> Đã khóa điểm
       </button>
       <button
-        *ngIf="!isScoringLocked() && canSubmit()"
+        *ngIf="activeTab !== 'SUMMARY' && !isScoringLocked() && canSubmit()"
         (click)="lockCurrentStage()"
-        [disabled]="isLocking"
+        [disabled]="isLocking || (selectedStage === 'M2' && !!m2LockBlockReason)"
+        [title]="selectedStage === 'M2' ? m2LockBlockReason : ''"
         class="px-5 py-2 bg-amber-500 text-white rounded hover:bg-amber-600 text-sm font-semibold disabled:opacity-50 flex items-center gap-1"
       >
         <span class="material-symbols-outlined text-[16px]">lock</span>
